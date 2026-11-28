@@ -1,6 +1,8 @@
 # 공간 VR
 
-배포 주소: https://mango040730.github.io/XR/
+배포 주소: https://kkwarchive23.github.io/neary_VR/
+
+현재 업로드/자동 배포 저장소는 [kkwarchive23/neary_VR](https://github.com/kkwarchive23/neary_VR)이며 이후 수정도 이 저장소의 main에 반영합니다.
 
 접속 전에는 피그마 디자인을 따른 설정 UI를 보여주는 WebXR 모임 공간입니다. 입장 후 첫 블루레일 진입 시 튜토리얼을 표시하고, 안내를 닫으면 공간만 표시합니다. 지붕은 열려 있고 밝은 중립색 배경을 사용합니다.
 
@@ -118,7 +120,7 @@ npm run dev
 npm run check
 ```
 
-GitHub main에 업로드하면 Actions에서 검사·빌드 후 Pages로 배포합니다. Pages 빌드는 `VITE_BASE_PATH=/XR/`를 사용합니다. 모델 검사에는 원본 보존, 실제 좌석 수·좌판 피킹·접지·비관통, 전체 충돌 병합, 입구·계단·중앙 통로의 연속 보행이 포함됩니다.
+GitHub main에 업로드하면 Actions에서 검사·빌드 후 Pages로 배포합니다. Pages 빌드는 `VITE_BASE_PATH=/neary_VR/`를 사용합니다. 모델 검사에는 원본 보존, 실제 좌석 수·좌판 피킹·접지·비관통, 전체 충돌 병합, 입구·계단·중앙 통로의 연속 보행이 포함됩니다.
 
 별도 Chrome을 포트 9223으로 실행한 상태에서 `node scripts/check-browser-movement.mjs <URL>`로 실제 시작 위치·출입구 통과·W/S·방향키·두 손가락 이동·화면 크기 변경과 브라우저 오류를 확인할 수 있습니다.
 

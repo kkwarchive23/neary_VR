@@ -9,7 +9,7 @@
 1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 결제 계정을 연결한다. 실제 운영용 표준 API 키를 사용한다. Google Maps 사용량에 따라 과금되므로 프로젝트의 할당량과 예산 알림도 설정한다.
 2. API 및 서비스 → 라이브러리에서 **Maps JavaScript API**, **Geocoding API**를 활성화한다. 주소 검색도 Geocoding Service를 사용하므로 Places API는 필요하지 않다.
 3. 사용자 인증 정보 → 사용자 인증 정보 만들기 → API 키를 생성한다.
-4. 애플리케이션 제한을 **웹사이트**로 설정한다. 운영 키는 `https://mango040730.github.io/*`만 허용한다. `auth_referrer_policy=origin`을 사용하므로 경로가 아니라 이 도메인의 원본을 허용해야 한다.
+4. 애플리케이션 제한을 **웹사이트**로 설정한다. 운영 키는 `https://kkwarchive23.github.io/*`만 허용한다. `auth_referrer_policy=origin`을 사용하므로 경로가 아니라 이 도메인의 원본을 허용해야 한다.
 5. API 제한은 **키 제한**을 선택하고 위 두 API만 허용한다. 브라우저 키는 앱 빌드·요청에서 보이므로 환경변수만으로 숨겨지는 비밀 키가 아니다. 서버용 키·서비스 계정 파일은 클라이언트에 넣지 않는다.
 6. 개발에는 별도 키를 만들고 `http://127.0.0.1:4173/*`, 필요한 경우 `http://localhost:4173/*`만 허용한다. 운영 키의 제한을 해제해서 테스트하지 않는다.
 
@@ -17,10 +17,10 @@
 
 ## 2. GitHub Pages 배포
 
-1. [저장소 Actions 변수](https://github.com/mango040730/XR/settings/variables/actions) → New repository variable을 연다.
+1. [저장소 Actions 변수](https://github.com/kkwarchive23/neary_VR/settings/variables/actions) → New repository variable을 연다.
 2. 이름 `VITE_GOOGLE_MAPS_API_KEY`, 값에는 제한된 웹용 키를 저장한다. 같은 이름의 Actions Secret도 지원하지만 공개 클라이언트 키라는 성격은 동일하다. 둘 다 있으면 Variable이 우선한다.
 3. Actions → Deploy VR space to GitHub Pages → Run workflow → main을 실행한다. **Vite는 빌드할 때 값을 읽으므로 변수만 저장하고 재배포하지 않으면 반영되지 않는다.**
-4. 배포 성공 후 HTTPS 주소 `https://mango040730.github.io/XR/`에서 새로고침한다.
+4. 배포 성공 후 HTTPS 주소 `https://kkwarchive23.github.io/neary_VR/`에서 새로고침한다.
 
 워크플로는 해당 값을 빌드 환경에 주입한다. 소스·문서·로그에 실제 키를 적지 않는다. 키 미설정 시 동네 화면은 지도 오류·재시도 상태가 되고 좋아요는 비활성화된다.
 
@@ -36,7 +36,7 @@ VITE_LOCATION_MODE=google
 ```sh
 npm ci
 npm run dev -- --port 4173
-VITE_BASE_PATH=/XR/ npm run check
+VITE_BASE_PATH=/neary_VR/ npm run check
 ```
 
 `.env*` 실값 파일은 Git에서 제외된다. 설정 변경 후 Vite를 재시작한다. 위치 API는 HTTPS 또는 localhost 같은 보안 컨텍스트에서만 동작한다. GitHub Pages는 HTTPS로 접속한다. 사이트 권한과 운영체제의 브라우저 위치 권한을 모두 허용해야 한다. 임베드하는 경우 부모 iframe의 `allow="geolocation"`과 호스팅의 Permissions-Policy도 해당 원본을 허용해야 한다. Pages에서 임의 응답 헤더를 설정할 수 있다고 가정하지 않는다.

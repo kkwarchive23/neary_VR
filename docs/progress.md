@@ -1,5 +1,12 @@
 # 진행 상태
 
+## 2026-11-28 공식 저장소와 배포 경로를 kkwarchive23/neary_VR로 이전
+
+- 최신 커밋 5d8d58f에서 네 NPC GLB·원형 계단/블루레일 이동·피그마 닉네임 이름표·2번 마이/3번 시론 이름과 의자 앉기/공예품 선택 코드를 확인했습니다. 원본 NPC 4개와 source.json 해시, 기존 모델/가구·식재·튜토리얼도 포함돼 있습니다. 현재 런타임 기능과 디자인은 변경하지 않았습니다.
+- origin을 https://github.com/kkwarchive23/neary_VR.git로 변경하고 이전 origin은 previous-origin으로 보관했습니다. 이후 업로드/배포 기준은 새 저장소 main과 https://kkwarchive23.github.io/neary_VR/입니다. 워크플로 VITE_BASE_PATH를 /neary_VR/로 바꾸고 README·AGENTS·향후 Google Maps 설정 문서의 현재 저장소/주소도 갱신했습니다. 이전 진행 기록의 /XR/ 검증 이력은 그대로 보관합니다.
+- VITE_BASE_PATH=/neary_VR/ npm run check의 128개 검사·문법·프로덕션 빌드가 통과했습니다. 빌드 HTML의 스크립트/스타일/폰트는 모두 /neary_VR/ 하위 경로를 가리킵니다. NPC/원본 공간/글꼴/목재 사진/입장 이미지도 dist에 포함되며 모델과 이미지 로딩은 기존 import.meta.env.BASE_URL을 따릅니다.
+- 새 공개 저장소는 최초 확인 시 비어 있고 Pages가 비활성화돼 있습니다. 기존 Git 인증 계정 mango040730의 새 저장소 push/admin 권한은 false여서 인증 변경이 필요합니다. 공식 GitHub CLI의 체크섬을 확인하고 임시 설치·별도 인증 설정에서 kkwarchive23 기기 인증을 준비했습니다. 다른 프로젝트의 인증을 삭제하거나 로그인 토큰을 코드/기록에 저장하지 않습니다. 새 계정 인증 후 업로드·Pages 활성화·배포 사이트의 실제 브라우저 검증을 이어갑니다.
+
 ## 2026-11-28 원형 계단 NPC 네 캐릭터·닉네임 이름표
 
 - 사용자 첨부 롤리.glb·마이.glb·시론.glb·뮤티.glb를 public/models/npcs에 파일명과 바이트 그대로 복사했습니다. source.json SHA-256으로 출처/원본 동일성을 검사합니다. 아바타 2번 베이지 후드의 기본 이름을 마이, 3번 노란 니트를 시론으로 수정하고 NPC 로딩도 같은 AVATARS 이름/파일에 연결했습니다. 1번 롤리·4번 뮤티, 기존 선택 이미지/입력 완료 스타일·닉네임 편집은 유지합니다.
