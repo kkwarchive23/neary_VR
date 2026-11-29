@@ -6,7 +6,7 @@ import {createMeetingPlaceState,meetupCompletionCopy} from './meeting-place-stat
 import './meeting-place.css';
 
 // Two readable faces share one room state and a fixed entrance transform.
-export function createMeetingPlaceView({scene,camera,canvas,onInteract,onComplete}){
+export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
   const state=createMeetingPlaceState(),boards=new Map(),images=new Map(),cssScene=new THREE.Scene(),css=new CSS3DRenderer();
   css.domElement.className='meeting-place-world-layer';document.body.append(css.domElement);
   const eye=new THREE.Vector3(),normal=new THREE.Vector3(),delta=new THREE.Vector3(),ray=new THREE.Raycaster(),frustum=new THREE.Frustum(),matrix=new THREE.Matrix4();
@@ -79,7 +79,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract,onComplet
         for(const f of b.faces){f.object.updateWorldMatrix(true,false);normal.set(0,0,1).applyQuaternion(f.object.getWorldQuaternion(new THREE.Quaternion()));const front=normal.dot(delta.subVectors(eye,b.root.position))>0;f.object.visible=front;f.element.inert=!visible||immersive||!front;f.element.setAttribute('aria-hidden',String(f.element.inert));}
       }
       const reading=[...boards.values()].filter(b=>{if(!b.visible)return false;const p=b.root.position.clone().project(camera);return Math.abs(p.x)<.85&&Math.abs(p.y)<.85&&p.z<1;}).map(b=>b.serverId);
-      for(const id of state.tick(elapsed,reading)){const b=boards.get(id);b.visible=false;b.root.visible=false;b.cssRoot.visible=false;onComplete(id);}
+      for(const id of state.tick(elapsed,reading)){const b=boards.get(id);b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}
       if(active&&!immersive)css.render(cssScene,camera);
     },
     activateRay(source){
@@ -87,7 +87,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract,onComplet
       if(!picked)return false;const obstruction=occluder&&source.intersectObject(occluder,false)[0];if(obstruction&&obstruction.distance<picked.hit.distance-.05)return false;const {b,hit}=picked,w=state.get(b.serverId).phase==='place'?902:906,x=hit.uv.x*w,y=(1-hit.uv.y)*600,r=b.regions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)change(b,r.action,r.value);return true;
     },
     isCompleting(id){return state.get(id)?.phase==='complete';},
-    finish(id){state.finish(id);const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}},
+    dismissCompletion(id){if(!state.dismiss(id))return false;const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}},
     get active(){return [...boards.values()].some(b=>b.visible&&state.get(b.serverId).open);},
     get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},
     dispose(){disposed=true;for(const b of boards.values()){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();}boards.clear();state.dispose();images.clear();css.domElement.remove();},

@@ -6,7 +6,7 @@ export function createMeetingPlaceState(){
   return {
     open(serverId,slotId){
       let room=rooms.get(serverId);
-      if(room&&(room.slotId!==slotId||room.phase==='finished'))return null;
+      if(room&&room.slotId!==slotId)return null;
       if(!room){room={serverId,slotId,open:true,phase:'place',place:'cafe',time:null,search:'',dateSearch:'',completeElapsed:0,revision:0};rooms.set(serverId,room);}
       else if(!room.open){room.open=true;room.revision++;}
       return {...room};
@@ -25,10 +25,10 @@ export function createMeetingPlaceState(){
       r.revision++;return true;
     },
     tick(delta,visibleServerIds=[]){
-      const ended=[];if(!Number.isFinite(delta)||delta<0)return ended;
-      for(const r of rooms.values()){if(r.phase!=='complete'||!visibleServerIds.includes(r.serverId))continue;r.completeElapsed=Math.min(MEETUP_COMPLETE_MS,r.completeElapsed+delta);if(r.completeElapsed===MEETUP_COMPLETE_MS){r.open=false;r.phase='finished';r.revision++;ended.push(r.serverId);}}return ended;
+      const dismissed=[];if(!Number.isFinite(delta)||delta<0)return dismissed;
+      for(const r of rooms.values()){if(r.phase!=='complete'||!visibleServerIds.includes(r.serverId))continue;r.completeElapsed=Math.min(MEETUP_COMPLETE_MS,r.completeElapsed+delta);if(r.completeElapsed===MEETUP_COMPLETE_MS){r.open=false;r.phase='schedule';r.revision++;dismissed.push(r.serverId);}}return dismissed;
     },
-    finish(id){const r=rooms.get(id);if(!r||r.phase!=='complete')return false;r.open=false;r.phase='finished';r.revision++;return true;},
+    dismiss(id){const r=rooms.get(id);if(!r||r.phase!=='complete')return false;r.open=false;r.phase='schedule';r.revision++;return true;},
     get:id=>rooms.has(id)?{...rooms.get(id)}:null,
     get snapshot(){return [...rooms.values()].map(r=>({...r}));},
     dispose(){rooms.clear();},

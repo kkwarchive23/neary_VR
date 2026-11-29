@@ -16,7 +16,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   const pointers=new Set();
   const getViewer=()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera;
   const view=createMeetingView({scene,camera,getViewer,canvas,onAction:action=>activate(action),onFocus:active=>{uiFocused=active;}});
-  const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange,onComplete:serverId=>finishMeeting(serverId)});
+  const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const creation=createMeetingCreationView({scene,camera,getViewer,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
   const dirty=()=>{renderer.shadowMap.needsUpdate=true;};
   const pose=()=>({rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()});
@@ -40,12 +40,8 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     if(saved){rig.position.copy(saved.rig);rig.quaternion.copy(saved.rotation);if(!renderer.xr.isPresenting){camera.position.copy(saved.camera);camera.rotation.copy(saved.angles);}}
     saved=transition=null;selectedSlot=null;state.focus(null);uiFocused=false;onPoseChange();canvas.focus({preventScroll:true});view.update(null,false);
   }
-  function finishMeeting(serverId){
-    const ended=state?.complete(serverId);if(!ended)return false;meetup.finish(serverId);
-    if(selectedSlot===ended.slotId)closeParticipation();if(ended.localUser)restoreExploring();sync();dirty();return true;
-  }
   function leave(){
-    if(state?.joined&&meetup.isCompleting(state.joined.serverId))return finishMeeting(state.joined.serverId);
+    if(state?.joined)meetup.dismissCompletion(state.joined.serverId);
     if(creation.active)creation.close();closeParticipation();if(!state?.leave())return false;
     restoreExploring();sync();dirty();return true;
   }

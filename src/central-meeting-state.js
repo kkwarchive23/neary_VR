@@ -37,7 +37,7 @@ export function createMeetingState(definitions,timing=MEETING_TIMING){
   }
   function enter(slot,expected,user){
     if(disposed||joined||!slot||slot.phase!=='dwell'||slot.previewServerId!==expected)return null;
-    const s=servers.get(expected);if(s.completed)return null;const occupied=new Set(s.participants.map(p=>p.seat));
+    const s=servers.get(expected),occupied=new Set(s.participants.map(p=>p.seat));
     const seat=Array.from({length:s.capacity},(_,i)=>i).find(i=>!occupied.has(i));if(seat===undefined)return null;
     const participant={id:'local-user',name:user?.nickname??'나',user:true,seat};s.participants.push(participant);joined={slotId:slot.slotId,serverId:s.serverId,seat};slot.opacity=1;return {...joined};
   }
@@ -89,13 +89,6 @@ export function createMeetingState(definitions,timing=MEETING_TIMING){
       slot.previewServerId=slot.candidates[(at+1)%slot.candidates.length];slot.revision++;
       if(focus===slot.slotId)focus=null;if(promptSlot===slot.slotId)promptSlot=null;
       slot.phase='dwell';slot.opacity=1;slot.elapsed=0;slot.deadline=clock+timing.interval;slot.releaseAt=null;return old;
-    },
-    complete(id){
-      const s=servers.get(id);if(disposed||!s||s.completed)return null;const slot=getSlot(s.slotId),localUser=joined?.serverId===id,participants=s.participants.map(p=>({...p}));
-      s.participants=[];s.completed=true;s.completedAt=clock;const at=slot.candidates.indexOf(id);slot.candidates=slot.candidates.filter(candidate=>candidate!==id);
-      if(!slot.candidates.length)server(slot,slot.allowedActivities[0],[]);
-      if(slot.previewServerId===id){slot.previewServerId=slot.candidates[at%slot.candidates.length];slot.revision++;slot.phase='dwell';slot.opacity=1;slot.elapsed=0;slot.deadline=clock+timing.interval;slot.releaseAt=null;if(focus===slot.slotId)focus=null;if(promptSlot===slot.slotId)promptSlot=null;}
-      if(localUser)joined=null;return {serverId:id,slotId:slot.slotId,localUser,participants};
     },
     get joined(){return joined?{...joined}:null;},get inspected(){return focus??hover;},
     get snapshot(){return {clock,joined:this.joined,hover,focus,watching,promptSlot,slots:slots.map(s=>({slotId:s.slotId,levelGroup:s.levelGroup,floorY:s.floorY,capacity:s.capacity,allowedActivities:[...s.allowedActivities],previewServerId:s.previewServerId,candidates:[...s.candidates],phase:s.phase,opacity:s.opacity,pinned:pinned(s),revision:s.revision,prompted:s.prompted})),servers:[...servers.values()].map(s=>({...s,participants:s.participants.map(p=>({...p})),seatAssignments:s.participants.map(p=>({participantId:p.id,seat:p.seat})),occupancy:s.participants.length}))};},

@@ -24,11 +24,11 @@ test('shared schedule needs a valid choice, keeps its room identity and does not
 });
 
 
-test('completion card uses chosen values, counts only visible reading time and ends the room exactly once',()=>{
+test('completion card uses chosen values, counts only visible reading time and dismisses once without retiring the room',()=>{
  const s=createMeetingPlaceState();s.open('one','grand');s.act('one','place-next');s.act('one','date-search','2026.12.03');s.act('one','select-time','14:00');s.act('one','schedule-complete');
  assert.deepEqual(meetupCompletionCopy(s.get('one')),{title:'작당모의 완료!',placeName:'아댜댜카페',when:'2026.12.03 · 14:00'});
- assert.deepEqual(s.tick(20000,[]),[]);assert.equal(s.get('one').completeElapsed,0);assert.deepEqual(s.tick(MEETUP_COMPLETE_MS-1,['one']),[]);s.open('one','grand');assert.equal(s.get('one').completeElapsed,MEETUP_COMPLETE_MS-1);assert.deepEqual(s.tick(1,['one']),['one']);assert.equal(s.get('one').open,false);assert.equal(s.get('one').phase,'finished');assert.deepEqual(s.tick(20000,['one']),[]);assert.equal(s.open('one','grand'),null);
+ assert.deepEqual(s.tick(20000,[]),[]);assert.equal(s.get('one').completeElapsed,0);assert.deepEqual(s.tick(MEETUP_COMPLETE_MS-1,['one']),[]);s.open('one','grand');assert.equal(s.get('one').completeElapsed,MEETUP_COMPLETE_MS-1);assert.deepEqual(s.tick(1,['one']),['one']);assert.equal(s.get('one').open,false);assert.equal(s.get('one').phase,'schedule');assert.deepEqual(s.tick(20000,['one']),[]);assert.equal(s.open('one','grand').time,'14:00');assert.equal(s.get('one').phase,'schedule');
 });
-test('manual departure during completion closes the same card without ending another room',()=>{
- const s=createMeetingPlaceState();s.open('one','grand');s.open('two','reading');s.act('one','place-next');s.act('one','select-time','14:00');s.act('one','schedule-complete');assert.equal(s.finish('one'),true);assert.equal(s.finish('one'),false);assert.equal(s.get('two').phase,'place');assert.deepEqual(s.tick(6000,['one','two']),[]);
+test('manual departure dismisses only the card and preserves reusable meeting choices',()=>{
+ const s=createMeetingPlaceState();s.open('one','grand');s.open('two','reading');s.act('one','place-next');s.act('one','select-time','14:00');s.act('one','schedule-complete');assert.equal(s.dismiss('one'),true);assert.equal(s.dismiss('one'),false);assert.equal(s.get('two').phase,'place');assert.deepEqual(s.tick(6000,['one','two']),[]);
 });
