@@ -71,8 +71,8 @@ try{
   assert.equal(await evaluate('document.pointerLockElement'),null);assert.equal(await evaluate('document.activeElement===document.querySelector("canvas")'),true);
   await until('Boolean(document.querySelector("[data-tutorial-step=relationship]"))','관계의 방 안내');
   const relationship=await evaluate(`(()=>{const root=document.querySelector('[data-tutorial-step="relationship"]'),c=root.querySelector('.entry-card'),b=c.getBoundingClientRect(),s=getComputedStyle(c),h=getComputedStyle(c.querySelector('h1')),p=getComputedStyle(c.querySelector('p'));return{box:[b.width,b.height],padding:[s.paddingTop,s.paddingRight],gap:getComputedStyle(c.querySelector('.space-tutorial-copy')).gap,title:c.querySelector('h1').textContent,body:c.querySelector('p').textContent,typography:[h.fontSize,h.lineHeight,h.fontWeight,p.fontSize,p.lineHeight,p.fontWeight],background:s.backgroundColor,blur:s.backdropFilter,role:root.getAttribute('role'),pointerEvents:getComputedStyle(root).pointerEvents,inert:document.querySelector('canvas').inert,focus:document.activeElement===document.querySelector('canvas'),position:window.spaceVR.position};})()`);
-  assert.deepEqual(relationship.box,[594,154]);assert.deepEqual(relationship.padding,['40px','48px']);assert.equal(relationship.gap,'12px');
-  assert.equal(relationship.title,'이곳은 관계의 방입니다!');assert.equal(relationship.body,'원하는 콘텐츠, 원하는 사람들과 모임을 가져보세요.');
+  assert.deepEqual(relationship.box,[594,218]);assert.deepEqual(relationship.padding,['40px','48px']);assert.equal(relationship.gap,'12px');
+  assert.equal(relationship.title,'이곳은 관계의 방입니다!');assert.equal(relationship.body,'각 관계의 방을 구경하고 궁금한 방을 선택하여 시간을 가져보세요.');
   assert.deepEqual(relationship.typography,['28px','36px','600','18px','26px','400']);assert.equal(relationship.background,'rgba(23, 24, 26, 0.6)');assert.equal(relationship.blur,'blur(25px)');
   assert.equal(relationship.role,'status');assert.equal(relationship.pointerEvents,'none');assert.equal(relationship.inert,false);assert.equal(relationship.focus,true);
   assert.ok(relationship.position[1]<1.65&&Math.hypot(relationship.position[0],relationship.position[2])<12.5);

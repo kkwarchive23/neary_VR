@@ -8,3 +8,11 @@
 .timed-tutorial-overlay { pointer-events: none; }
 .entry-card.timed-tutorial-card { pointer-events: none; }
 @media(max-width:360px) { .entry-actions.space-tutorial-actions { flex-direction: column; } .space-tutorial-actions .entry-button { width: 100%; flex: none; } }
+/* Updated Figma 395:68 / 427:876. Scope card rules above shared chunk order. */
+.entry-card.space-tutorial-card.relationship-tutorial-card { gap:12px; }
+.relationship-intro-actions .entry-button { pointer-events:auto; }
+.entry-card.space-tutorial-card.relationship-details-card { gap:24px; transform:translateY(1px); }
+.relationship-details-card .space-tutorial-body { max-width:472px; }
+.relationship-tutorial-card .space-tutorial-body { max-width:462px; }
+
+.relationship-tutorial-card,.relationship-details-card { -webkit-font-smoothing:antialiased; }

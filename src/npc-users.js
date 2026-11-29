@@ -12,11 +12,11 @@ export function createNpcUsers({scene,camera,renderer}){
   const actors=[],loader=new GLTFLoader(),eye=new THREE.Vector3(),point=new THREE.Vector3(),projected=new THREE.Vector3(),ray=new THREE.Raycaster();ray.firstHitOnly=true;
   let navigation=null,collider=null,disposed=false;
   function xrLabel(name){
-    const canvas=document.createElement('canvas');canvas.width=146;canvas.height=72;const ctx=canvas.getContext('2d');
+    const canvas=document.createElement('canvas');canvas.width=146;canvas.height=64;const ctx=canvas.getContext('2d');
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-    function paint(){ctx.clearRect(0,0,146,72);ctx.fillStyle='rgba(23,24,26,.6)';ctx.beginPath();ctx.roundRect(0,0,146,72,24);ctx.fill();ctx.font='500 28px "Wanted Sans"';ctx.fillStyle='#EFEEEC';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,73,36);texture.needsUpdate=true;}
+    function paint(){ctx.clearRect(0,0,146,64);ctx.fillStyle='rgba(23,24,26,.6)';ctx.beginPath();ctx.roundRect(0,0,146,64,8);ctx.fill();ctx.font='500 28px "Wanted Sans"';ctx.fillStyle='#EFEEEC';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,73,32);texture.needsUpdate=true;}
     paint();document.fonts.ready.then(()=>{if(!disposed)paint();});
-    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:true,depthWrite:false,toneMapped:false}));sprite.scale.set(.42,.42*36/73,1);sprite.visible=false;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:true,depthWrite:false,toneMapped:false}));sprite.scale.set(.42,.42*32/73,1);sprite.visible=false;
     return sprite;
   }
   return {

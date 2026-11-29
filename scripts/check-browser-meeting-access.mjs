@@ -3,6 +3,8 @@ import {writeFile} from 'node:fs/promises';
 import {finishEntryPreview} from './helpers/entry-flow.mjs';
 import {gatheringStepBoundary} from '../src/gathering-floor.js';
 import {gatheringEntrances} from '../src/gathering-entrances.js';
+// The former timed selection guide is now the interactive two-step flow.
+if(process.argv.includes('--room-selection')||process.argv.includes('--notice-transitions')){await import('./check-browser-ui-changes.mjs');process.exit(0);}
 const grand=gatheringEntrances().find(e=>e.id==='grand-lounge');
 const grandPoint=(distance,side=0)=>({x:grand.x+grand.dx*distance+grand.dz*side,z:grand.z+grand.dz*distance-grand.dx*side});
 const grandView=grandPoint(3.1);
@@ -24,6 +26,7 @@ async function keys(next){
 async function walkTo(x,z,fast=false){
   const deadline=Date.now()+12000;let last=null,movedAt=Date.now();
   while(true){
+    if(await evaluate('Boolean(document.querySelector("[data-tutorial-step=relationship-details]"))'))await evaluate('document.querySelector("[data-tutorial-action=relationship-browse]").click()');
     const p=await evaluate('window.spaceVR.position'),dx=x-p[0],dz=z-p[2];
     if(Math.hypot(dx,dz)<.085){await keys([]);return p;}
     if(!last||Math.hypot(p[0]-last[0],p[2]-last[2])>.015){last=p;movedAt=Date.now();}
@@ -241,7 +244,7 @@ try{
     const view=grandPoint(3.4),entry=grandPoint(1.3);
     await walkTo(view.x,view.z);await walkTo(entry.x,entry.z);
     const inside=await evaluate('window.spaceVR.position');assert.ok(Math.hypot(inside[0]-entry.x,inside[2]-entry.z)<.1,'비스듬한 안쪽 새 입구로 진입');
-    assert.equal(await evaluate('document.querySelector("[data-tutorial-step=room-selection]")?.dataset.gatheringZone'),'grand-lounge','회전한 실제 입구와 안내 위치가 일치');
+    assert.equal(await evaluate('document.querySelector("canvas").inert'),false,'새 관계의 방 설명을 닫은 뒤 통행 유지');
     await walkTo(view.x,view.z);
     await until('!document.querySelector(".space-tutorial-overlay")','안내 종료 후 낮은 테이블 확인');
     // Use the ordinary drag-to-look interaction to face the lounge opening.

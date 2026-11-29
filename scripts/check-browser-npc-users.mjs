@@ -76,7 +76,7 @@ try{
   await until('Array.from(document.querySelectorAll(".npc-nameplate")).some(e=>!e.hidden)','머리 위 닉네임 표시');
   await evaluate('document.fonts.ready');
   const style=await evaluate(`(()=>{const e=Array.from(document.querySelectorAll('.npc-nameplate')).find(e=>!e.hidden),s=getComputedStyle(e),b=e.getBoundingClientRect();return {text:e.textContent,font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,line:s.lineHeight,spacing:s.letterSpacing,padding:[s.paddingTop,s.paddingRight],radius:s.borderRadius,bg:s.backgroundColor,blur:s.backdropFilter,box:[b.width,b.height],pointer:getComputedStyle(e.parentElement).pointerEvents};})()`);
-  assert.ok(style.font.includes('Wanted Sans'));assert.equal(style.size,'14px');assert.equal(style.weight,'500');assert.equal(style.line,'20px');assert.equal(style.spacing,'0.04px');assert.deepEqual(style.padding,['8px','24px']);assert.equal(style.radius,'12px');assert.equal(style.bg,'rgba(23, 24, 26, 0.6)');assert.equal(style.blur,'blur(25px)');assert.equal(style.pointer,'none');assert.equal(style.box[1],36);assert.ok(Math.abs(style.box[0]-73)<1.5);
+  assert.ok(style.font.includes('Wanted Sans'));assert.equal(style.size,'14px');assert.equal(style.weight,'500');assert.equal(style.line,'20px');assert.equal(style.spacing,'0.04px');assert.deepEqual(style.padding,['6px','24px']);assert.equal(style.radius,'4px');assert.equal(style.bg,'rgba(23, 24, 26, 0.6)');assert.equal(style.blur,'blur(25px)');assert.equal(style.pointer,'none');assert.equal(style.box[1],32);assert.ok(Math.abs(style.box[0]-73)<1.5);
   await shot('moving-nameplates');
   let devCloseupShots=false;
   if(await evaluate('Boolean(window.__spaceQA)')){

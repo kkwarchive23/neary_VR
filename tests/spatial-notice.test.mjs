@@ -54,3 +54,14 @@ test('중단된 안내도 이미 본 것으로 처리하고 새 접속 상태에
   const nextConnection=createSpatialNoticeState(layout);nextConnection.observe(blue);nextConnection.observe(gray);
   assert.equal(nextConnection.current.id,'crossroads');
 });
+
+test('설명 버튼으로 본 2단계도 공통 입구 안내 이력에 포함해 다른 가구에서 반복하지 않는다',()=>{
+  const state=createSpatialNoticeState(layout);state.observe(blue);state.observe(central);
+  assert.equal(state.markSeen('room-selection'),true);state.dismiss();
+  for(const e of gatheringEntrances()){
+    state.observe(central);
+    state.observe({x:e.x+e.dx*(e.radius+.6),y:e.floorY+.025,z:e.z+e.dz*(e.radius+.6)});
+    assert.equal(state.current,null);
+  }
+  assert.equal(state.markSeen('unknown'),false);state.dispose();assert.equal(state.markSeen('room-selection'),false);
+});
