@@ -1,0 +1,5 @@
+.entry-overlay.meeting-creation-overlay{z-index:55;}
+.meeting-creation-overlay[hidden]{display:none!important;}
+/* Figma 395:519, 409:858/860/787/784: use the shared Section 1 cards. */
+.meeting-creation-overlay .section-one-content-choice{transition:width 180ms ease,height 180ms ease;}
+@media(prefers-reduced-motion:reduce){.meeting-creation-overlay .section-one-content-choice{transition:none;}}

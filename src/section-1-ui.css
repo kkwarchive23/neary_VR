@@ -79,3 +79,6 @@
  .section-one-complete-map { height:300px; }
  .section-one-card .entry-actions.section-one-actions { flex-direction:row; }
 }
+
+.entry-card.section-one-card.single-content.section-one-content,.entry-card.section-one-card.single-content.section-one-content-selected{width:409px;}
+.single-content .section-one-content-choices{justify-content:center;}

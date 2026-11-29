@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {createMeetingCreationState,CREATION_TIMING} from '../src/meeting-creation-state.js';
+test('Figma sequence: prompt → unselected → selected → visibility → actual completion',()=>{
+ const s=createMeetingCreationState();assert.equal(s.open('lower','original',['fishing','campfire']),true);assert.equal(s.snapshot.phase,'prompt');assert.equal(s.select('fishing'),false);assert.equal(s.chooseVisibility('public'),null);s.confirm();assert.equal(s.snapshot.phase,'content');s.select('campfire');assert.equal(s.snapshot.phase,'selected');s.tick(CREATION_TIMING.selectionPreview-1);assert.equal(s.snapshot.phase,'selected');s.tick(1);assert.equal(s.snapshot.phase,'visibility');const request=s.chooseVisibility('private');assert.deepEqual(request,{slotId:'lower',expectedServerId:'original',activityType:'campfire',visibility:'private'});assert.equal(s.chooseVisibility('public'),null,'duplicate click cannot create twice');s.created(true);assert.equal(s.snapshot.phase,'complete');s.tick(2199);assert.equal(s.active,true);s.tick(1);assert.equal(s.active,false);
+});
+test('upper card-only selection rejects lower activities and keeps the expected server identity',()=>{
+ const s=createMeetingCreationState();s.open('upper','card-server',['cards']);s.confirm();assert.equal(s.select('fishing'),false);assert.equal(s.select('campfire'),false);assert.equal(s.select('cards'),true);s.tick(900);assert.equal(s.chooseVisibility('public').activityType,'cards');s.created(false);assert.equal(s.snapshot.phase,'visibility','failure cannot show success');assert.equal(s.snapshot.serverId,'card-server');assert.equal(s.close(),'visibility');assert.equal(s.active,false);assert.deepEqual(s.snapshot.allowed,[]);
+});
+test('changing a choice restarts selected preview, cancelling creates nothing and allows reentry',()=>{
+ const s=createMeetingCreationState();s.open('a','a1',['fishing','campfire']);s.confirm();s.select('fishing');s.tick(800);s.select('campfire');s.tick(200);assert.equal(s.snapshot.phase,'selected');s.close();assert.equal(s.active,false);s.tick(60000);assert.equal(s.active,false);assert.equal(s.open('b','b2',['cards']),true);assert.equal(s.snapshot.selected,null);
+});

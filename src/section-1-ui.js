@@ -18,21 +18,21 @@ const button=(label,action,secondary=false)=>`<button type="button" class="entry
 const actions=content=>`<div class="entry-actions space-tutorial-actions section-one-actions">${content}</div>`;
 const copy=(title,body='')=>`<div class="space-tutorial-copy section-one-copy"><h1 id="section-one-title">${title}</h1>${body?`<p class="space-tutorial-body">${body}</p>`:''}</div>`;
 const search=(placeholder,kind)=>`<label class="section-one-search"><img class="section-one-icon" src="${asset('search.svg')}" width="18" height="18" alt=""><input type="search" name="${kind}" placeholder="${placeholder}" aria-label="${placeholder}" autocomplete="off"></label>`;
-const choice=(id,label)=>`<button type="button" class="section-one-content-choice" data-content="${id}" data-section-action="select-content" aria-pressed="false"><span class="section-one-choice-image"><img src="${asset(id==='fishing'?'fishing.png':'campfire.png')}" alt="" draggable="false"></span><span class="section-one-choice-shade"></span><span class="section-one-choice-label">${label}</span></button>`;
+const choice=(id,label,thumbnail)=>`<button type="button" class="section-one-content-choice" data-content="${id}" data-section-action="select-content" aria-pressed="false"><span class="section-one-choice-image"><img src="${thumbnail??asset(id==='fishing'?'fishing.png':'campfire.png')}" alt="" draggable="false"></span><span class="section-one-choice-shade"></span><span class="section-one-choice-label">${label}</span></button>`;
 
 /** Prepared UI only. The host decides when to mount it and what actions do. */
-export function mountSectionOne(root,{view='create-server',nickname='채영짱',onAction=()=>{}}={}){
+export function mountSectionOne(root,{view='create-server',nickname='채영짱',onAction=()=>{},activities=['fishing','campfire'],selectedContent=null,thumbnails={}}={}){
   const definition=SECTION_ONE_VIEWS.find(item=>item.id===view)??SECTION_ONE_VIEWS[0];view=definition.id;
-  let disposed=false,selected=view==='content-selected'?'fishing':null;
+  let disposed=false,selected=selectedContent??(view==='content-selected'?activities[0]:null);
   const panel=document.createElement('section');
   panel.className=`entry-card space-tutorial-card section-one-card section-one-${view}`;
   panel.dataset.sectionView=view;panel.dataset.figmaNode=definition.node;
   panel.setAttribute('aria-labelledby','section-one-title');
   let markup;
   switch(view){
-    case 'create-server':markup=copy('새로운 서버를 생성하시겠어요?')+actions(button('취소','cancel-server',true)+button('네','confirm-server'));break;
+    case 'create-server':markup=copy('새로운 서버를 생성하시겠어요?')+actions(button('더 구경하기','cancel-server',true)+button('네','confirm-server'));break;
     case 'content':case 'content-selected':
-      markup=copy('원하는 콘텐츠를 골라보세요.','함께 하고 싶은 콘텐츠를 선택하세요.')+`<div class="section-one-content-choices" role="group" aria-label="콘텐츠 선택">${choice('fishing','낚시하기')}${choice('campfire','불멍하기')}</div>`;break;
+      markup=copy('원하는 콘텐츠를 골라보세요.','함께 하고 싶은 콘텐츠를 선택하세요.')+`<div class="section-one-content-choices" role="group" aria-label="콘텐츠 선택">${activities.map(id=>choice(id,({fishing:'낚시하기',campfire:'불멍하기',cards:'카드게임'})[id],thumbnails[id])).join('')}</div>`;break;
     case 'visibility':markup=copy('모든 사람에게 공개할까요?','모든 사람에게 공개할 경우, 썸네일에도 보여요.')+actions(button('원하는 사람만','visibility-private',true)+button('모든 사람에게','visibility-public'));break;
     case 'server-created':markup=copy('새로운 서버가 생성되었습니다!');break;
     case 'place':
@@ -42,6 +42,7 @@ export function mountSectionOne(root,{view='create-server',nickname='채영짱',
     case 'complete':
       markup=`${copy(`[${escape(nickname)}]과 작당모의 완료!`)}<img class="section-one-complete-map" src="${asset('meeting-map.png')}" alt="우마이도 건대점 약속 장소 지도"><div class="section-one-complete-details"><h2>우마이도 건대점</h2><p>2026.10.03.(화) 오후 17:00</p></div>`;break;
   }
+  if(activities.length===1&&(view==='content'||view==='content-selected'))panel.classList.add('single-content');
   panel.innerHTML=markup;root.replaceChildren(panel);
   function selectContent(id){
     selected=id;panel.classList.toggle('has-content-selection',Boolean(id));

@@ -199,7 +199,7 @@ if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr')
   .catch(error => console.info('WebXR:', error.message));
 
 async function enterVR() {
-  if (!entrySession.entered || !ready || tutorial.active || !xrSupported || xrStarting || renderer.xr.isPresenting) return;
+  if (!entrySession.entered || !ready || tutorial.active || centralMeetings?.modalActive || !xrSupported || xrStarting || renderer.xr.isPresenting) return;
   xrStarting = true;
   try {
     const session = await navigator.xr.requestSession('immersive-vr', {
@@ -264,12 +264,12 @@ controllers.forEach(controller => {
 
 let mouseDrag = null;
 function look(dx, dy) {
-  if (!entrySession.entered || tutorial.active || renderer.xr.isPresenting) return;
+  if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive || renderer.xr.isPresenting) return;
   camera.rotation.y -= dx * 0.0022;
   camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - dy * 0.0022, -1.45, 1.45);
 }
 renderer.domElement.addEventListener('pointerdown', event => {
-  if (!entrySession.entered || !ready || tutorial.active || renderer.xr.isPresenting) return;
+  if (!entrySession.entered || !ready || tutorial.active || centralMeetings?.modalActive || renderer.xr.isPresenting) return;
   if (event.pointerType === 'mouse') {
     if (event.button !== 0) return;
     mouseDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -298,7 +298,7 @@ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 document.addEventListener('keydown', event => {
-  if (!entrySession.entered || tutorial.active) return;
+  if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive) return;
   if (centralMeetings?.handleKey(event)) { event.preventDefault(); return; }
   if (event.target.closest?.('.central-meeting-actions')) return;
   if (terraceActivity?.handleKey(event)) { event.preventDefault(); return; }
@@ -323,9 +323,9 @@ const tutorial = createSpaceTutorial({
     if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true });
   },
 });
-terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.seated, onPoseChange: clearInput });
+terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated, onPoseChange: clearInput });
 npcUsers = createNpcUsers({ scene, camera, renderer });
-centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated, onPoseChange: clearInput, getProfile: () => entrySession.profile });
+centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated, onPoseChange: clearInput, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { tutorial.dispose(); terraceActivity.dispose(); centralMeetings.dispose(); npcUsers.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
@@ -383,7 +383,7 @@ window.spaceVR = Object.freeze({
 renderer.setAnimationLoop(time => {
   const delta = Math.min((time - (lastTime || time)) / 1000, 0.04);
   lastTime = time;
-  if (ready && entrySession.entered && !tutorial.active) {
+  if (ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive) {
     if (renderer.xr.isPresenting) xrInput(delta);
     else {
       const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
