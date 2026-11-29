@@ -78,15 +78,15 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
         b.visible=visible;b.root.visible=visible&&immersive;b.cssRoot.visible=visible&&!immersive;
         for(const f of b.faces){f.object.updateWorldMatrix(true,false);normal.set(0,0,1).applyQuaternion(f.object.getWorldQuaternion(new THREE.Quaternion()));const front=normal.dot(delta.subVectors(eye,b.root.position))>0;f.object.visible=front;f.element.inert=!visible||immersive||!front;f.element.setAttribute('aria-hidden',String(f.element.inert));}
       }
-      const reading=[...boards.values()].filter(b=>{if(!b.visible)return false;const p=b.root.position.clone().project(camera);return Math.abs(p.x)<.85&&Math.abs(p.y)<.85&&p.z<1;}).map(b=>b.serverId);
-      for(const id of state.tick(elapsed,reading)){const b=boards.get(id);b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}
+      // Completion restores personal controls after 3 active seconds, even when looking away.
+      for(const id of state.tick(elapsed,active?serverIds:[])){const b=boards.get(id);b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}
       if(active&&!immersive)css.render(cssScene,camera);
     },
     activateRay(source){
       let picked=null;for(const b of boards.values()){if(!b.visible||!b.root.visible)continue;const hit=source.intersectObject(b.root,true)[0];if(hit&&(!picked||hit.distance<picked.hit.distance))picked={b,hit};}
       if(!picked)return false;const obstruction=occluder&&source.intersectObject(occluder,false)[0];if(obstruction&&obstruction.distance<picked.hit.distance-.05)return false;const {b,hit}=picked,w=state.get(b.serverId).phase==='place'?902:906,x=hit.uv.x*w,y=(1-hit.uv.y)*600,r=b.regions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)change(b,r.action,r.value);return true;
     },
-    isCompleting(id){return state.get(id)?.phase==='complete';},
+    isOpen(id){return Boolean(state.get(id)?.open);},
     dismissCompletion(id){if(!state.dismiss(id))return false;const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}},
     get active(){return [...boards.values()].some(b=>b.visible&&state.get(b.serverId).open);},
     get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},

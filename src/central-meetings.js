@@ -54,7 +54,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   }
   function activate(action,id=viewSlot){
     if(!state||!canInteract()||creation.active)return false;
-    if(action==='meetup')return Boolean(state.joined)&&meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});
+    if(action==='meetup'){if(!state.joined)return false;const opened=meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});if(opened){uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}return opened;}
     if(action==='cancel')return closeParticipation();
     if(action==='leave')return leave();
     if(action==='create')return openCreation(id);
@@ -137,7 +137,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       if(transition){const t=transition;t.elapsed+=delta;const a=THREE.MathUtils.smoothstep(t.elapsed/.45,0,1);rig.position.lerpVectors(t.from.rig,t.target,a);camera.position.lerpVectors(t.from.camera,new THREE.Vector3(0,.74,0),a);camera.rotation.set(THREE.MathUtils.lerp(t.from.angles.x,-.12,a),THREE.MathUtils.lerp(t.from.angles.y,t.yaw,a),0);if(a===1)transition=null;}
       const id=state.joined?.slotId??selectedSlot;viewSlot=id;
       const slot=state.slots.find(s=>s.slotId===id);
-      if(!slot||!canInteract()||creation.active||meetup.isCompleting(state.joined?.serverId)){view.update(null,renderer.xr.isPresenting);return;}
+      if(!slot||!canInteract()||creation.active||meetup.isOpen(state.joined?.serverId)){view.update(null,renderer.xr.isPresenting);return;}
       const s=state.servers.get(slot.previewServerId);
       view.update({activity:s.activityType,count:s.participants.length,capacity:s.capacity,number:slot.candidates.indexOf(s.serverId)+1,joined:Boolean(state.joined),disabled:slot.phase!=='dwell',near:near(slot)||Boolean(state.joined)},renderer.xr.isPresenting);
     },

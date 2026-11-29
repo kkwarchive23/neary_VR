@@ -1,5 +1,5 @@
 // Room-scoped prototype data. Transport for real multi-device users is not present.
-export const MEETUP_COMPLETE_MS=6000;
+export const MEETUP_COMPLETE_MS=3000;
 export function meetupCompletionCopy(room){return {title:'작당모의 완료!',placeName:'아댜댜카페',when:[room.dateSearch.trim(),room.time].filter(Boolean).join(' · ')};}
 export function createMeetingPlaceState(){
   const rooms=new Map();
@@ -24,9 +24,9 @@ export function createMeetingPlaceState(){
       else return false;
       r.revision++;return true;
     },
-    tick(delta,visibleServerIds=[]){
+    tick(delta,activeServerIds=[]){
       const dismissed=[];if(!Number.isFinite(delta)||delta<0)return dismissed;
-      for(const r of rooms.values()){if(r.phase!=='complete'||!visibleServerIds.includes(r.serverId))continue;r.completeElapsed=Math.min(MEETUP_COMPLETE_MS,r.completeElapsed+delta);if(r.completeElapsed===MEETUP_COMPLETE_MS){r.open=false;r.phase='schedule';r.revision++;dismissed.push(r.serverId);}}return dismissed;
+      for(const r of rooms.values()){if(r.phase!=='complete'||!activeServerIds.includes(r.serverId))continue;r.completeElapsed=Math.min(MEETUP_COMPLETE_MS,r.completeElapsed+delta);if(r.completeElapsed===MEETUP_COMPLETE_MS){r.open=false;r.phase='schedule';r.revision++;dismissed.push(r.serverId);}}return dismissed;
     },
     dismiss(id){const r=rooms.get(id);if(!r||r.phase!=='complete')return false;r.open=false;r.phase='schedule';r.revision++;return true;},
     get:id=>rooms.has(id)?{...rooms.get(id)}:null,

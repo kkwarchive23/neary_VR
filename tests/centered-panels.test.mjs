@@ -18,6 +18,6 @@ test('joined panel stays at the same upper-centre viewport location through FOV,
  const scene=new Scene(),rig=new Group(),camera=new PerspectiveCamera(),panel=new Group();scene.add(rig,panel);rig.add(camera);rig.position.set(7,1.43,-5);rig.rotation.y=.6;
  for(const fov of [45,68,90])for(const aspect of [16/9,390/844])for(const yaw of [-2,-.3,1.4])for(const pitch of [-.5,.3]){
   camera.fov=fov;camera.aspect=aspect;camera.updateProjectionMatrix();camera.rotation.set(pitch,yaw,0,'YXZ');placeCenteredPanel(panel,camera,1.8,1-2*ENDING_VIEWPORT_Y);
-  const point=panel.position.clone().project(camera);assert.ok(Math.abs(point.x)<1e-9);assert.ok(Math.abs((1-point.y)/2-ENDING_VIEWPORT_Y)<1e-9);
+  const point=panel.position.clone().project(camera);assert.ok(Math.abs(point.x)<1e-9);assert.ok(point.y>.5);assert.ok(Math.abs((1-point.y)/2-ENDING_VIEWPORT_Y)<1e-9);
  }
 });

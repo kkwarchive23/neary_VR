@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,Scene,Vector3} from 'three';
 import {GATHERING_ZONES} from '../src/gathering-layout.js';
 import {meetingPlaceAnchor} from '../src/meeting-place-anchor.js';
-import {createMeetingPlaceState,MEETUP_COMPLETE_MS,meetupCompletionCopy} from '../src/meeting-place-state.js';
+import {createMeetingPlaceState,meetupCompletionCopy} from '../src/meeting-place-state.js';
 
 test('public panel anchors to every actual module opening, faces inward and never depends on a viewer',()=>{
  const scene=new Scene(),parent=new Group();parent.position.set(1,0,2);parent.rotation.y=.3;scene.add(parent);
@@ -24,11 +24,11 @@ test('shared schedule needs a valid choice, keeps its room identity and does not
 });
 
 
-test('completion card uses chosen values, counts only visible reading time and dismisses once without retiring the room',()=>{
+test('completion card uses chosen values, returns after exactly 3 active seconds and keeps the room reusable',()=>{
  const s=createMeetingPlaceState();s.open('one','grand');s.act('one','place-next');s.act('one','date-search','2026.12.03');s.act('one','select-time','14:00');s.act('one','schedule-complete');
  assert.deepEqual(meetupCompletionCopy(s.get('one')),{title:'작당모의 완료!',placeName:'아댜댜카페',when:'2026.12.03 · 14:00'});
- assert.deepEqual(s.tick(20000,[]),[]);assert.equal(s.get('one').completeElapsed,0);assert.deepEqual(s.tick(MEETUP_COMPLETE_MS-1,['one']),[]);s.open('one','grand');assert.equal(s.get('one').completeElapsed,MEETUP_COMPLETE_MS-1);assert.deepEqual(s.tick(1,['one']),['one']);assert.equal(s.get('one').open,false);assert.equal(s.get('one').phase,'schedule');assert.deepEqual(s.tick(20000,['one']),[]);assert.equal(s.open('one','grand').time,'14:00');assert.equal(s.get('one').phase,'schedule');
+ assert.deepEqual(s.tick(20000,[]),[]);assert.equal(s.get('one').completeElapsed,0);assert.deepEqual(s.tick(2999,['one']),[]);s.open('one','grand');assert.equal(s.get('one').completeElapsed,2999);assert.deepEqual(s.tick(1,['one']),['one']);assert.equal(s.get('one').open,false);assert.equal(s.get('one').phase,'schedule');assert.deepEqual(s.tick(20000,['one']),[]);assert.equal(s.open('one','grand').time,'14:00');assert.equal(s.get('one').phase,'schedule');
 });
 test('manual departure dismisses only the card and preserves reusable meeting choices',()=>{
- const s=createMeetingPlaceState();s.open('one','grand');s.open('two','reading');s.act('one','place-next');s.act('one','select-time','14:00');s.act('one','schedule-complete');assert.equal(s.dismiss('one'),true);assert.equal(s.dismiss('one'),false);assert.equal(s.get('two').phase,'place');assert.deepEqual(s.tick(6000,['one','two']),[]);
+ const s=createMeetingPlaceState();s.open('one','grand');s.open('two','reading');s.act('one','place-next');s.act('one','select-time','14:00');s.act('one','schedule-complete');assert.equal(s.dismiss('one'),true);assert.equal(s.dismiss('one'),false);assert.equal(s.get('two').phase,'place');assert.deepEqual(s.tick(3000,['one','two']),[]);
 });
