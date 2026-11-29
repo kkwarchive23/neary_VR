@@ -44,3 +44,13 @@ view.dispose();
 - `VITE_BASE_PATH=/neary_VR/ npm run check`
 - 별도 Chrome 디버깅 포트 9223에서 `node scripts/check-browser-section-1.mjs` 실행.
 - 카드별 실제 브라우저 치수·폰트/패딩/색·이미지 디코딩과 SVG 원본 크기·피그마 렌더 비교·선택 상태·390px 화면을 검사한다. 피그마 기준 PNG는 로컬 `/private/tmp/neary-section-1-reference/`에만 보관하며 코드/배포 자산으로 사용하지 않는다.
+
+배포용 스타일 순서까지 검사하려면 빌드와 동일한 BASE 설정으로 실행한다.
+
+```sh
+VITE_BASE_PATH=/neary_VR/ npm run build
+VITE_BASE_PATH=/neary_VR/ npm run preview -- --port 4175
+node scripts/check-browser-section-1.mjs http://127.0.0.1:4175/neary_VR/section-1.html
+```
+
+새 카드의 레이아웃 규칙은 Section 1 클래스 범위 안에서 공통 스타일보다 우선한다. 공유 CSS의 청크 순서가 달라도 기존 화면과 새 화면이 서로 덮어쓰지 않는다.
