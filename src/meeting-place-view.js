@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import {CSS3DObject,CSS3DRenderer} from 'three/addons/renderers/CSS3DRenderer.js';
 import {mountSectionOne} from './section-1-ui.js';
 import {meetingPlaceAnchor} from './meeting-place-anchor.js';
-import {createMeetingPlaceState} from './meeting-place-state.js';
+import {createMeetingPlaceState,meetupCompletionCopy} from './meeting-place-state.js';
 import './meeting-place.css';
 
 // Two readable faces share one room state and a fixed entrance transform.
-export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
+export function createMeetingPlaceView({scene,camera,canvas,onInteract,onComplete}){
   const state=createMeetingPlaceState(),boards=new Map(),images=new Map(),cssScene=new THREE.Scene(),css=new CSS3DRenderer();
   css.domElement.className='meeting-place-world-layer';document.body.append(css.domElement);
   const eye=new THREE.Vector3(),normal=new THREE.Vector3(),delta=new THREE.Vector3(),ray=new THREE.Raycaster(),frustum=new THREE.Frustum(),matrix=new THREE.Matrix4();
@@ -15,9 +15,14 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
   function change(board,action,value){if(state.act(board.serverId,action,value))render(board);}
   function paint(board){
     const s=state.get(board.serverId);if(!s||disposed)return;
-    const w=s.phase==='place'?902:906,h=600,side=w-48-329,mapWidth=side-76,ctx=board.surface.getContext('2d');board.surface.width=w*2;board.surface.height=h*2;ctx.scale(2,2);board.regions=[];board.root.scale.set(board.width,board.width*h/w,1);
+    const w=s.phase==='complete'?594:s.phase==='place'?902:906,h=600,side=w-48-329,mapWidth=side-76,ctx=board.surface.getContext('2d');board.surface.width=w*2;board.surface.height=h*2;ctx.scale(2,2);board.regions=[];board.root.scale.set(board.width,board.width*h/w,1);
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.roundRect(0,0,w,h,12);ctx.fill();
     const image=(id,x,y,iw,ih)=>{const img=images.get(id);if(img?.complete&&img.naturalWidth)ctx.drawImage(img,x,y,iw,ih);};
+    if(s.phase==='complete'){
+      const copy=meetupCompletionCopy(s);ctx.fillStyle='#efeeec';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 28px "Wanted Sans"';ctx.fillText(copy.title,w/2,58);
+      const img=images.get('place-map');if(img?.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.roundRect(48,100,498,376,8);ctx.clip();const scale=Math.max(498/img.naturalWidth,376/img.naturalHeight),iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;ctx.drawImage(img,48+(498-iw)/2,100+(376-ih)/2,iw,ih);ctx.restore();}
+      ctx.textAlign='left';ctx.font='600 22px "Wanted Sans"';ctx.fillText(copy.placeName,48,515);ctx.font='400 18px "Wanted Sans"';ctx.fillText(copy.when,48,548);board.texture.needsUpdate=true;return;
+    }
     ctx.save();ctx.beginPath();ctx.roundRect(48,40,mapWidth,520,8);ctx.clip();image('place-map',-42,40,s.phase==='place'?615:673,530);if(s.phase==='schedule')image('calendar',48,35,507,614);ctx.restore();
     ctx.fillStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.roundRect(60,52,mapWidth-24,50,8);ctx.fill();ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#efeeec';ctx.font='500 16px "Wanted Sans"';ctx.fillText(s.phase==='place'?s.search||'장소 검색하기':s.dateSearch||'날짜 검색하기',78,77);
     ctx.font='600 28px "Wanted Sans"';ctx.fillText(s.phase==='place'?'어디에서 만날까요?':'언제 만날까요?',side,58);
@@ -32,9 +37,9 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     if(s.phase==='place')button('다음',side,329,'place-next',Boolean(s.place));else{button('이전',side,159,'schedule-back',true);button('완료',side+170,159,'schedule-complete',Boolean(s.time));}board.texture.needsUpdate=true;
   }
   function render(board){
-    const s=state.get(board.serverId),w=s.phase==='place'?902:906;
+    const s=state.get(board.serverId),w=s.phase==='complete'?594:s.phase==='place'?902:906;
     for(const face of board.faces){
-      if(face.phase!==s.phase){face.view?.dispose();face.view=mountSectionOne(face.element,{view:s.phase,onAction:({action,time})=>change(board,action,time)});face.phase=s.phase;
+      if(face.phase!==s.phase){face.view?.dispose();face.view=mountSectionOne(face.element,{view:s.phase,completion:s.phase==='complete'?meetupCompletionCopy(s):null,onAction:({action,time})=>change(board,action,time)});face.phase=s.phase;
         const heading=face.element.querySelector('h1');heading.id=`place-${board.serverId}-${face.side}`;face.view.panel.setAttribute('aria-labelledby',heading.id);
         const map=face.element.querySelector('.section-one-place-map');if(map){const select=document.createElement('button');select.type='button';select.className='meeting-place-map-pick';select.setAttribute('aria-label','지도에서 미리보기 장소 선택');map.append(select);select.addEventListener('click',()=>change(board,'select-place'));}
       }
@@ -64,7 +69,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
   }
   return {
     open({group,serverId}){if(disposed||!group||!serverId||!state.open(serverId,group.id))return false;const board=boards.get(serverId)??create(group,serverId);render(board);return true;},
-    update({immersive=false,active=true,serverIds=[],collider=null}={}){
+    update({immersive=false,active=true,serverIds=[],collider=null,delta:elapsed=0}={}){
       occluder=collider;camera.updateWorldMatrix(true,false);camera.getWorldPosition(eye);frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       const size=canvas.getBoundingClientRect(),signature=`${size.width},${size.height}`;if(signature!==lastSize){lastSize=signature;css.setSize(size.width,size.height);}css.domElement.style.display=active&&!immersive?'':'none';
       for(const b of boards.values()){
@@ -73,12 +78,16 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
         b.visible=visible;b.root.visible=visible&&immersive;b.cssRoot.visible=visible&&!immersive;
         for(const f of b.faces){f.object.updateWorldMatrix(true,false);normal.set(0,0,1).applyQuaternion(f.object.getWorldQuaternion(new THREE.Quaternion()));const front=normal.dot(delta.subVectors(eye,b.root.position))>0;f.object.visible=front;f.element.inert=!visible||immersive||!front;f.element.setAttribute('aria-hidden',String(f.element.inert));}
       }
+      const reading=[...boards.values()].filter(b=>{if(!b.visible)return false;const p=b.root.position.clone().project(camera);return Math.abs(p.x)<.85&&Math.abs(p.y)<.85&&p.z<1;}).map(b=>b.serverId);
+      for(const id of state.tick(elapsed,reading)){const b=boards.get(id);b.visible=false;b.root.visible=false;b.cssRoot.visible=false;onComplete(id);}
       if(active&&!immersive)css.render(cssScene,camera);
     },
     activateRay(source){
       let picked=null;for(const b of boards.values()){if(!b.visible||!b.root.visible)continue;const hit=source.intersectObject(b.root,true)[0];if(hit&&(!picked||hit.distance<picked.hit.distance))picked={b,hit};}
       if(!picked)return false;const obstruction=occluder&&source.intersectObject(occluder,false)[0];if(obstruction&&obstruction.distance<picked.hit.distance-.05)return false;const {b,hit}=picked,w=state.get(b.serverId).phase==='place'?902:906,x=hit.uv.x*w,y=(1-hit.uv.y)*600,r=b.regions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)change(b,r.action,r.value);return true;
     },
+    isCompleting(id){return state.get(id)?.phase==='complete';},
+    finish(id){state.finish(id);const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}},
     get active(){return [...boards.values()].some(b=>b.visible&&state.get(b.serverId).open);},
     get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},
     dispose(){disposed=true;for(const b of boards.values()){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();}boards.clear();state.dispose();images.clear();css.domElement.remove();},

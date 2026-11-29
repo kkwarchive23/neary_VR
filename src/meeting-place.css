@@ -13,3 +13,6 @@
 
 .meeting-place-map-pick{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer;}
 .meeting-place-map-pick:focus-visible{outline:2px solid #efeeec;outline-offset:-3px;}
+
+.meeting-place-face>.entry-card.section-one-complete{width:594px;height:600px;}
+.meeting-place-face .section-one-complete-map{height:376px;}

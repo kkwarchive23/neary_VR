@@ -67,3 +67,14 @@ test('leaving a user-only created room immediately shows an occupied preview whi
  const joined=s.create(slot.slotId,slot.previewServerId,{nickname:'나'});s.focus(slot.slotId);s.tick(60000);assert.equal(s.leave().serverId,joined.serverId);
  assert.equal(slot.previewServerId,first);assert.ok(s.servers.get(first).participants.length>=2);assert.equal(s.servers.get(joined.serverId).participants.length,0);assert.equal(s.servers.size,19);assert.deepEqual(s.snapshot.servers.slice(0,18),oldServers);assert.equal(s.snapshot.slots[1].pinned,false);
 });
+
+
+test('collective completion removes everyone and retires only the completed room before showing its successor',()=>{
+ const s=setup(),slot=s.slots[1],id=slot.previewServerId,before=s.snapshot.servers.filter(v=>v.serverId!==id);s.focus(slot.slotId);s.join(slot.slotId,id,{nickname:'나'});const count=s.servers.get(id).participants.length;
+ const ended=s.complete(id);assert.equal(ended.localUser,true);assert.equal(ended.participants.length,count);assert.equal(s.joined,null);assert.equal(s.servers.get(id).participants.length,0);assert.equal(s.servers.get(id).completed,true);assert.ok(!slot.candidates.includes(id));assert.notEqual(slot.previewServerId,id);assert.deepEqual(s.snapshot.servers.filter(v=>v.serverId!==id),before);assert.equal(s.complete(id),null);assert.equal(s.join(slot.slotId,id),null);
+ for(let i=0;i<12;i++){s.tick(15000);assert.notEqual(slot.previewServerId,id);}
+});
+test('ending another public room preserves the current user and exhausted modules get one valid available room',()=>{
+ const s=setup(),joined=s.join('s0',s.slots[0].previewServerId),target=s.slots[1];for(const id of [...target.candidates]){const ended=s.complete(id);assert.equal(ended.localUser,false);assert.equal(ended.slotId,'s1');}
+ assert.deepEqual(s.joined,joined);assert.equal(target.candidates.length,1);assert.ok(s.servers.has(target.previewServerId));assert.equal(s.servers.get(target.previewServerId).participants.length,0);s.leave();s.focus('s1');assert.ok(s.join('s1',target.previewServerId));
+});

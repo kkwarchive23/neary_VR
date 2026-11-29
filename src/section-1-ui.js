@@ -22,7 +22,7 @@ const search=(placeholder,kind)=>`<label class="section-one-search"><img class="
 const choice=(id,label,thumbnail)=>`<button type="button" class="section-one-content-choice" data-content="${id}" data-section-action="select-content" aria-pressed="false"><span class="section-one-choice-image"><img src="${thumbnail??asset(id==='fishing'?'fishing.png':'campfire.png')}" alt="" draggable="false"></span><span class="section-one-choice-shade"></span><span class="section-one-choice-label">${label}</span></button>`;
 
 /** Prepared UI only. The host decides when to mount it and what actions do. */
-export function mountSectionOne(root,{view='create-server',nickname='채영짱',onAction=()=>{},activities=['fishing','campfire'],selectedContent=null,thumbnails={}}={}){
+export function mountSectionOne(root,{view='create-server',nickname='채영짱',onAction=()=>{},activities=['fishing','campfire'],selectedContent=null,thumbnails={},completion=null}={}){
   const definition=SECTION_ONE_VIEWS.find(item=>item.id===view)??SECTION_ONE_VIEWS[0];view=definition.id;
   let disposed=false,selected=selectedContent??(view==='content-selected'?activities[0]:null);
   const panel=document.createElement('section');
@@ -41,7 +41,7 @@ export function mountSectionOne(root,{view='create-server',nickname='채영짱',
     case 'schedule':
       markup=`<div class="section-one-meetup-columns"><div class="section-one-calendar"><img class="section-one-calendar-map" src="${asset('place-map.png')}" alt=""><div class="section-one-calendar-image"><img src="${asset('calendar.png')}" alt="2020년 10월 달력 디자인, 8일 선택"></div>${search('날짜 검색하기','date-search')}</div><div class="section-one-meetup-sidebar"><div class="section-one-schedule-options">${copy('언제 만날까요?','캘린더에서 원하는 날짜를<br>선택하고 만날 시간을 선택하세요.')}<div class="section-one-time-options" role="group" aria-label="만날 시간">${Array.from({length:14},(_,i)=>{const time=`${String(i+9).padStart(2,'0')}:00`;return `<button type="button" data-section-action="select-time" data-time="${time}" aria-pressed="false">${time}</button>`;}).join('')}</div></div>${actions(button('이전','schedule-back',true)+button('완료','schedule-complete'))}</div></div>`;break;
     case 'complete':
-      markup=`${copy(`[${escape(nickname)}]과 작당모의 완료!`)}<img class="section-one-complete-map" src="${asset('meeting-map.png')}" alt="우마이도 건대점 약속 장소 지도"><div class="section-one-complete-details"><h2>우마이도 건대점</h2><p>2026.10.03.(화) 오후 17:00</p></div>`;break;
+      markup=`${copy(completion?escape(completion.title):`[${escape(nickname)}]과 작당모의 완료!`)}<img class="section-one-complete-map" src="${asset(completion?'place-map.png':'meeting-map.png')}" alt="${completion?escape(completion.placeName)+' 약속 장소 지도':'우마이도 건대점 약속 장소 지도'}"><div class="section-one-complete-details"><h2>${completion?escape(completion.placeName):'우마이도 건대점'}</h2><p>${completion?escape(completion.when):'2026.10.03.(화) 오후 17:00'}</p></div>`;break;
   }
   if(activities.length===1&&(view==='content'||view==='content-selected'))panel.classList.add('single-content');
   panel.innerHTML=markup;root.replaceChildren(panel);
