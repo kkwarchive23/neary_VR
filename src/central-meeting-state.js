@@ -84,7 +84,11 @@ export function createMeetingState(definitions,timing=MEETING_TIMING){
     },
     leave(){
       if(!joined)return null;const old={...joined},s=servers.get(joined.serverId);s.participants=s.participants.filter(p=>!p.user);joined=null;
-      const slot=getSlot(old.slotId);slot.deadline=clock+timing.interval;slot.releaseAt=null;return old;
+      const slot=getSlot(old.slotId),at=slot.candidates.indexOf(old.serverId);
+      // Leaving is an explicit next-preview action, independent of the rotation clock.
+      slot.previewServerId=slot.candidates[(at+1)%slot.candidates.length];slot.revision++;
+      if(focus===slot.slotId)focus=null;if(promptSlot===slot.slotId)promptSlot=null;
+      slot.phase='dwell';slot.opacity=1;slot.elapsed=0;slot.deadline=clock+timing.interval;slot.releaseAt=null;return old;
     },
     get joined(){return joined?{...joined}:null;},get inspected(){return focus??hover;},
     get snapshot(){return {clock,joined:this.joined,hover,focus,watching,promptSlot,slots:slots.map(s=>({slotId:s.slotId,levelGroup:s.levelGroup,floorY:s.floorY,capacity:s.capacity,allowedActivities:[...s.allowedActivities],previewServerId:s.previewServerId,candidates:[...s.candidates],phase:s.phase,opacity:s.opacity,pinned:pinned(s),revision:s.revision,prompted:s.prompted})),servers:[...servers.values()].map(s=>({...s,participants:s.participants.map(p=>({...p})),seatAssignments:s.participants.map(p=>({participantId:p.id,seat:p.seat})),occupancy:s.participants.length}))};},

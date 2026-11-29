@@ -49,3 +49,21 @@ test('creation commits selected allowed activity and visibility without changing
  const joined=s.create('s1',expected,{nickname:'나'},{activityType:'fishing',visibility:'private'}),newServer=s.servers.get(joined.serverId);assert.equal(newServer.activityType,'fishing');assert.equal(newServer.visibility,'private');assert.equal(newServer.participants.length,1);assert.equal(s.promptSlot,null);assert.deepEqual(s.snapshot.servers.slice(0,18),before);
  s.leave();assert.equal(newServer.participants.length,0);
 });
+
+test('leaving any candidate immediately shows its successor and restarts the normal 15s interval',()=>{
+ for(let index=0;index<6;index++){
+  const s=setup(),slot=s.slots[index];s.watch(slot.slotId);
+  for(let candidate=0;candidate<3;candidate++){
+   s.focus(slot.slotId);const id=slot.previewServerId,at=slot.candidates.indexOf(id),people=s.servers.get(id).participants.map(p=>({...p})),others=s.slots.filter(v=>v!==slot).map(v=>[v.previewServerId,v.revision]),revision=slot.revision;
+   assert.ok(s.join(slot.slotId,id,{nickname:'나'}));s.leave();
+   assert.equal(slot.previewServerId,slot.candidates[(at+1)%slot.candidates.length]);assert.equal(slot.revision,revision+1);assert.equal(slot.opacity,1);assert.equal(slot.phase,'dwell');assert.equal(s.snapshot.focus,null);assert.equal(s.promptSlot,null);
+   assert.deepEqual(s.servers.get(id).participants,people);assert.deepEqual(s.slots.filter(v=>v!==slot).map(v=>[v.previewServerId,v.revision]),others);
+  }
+  const next=slot.previewServerId;s.tick(14999);assert.equal(slot.previewServerId,next);assert.equal(slot.phase,'dwell');s.tick(1);assert.equal(slot.phase,'out');assert.equal(s.leave(),null,'a duplicate leave cannot advance again');
+ }
+});
+test('leaving a user-only created room immediately shows an occupied preview while preserving its empty history',()=>{
+ const s=setup(),slot=s.slots[1],first=slot.candidates[0],oldServers=s.snapshot.servers;
+ const joined=s.create(slot.slotId,slot.previewServerId,{nickname:'나'});s.focus(slot.slotId);s.tick(60000);assert.equal(s.leave().serverId,joined.serverId);
+ assert.equal(slot.previewServerId,first);assert.ok(s.servers.get(first).participants.length>=2);assert.equal(s.servers.get(joined.serverId).participants.length,0);assert.equal(s.servers.size,19);assert.deepEqual(s.snapshot.servers.slice(0,18),oldServers);assert.equal(s.snapshot.slots[1].pinned,false);
+});

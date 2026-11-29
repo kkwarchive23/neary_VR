@@ -6,3 +6,8 @@
 .meeting-participation-card .entry-button{font:500 18px/26px 'Wanted Sans',sans-serif;letter-spacing:.04px;height:52px;border-radius:6px;}
 .meeting-participation-card .entry-button:disabled{cursor:default;}
 @media(max-width:640px){.central-meeting-actions .entry-card.meeting-participation-card{height:auto;min-height:192px;padding:40px 24px;}.meeting-participation-card h1{word-break:keep-all;}}
+
+/* Joined controls follow the viewer, leaving the middle of the scene unobstructed. */
+.entry-overlay.central-meeting-actions.is-joined{pointer-events:none;grid-template-rows:minmax(0,1fr);}
+.entry-overlay.central-meeting-actions.is-joined>.entry-card{pointer-events:auto;position:absolute;left:50%;top:28%;transform:translate(-50%,-50%)!important;width:min(594px,calc(100% - 48px));max-height:min(56dvh,calc(100dvh - 48px));}
+@media(max-width:640px){.entry-overlay.central-meeting-actions.is-joined>.entry-card{width:calc(100% - 32px);}}
