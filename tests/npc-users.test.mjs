@@ -11,13 +11,14 @@ import {collisionGeometry} from '../src/collision.js';
 import {createNpcNavigation,createNpcWalker,NPC_HEIGHT,NPC_LANE_RADII} from '../src/npc-navigation.js';
 import {prepareNpcAppearance} from '../src/npc-appearance.js';
 import {AVATARS} from '../src/entry-state.js';
+import {npcShadowReceiver} from '../src/npc-shadows.js';
 
 Mesh.prototype.raycast=acceleratedRaycast;
 const bytes=await readFile(new URL('../public/models/space.glb',import.meta.url));
 const model=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
 prepareGatheringSpace(model);const meshes=[],floors=[];
 model.traverse(m=>{if(m.isMesh){meshes.push(m);if(isWalkable(m))floors.push(m);}});
-const navigation=createNpcNavigation({floor:collisionGeometry(floors),collider:collisionGeometry(meshes)});
+const floor=collisionGeometry(floors),navigation=createNpcNavigation({floor,collider:collisionGeometry(meshes)});
 
 test('실제 바닥과 가구 충돌을 검사한 NPC 경로는 중앙으로 들어가지 않고 모든 외곽 층을 연결한다',()=>{
   assert.equal(navigation.rings.length,4);
@@ -63,9 +64,53 @@ test('첨부 캐릭터 이름은 수정된 아바타 순서와 일치하며 원�
     if(json.images?.length){assert.ok(json.images.every(image=>image.bufferView!==undefined),'뮤티 원본 내장 텍스처 보존');continue;}
     const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
     const materials=[],positions=[],sourceGeometries=[];gltf.scene.traverse(m=>{if(m.isMesh){materials.push(m.material);sourceGeometries.push(m.geometry);positions.push(m.geometry.attributes.position.array.slice());}});
-    const appearance=prepareNpcAppearance(gltf.scene),bounds=new Box3().setFromObject(appearance.root,true);assert.ok(Math.abs(bounds.min.y)<1e-8&&Math.abs(bounds.max.y-NPC_HEIGHT)<1e-8);
+    const appearance=prepareNpcAppearance(gltf.scene),bounds=new Box3().setFromObject(appearance.root,true);assert.ok(Math.abs(bounds.min.y)<.002&&Math.abs(bounds.max.y-NPC_HEIGHT)<.025);
     assert.ok(appearance.triangles.far<appearance.triangles.near*.15,'원본 근접 모델은 보존하고 먼 캐릭터만 부드러운 경량 메시 사용');
-    assert.ok(appearance.width>.8&&appearance.width<1.2);appearance.update(3,true,.1);assert.ok(appearance.uniforms.npcStride.value>0);appearance.update(3,false,1);assert.ok(appearance.uniforms.npcStride.value<.001);
+    assert.ok(appearance.width>.8&&appearance.width<1.2);appearance.update(3,true,.1);assert.ok(appearance.stride>0);appearance.update(3,false,1);assert.ok(appearance.stride<.001);
     let i=0;gltf.scene.traverse(m=>{if(m.isMesh){assert.equal(m.material,materials[i]);assert.equal(m.geometry.index,sourceGeometries[i].index,'근접 모델 원본 삼각형과 UV/재질 유지');assert.deepEqual(sourceGeometries[i].attributes.position.array,positions[i],'원본 버퍼는 수정하지 않고 별도 포즈 버퍼 사용');i++;}});
+  }
+});
+
+test('관절 보정은 얼굴·머리 원형을 유지하고 양손을 머리 폭 안쪽의 몸 옆으로 내린다',async()=>{
+  for(const name of ['롤리','마이','시론']){
+    const b=await readFile(new URL(`../public/models/npcs/${name}.glb`,import.meta.url));
+    const model=(await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene;
+    const appearance=prepareNpcAppearance(model),hands=[],point=new Vector3();
+    assert.equal(appearance.rig.bones.length,13);assert.ok(appearance.rig.meshes.every(m=>m.isSkinnedMesh));
+    for(const mesh of appearance.rig.meshes){
+      const geometry=mesh.geometry,p=geometry.attributes.position,weights=geometry.attributes.skinWeight,ids=geometry.attributes.skinIndex,used=new Set(geometry.index.array);
+      for(const index of used){const sum=weights.getX(index)+weights.getY(index)+weights.getZ(index)+weights.getW(index);assert.ok(Math.abs(sum-1)<.00001);for(let k=0;k<4;k++)assert.ok(Number.isInteger(ids.array[index*4+k])&&ids.array[index*4+k]<13);}
+      if(/skin/i.test(mesh.material.name))for(const index of used){
+        if(Math.abs(p.getX(index))<.48||p.getY(index)>.08||p.getY(index)<-.20)continue;
+        mesh.getVertexPosition(index,point);point.applyMatrix4(mesh.matrixWorld);hands.push(point.clone());
+      }
+      assert.equal(typeof mesh.material.onBeforeCompile,'function');
+      if(/hair/i.test(mesh.material.name)){
+        const indices=[...used],a=indices[100],b=indices.at(-100),raw=new Vector3().fromBufferAttribute(p,a).distanceTo(new Vector3().fromBufferAttribute(p,b));
+        const posed=mesh.getVertexPosition(a,new Vector3()).distanceTo(mesh.getVertexPosition(b,new Vector3()));assert.ok(Math.abs(raw-posed)<.00001,'머리카락을 팔 포즈와 함께 늘이거나 변형하지 않음');
+      }
+    }
+    assert.ok(hands.length>10);for(const p of hands){assert.ok(Math.abs(p.x)<.30,'팔이 옆으로 벌어지지 않음');assert.ok(p.y>.12&&p.y<.5,'손이 어깨 높이에 남지 않음');}
+  }
+});
+
+test('보행 전 주기에서 무릎을 굽히고 발바닥은 접지하며 정지 시 부드럽게 수렴한다',async()=>{
+  const b=await readFile(new URL('../public/models/npcs/롤리.glb',import.meta.url)),model=(await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene,appearance=prepareNpcAppearance(model);
+  const shoes=appearance.rig.meshes.filter(m=>/shoes/i.test(m.material.name)),point=new Vector3();
+  for(let phase=0;phase<12;phase++){
+    appearance.update(phase*.46/12,true,1);const sole=[Infinity,Infinity];
+    for(const mesh of shoes){const p=mesh.geometry.attributes.position;for(const i of new Set(mesh.geometry.index.array)){mesh.getVertexPosition(i,point);point.applyMatrix4(mesh.matrixWorld);const side=p.getX(i)<0?0:1;sole[side]=Math.min(sole[side],point.y);}}
+    assert.ok(sole.every(y=>y>-.003&&y<.04));assert.ok(Math.min(...sole)<.003,'적어도 한 발이 바닥에 접지');
+    assert.ok(appearance.rig.legs.some(leg=>leg.knee.rotation.x>.2));assert.equal(appearance.body.rotation.z,0,'머리/어깨를 통째로 좌우에 흔들지 않음');
+  }
+  const before=appearance.stride;appearance.update(.5,false,.05);assert.ok(appearance.stride>0&&appearance.stride<before);appearance.update(.5,false,1);assert.ok(appearance.stride<.001);
+});
+
+test('NPC 그림자는 임의 평면 대신 실제 블루레일·좁은 계단·넓은 단의 표면을 따른다',()=>{
+  const original=floor.geometry.attributes.position,positions=new Set();for(let i=0;i<original.count;i++)positions.add([original.getX(i),original.getY(i),original.getZ(i)].join(','));
+  for(const p of [new Vector3(0,3.85,22.8),new Vector3(0,2.65,16.9),new Vector3(-4,2.05,14.2)]){
+    const receiver=npcShadowReceiver(floor,p),v=receiver.attributes.position,n=receiver.attributes.normal,heights=new Set();assert.ok(v.count>0&&v.count<20000);
+    for(let i=0;i<v.count;i++){assert.ok(positions.has([v.getX(i),v.getY(i),v.getZ(i)].join(',')),'실제 바닥/수직 단의 원래 삼각형만 사용');assert.ok(Number.isFinite(n.getX(i)+n.getY(i)+n.getZ(i)));heights.add(v.getY(i).toFixed(2));}
+    if(p.z===16.9)assert.ok(heights.size>3,'그림자가 단차 위에 떠 있는 사각 평면으로 보이지 않음');receiver.dispose();
   }
 });

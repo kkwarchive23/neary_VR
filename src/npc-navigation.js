@@ -66,7 +66,7 @@ export function createNpcNavigation({floor,collider}){
 export function createNpcWalker(navigation,index,{random=Math.random}={}){
   const spawn=navigation.rings[index][[56,106,154,24][index]],position=new Vector3(spawn.x,spawn.y,spawn.z),v=new Vector3();
   let current=spawn,route=[],pause=index*.55,travelled=0,blocked=0,targetRing=index;
-  const speed=.74+index*.055;
+  const speed=.56+index*.035;
   function choose(others){
     // Staggered, bounded roaming rather than a repeated animation loop.
     targetRing=random()<.42?(current.ring>=0?(current.ring+1)%4:targetRing):Math.floor(random()*4);

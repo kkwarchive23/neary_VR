@@ -65,6 +65,12 @@ try{
     await pause(1000);
   }
   samples.at(-1).forEach((c,i)=>assert.ok(c.distance-initial.characters[i].distance>3,'네 NPC 모두 실제 프레임에서 자유 이동'));
+  for(const [index,character]of samples.at(-1).entries()){
+    assert.equal(character.pose.joints,13);assert.equal(character.pose.shoulderRoll,0);
+    const poses=new Set(samples.map(s=>Math.round(s[index].pose.knees[0]*100)));assert.ok(poses.size>3,'실제 렌더 프레임에서 무릎 관절이 변화');
+  }
+  const shaded=samples.at(-1).filter(c=>c.shadow.renders>0);assert.ok(shaded.length>=1);
+  for(const c of shaded){assert.equal(c.shadow.resolution,256);assert.ok(c.shadow.receiverVertices>0);assert.ok(c.shadow.direction[0]<0&&c.shadow.direction[1]>0&&c.shadow.direction[2]>0);}
   const nearest=samples.at(-1).slice().sort((a,b)=>Math.hypot(a.position[0],a.position[2]-14.85)-Math.hypot(b.position[0],b.position[2]-14.85))[0];
   await lookAt([nearest.position[0],nearest.position[1]+1.35,nearest.position[2]]);
   await until('Array.from(document.querySelectorAll(".npc-nameplate")).some(e=>!e.hidden)','머리 위 닉네임 표시');
@@ -75,9 +81,14 @@ try{
   let devCloseupShots=false;
   if(await evaluate('Boolean(window.__spaceQA)')){
     devCloseupShots=true;
+    await evaluate(`(()=>{const s=document.createElement('style');s.textContent='.space-tutorial-overlay{visibility:hidden!important}';document.head.append(s);})()`);
     for(const name of ['롤리','마이','시론','뮤티']){
       await evaluate(`(()=>{const q=window.__spaceQA,a=q.scene.getObjectByName(${JSON.stringify('NPC_'+name)}),p=a.position,theta=a.rotation.y;q.rig.rotation.set(0,0,0);q.rig.position.set(p.x+Math.sin(theta)*3.5,p.y,p.z+Math.cos(theta)*3.5);q.camera.position.set(0,1.65,0);q.camera.lookAt(p.x,p.y+.82,p.z);})()`);
       await pause(120);await shot('closeup-'+name);
+      if(name==='뮤티'){
+        await evaluate(`(()=>{const q=window.__spaceQA,a=q.scene.getObjectByName('NPC_뮤티'),p=a.position,theta=a.rotation.y;q.rig.position.set(p.x-Math.cos(theta)*3.5,p.y,p.z+Math.sin(theta)*3.5);q.camera.lookAt(p.x,p.y+.82,p.z);})()`);
+        for(let frame=0;frame<3;frame++){await pause(140);await shot('profile-walk-'+frame);}
+      }
     }
   }
   await keys(['KeyR']);await pause(80);await keys([]);assert.ok((await evaluate('window.spaceVR.position'))[2]>25);
