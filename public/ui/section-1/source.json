@@ -1,0 +1,100 @@
+{
+  "source": "User-provided Figma Section 1",
+  "fileKey": "rplcAtbB90tZ2eBFFRsPq6",
+  "sectionNode": "426:872",
+  "retrieved": "2026-11-30",
+  "assets": [
+    {
+      "file": "fishing.png",
+      "figmaNodes": [
+        "409:802",
+        "409:865"
+      ],
+      "size": [
+        1488,
+        838
+      ],
+      "sha256": "b8c6a7ff5ad03c9ea2aae254c1f8fed13c5b511e8286378a56baf53cf6afbd5c"
+    },
+    {
+      "file": "campfire.png",
+      "figmaNodes": [
+        "409:803",
+        "409:866"
+      ],
+      "size": [
+        1672,
+        941
+      ],
+      "sha256": "3bcaab4674a08ba5c067081399cace78e912fc757325f3bafd8e72eb1b426f10"
+    },
+    {
+      "file": "place-map.png",
+      "figmaNodes": [
+        "395:88",
+        "395:114"
+      ],
+      "size": [
+        1024,
+        657
+      ],
+      "sha256": "037e3246dc5b4b4225f47d6789d3b17937c39bb508393a5c2d9aecc762d28e83"
+    },
+    {
+      "file": "cafe.png",
+      "figmaNodes": [
+        "395:103"
+      ],
+      "size": [
+        1488,
+        838
+      ],
+      "sha256": "9a15c5391f79feaa188a0eca43ecc9788511ba416a43a8fde66d4493ef0dc55c"
+    },
+    {
+      "file": "calendar.png",
+      "figmaNodes": [
+        "395:115"
+      ],
+      "size": [
+        660,
+        782
+      ],
+      "sha256": "73474eef671d4f02f209a8c2747c090ea6863b4ee0aa75cffb4b6b903a5ca9f4"
+    },
+    {
+      "file": "search.svg",
+      "figmaNodes": [
+        "395:90",
+        "395:117"
+      ],
+      "size": [
+        18,
+        18
+      ],
+      "sha256": "174ee083078996e6959aa1b1bcad980db1a67a0559d5a0906a2b3a0211522a66"
+    },
+    {
+      "file": "remove.svg",
+      "figmaNodes": [
+        "395:107"
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "sha256": "d937fd18f548fe4acb2fa06d6702b000c1122bf48b76fac3587b6a3c6268422d"
+    },
+    {
+      "file": "meeting-map.png",
+      "figmaNodes": [
+        "395:164"
+      ],
+      "size": [
+        788,
+        632
+      ],
+      "sha256": "cf803d4c19780eb611ceb287ec02e2fa6ed8a1976ff39c3b35122ae4f109786f"
+    }
+  ]
+}
