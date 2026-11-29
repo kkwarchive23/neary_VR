@@ -1,0 +1,9 @@
+.central-meeting-actions{position:fixed;z-index:35;transform:translate(-50%,-50%);width:280px;box-sizing:border-box;padding:14px 16px;border-radius:12px;background:rgba(23,24,26,.78);backdrop-filter:blur(18px);color:#efeeec;font-family:'Wanted Sans',sans-serif;text-align:center;letter-spacing:.04px;box-shadow:0 6px 24px #161a241f}
+.central-meeting-actions[hidden],.central-meeting-actions [hidden]{display:none!important}
+.central-meeting-actions strong{display:block;font-size:15px;line-height:22px;font-weight:600;margin-bottom:10px}
+.central-meeting-actions .meeting-buttons{display:flex;gap:8px}
+.central-meeting-actions button{flex:1;min-height:36px;border:0;border-radius:6px;background:#efeeec;color:#252d45;font:500 13px/20px 'Wanted Sans',sans-serif;cursor:pointer;padding:8px}
+.central-meeting-actions button:focus-visible{outline:2px solid #acc3fa;outline-offset:3px}
+.central-meeting-actions button:disabled{opacity:.5;cursor:default}
+.central-meeting-actions small{display:block;margin-top:8px;font-size:11px;line-height:16px;color:#c5cad4}
+@media(max-width:420px){.central-meeting-actions{width:260px}}

@@ -1,9 +1,8 @@
 import './space-tutorial.css';
 import {createPlazaTutorialState} from './plaza-tutorial-state.js';
 import {createSpatialNoticeState} from './spatial-notice-state.js';
-import {mountSectionOne} from './section-1-ui.js';
 
-export function createSpaceTutorial({layout,onModalChange}) {
+export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
   const state=createPlazaTutorialState(layout);
   const spatial=createSpatialNoticeState(layout);
   const notices=[
@@ -62,17 +61,6 @@ export function createSpaceTutorial({layout,onModalChange}) {
     root.innerHTML=`<div class="entry-card space-tutorial-card relationship-details-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">[관계의 방]을 알려드릴게요.</h1><p id="space-tutorial-body" class="space-tutorial-body">실제로 만남 전에 알아갈 수 있도록 돕는 기능이에요.<br>돌아다니며, 이미 형성된 방에 들어가거나 새로 만들어 볼 수 있어요.</p></div><div class="entry-actions space-tutorial-actions">${button('만들기','relationship-create',true)}${button('구경하기','relationship-browse')}</div></div>`;
     if(!wasActive)onModalChange(true);focusTitle();
   }
-  function showPreparedCreation(view){
-    relationshipPhase=view;ensureModalRoot();root.dataset.tutorialStep=view==='create-server'?'relationship-create':'relationship-content';
-    root.setAttribute('aria-labelledby','section-one-title');root.removeAttribute('aria-describedby');
-    preparedView=mountSectionOne(root,{view,onAction({action}){
-      if(action==='cancel-server')showRelationshipDetails();
-      // This is the prepared UI only: no server is created and no success
-      // notice or persisted room is fabricated from a local selection.
-      else if(action==='confirm-server')showPreparedCreation('content');
-    }});
-    focusTitle();
-  }
   function close(){
     if(relationshipPhase!==null)relationshipPhase=null;
     else if(!state.dismiss())return;
@@ -80,7 +68,7 @@ export function createSpaceTutorial({layout,onModalChange}) {
   }
   function click(event){
     const action=event.target.closest('[data-tutorial-action]')?.dataset.tutorialAction;
-    if(action==='relationship-create')showPreparedCreation('create-server');
+    if(action==='relationship-create'){close();onCreateMeeting?.();}
     else if(action==='relationship-browse')close();
     else if(action==='next'&&state.next())render();
     else if(action==='calendar'&&state.calendar())render();
@@ -101,9 +89,9 @@ export function createSpaceTutorial({layout,onModalChange}) {
       if(suppressed){spatial.dismiss();removeTimedNotice();return;}
       if(spatial.observe(position,{blocked:active()})){
         removeTimedNotice();const next=spatial.current;
-        // The existing entrance guide's Figma frame is now tutorial 02.
-        // Both its entrance trigger and the new intro button share one seen ID.
-        if(next?.id==='room-selection')showRelationshipDetails();
+        // Module-local meeting actions replace the automatic entrance modal.
+        // The optional introduction still opens the existing explanation.
+        if(next?.id==='room-selection'){if(!onCreateMeeting)showRelationshipDetails();}
         else if(next)showNotice(notices.find(notice=>notice.id===next.id));
       }
       if(currentNotice||active())return;

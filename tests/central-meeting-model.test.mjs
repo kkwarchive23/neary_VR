@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {prepareGatheringSpace} from '../src/compact-space.js';
+import {collisionGeometry} from '../src/collision.js';
+import {isWalkable} from '../src/prepare-space.js';
+import {measureMeetingSlots} from '../src/central-meeting-slots.js';
+import {createMeetingState} from '../src/central-meeting-state.js';
+import {loadMeetingActors} from '../src/central-meeting-actors.js';
+import {createMeetingScene} from '../src/central-meeting-scenes.js';
+// Node geometry tests stub embedded image decoding; Chrome verifies real textures.
+const parse=async path=>{const b=await readFile(path),loader=new GLTFLoader();loader.register(()=>({name:'NodeGeometryImages',loadTexture:()=>Promise.resolve(new THREE.Texture())}));return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');};
+const {scene:model}=await parse(new URL('../public/models/space.glb',import.meta.url)),built=prepareGatheringSpace(model),floors=[];
+model.traverse(m=>{if(m.isMesh&&isWalkable(m))floors.push(m);});const floor=collisionGeometry(floors),slots=measureMeetingSlots(built.furniture.groups,floor),state=createMeetingState(slots);
+const library=await loadMeetingActors('',{loadAsync:path=>parse(new URL('../public/'+decodeURIComponent(path),import.meta.url))});
+const hash=root=>{const h=createHash('sha256');root.updateMatrixWorld(true);root.traverse(m=>{h.update(JSON.stringify(m.matrix.toArray()));if(m.geometry)h.update(Buffer.from(m.geometry.attributes.position.array.buffer));});return h.digest('hex');};
+test('built central floor raycasts classify actual 1.15m/1.43m levels without moving six modules',()=>{
+ assert.deepEqual(slots.map(s=>s.levelGroup),['lower','lower','lower','upper','upper','upper']);assert.deepEqual(slots.map(s=>s.capacity),[10,8,4,6,10,6]);
+ for(const s of slots)assert.ok(Math.abs(s.floorY-(s.levelGroup==='lower'?1.15:1.43))<1e-6);
+ const shifted=built.furniture.groups.map(g=>({...g,root:g.root.clone(false)}));shifted[0].root.position.y+=.28;assert.throws(()=>measureMeetingSlots(shifted,floor),/바닥 높이/);
+});
+test('six activity scenes reuse actual seats and preserve all existing furniture buffers and transforms',()=>{
+ const before=hash(model),scenes=slots.map((slot,i)=>createMeetingScene(slot,state.servers.get(state.slots[i].previewServerId),built.furniture.groups[i],library));
+ for(const s of scenes){s.update(1);for(const npc of s.people){assert.equal(npc.diagnostics.bones,13);assert.ok(Math.abs(npc.diagnostics.hipsSupport-npc.seat.position[1])<.01);assert.ok(npc.root.position.distanceTo(new THREE.Vector3(npc.seat.position[0],0,npc.seat.position[2]))<.001);
+  let low=Infinity,high=-Infinity,triangles=0;const p=new THREE.Vector3();npc.root.traverse(m=>{if(!m.isSkinnedMesh)return;triangles+=m.geometry.index.count/3;if(!/shorts|trousers/i.test(m.material.name))return;for(let i=0;i<m.geometry.attributes.position.count;i++){const joints=m.geometry.attributes.skinIndex,weights=m.geometry.attributes.skinWeight;if(joints.getX(i)!==0||weights.getX(i)<.8)continue;m.getVertexPosition(i,p);m.localToWorld(p);low=Math.min(low,p.y);high=Math.max(high,p.y);}});
+  assert.ok(triangles<100000,'visible seated GLBs use shared smooth lower-resolution geometry');assert.ok(low>s.root.position.y+npc.seat.position[1]-.09,`trousers do not sink through cushion ${npc.participant.name} low=${low-s.root.position.y} seat=${npc.seat.position[1]}`);assert.ok(low<s.root.position.y+npc.seat.position[1]+.06,'trousers contact the actual cushion instead of hovering');
+ }}
+ assert.equal(hash(model),before);scenes.forEach(s=>s.dispose());assert.equal(hash(model),before);
+});
+test('activity props follow hands, connected rod line endpoints, paper/fire/water cannot leak across servers',()=>{
+ for(let i=0;i<slots.length;i++)for(const serverId of state.slots[i].candidates){const server=state.servers.get(serverId),s=createMeetingScene(slots[i],server,built.furniture.groups[i],library),names=[];s.update(2);s.root.traverse(m=>names.push(m.name));
+  if(server.activityType==='fishing'){assert.ok(names.includes('Fishing_water'));assert.ok(!names.includes('Clay_flame')&&!names.includes('Playing_card'));for(const c of s.diagnostics.rodConnections){assert.equal(c.socket,'Hand_socket_1');assert.ok(new THREE.Vector3(...c.line.slice(0,3)).distanceTo(new THREE.Vector3(...c.tip))<1e-6);assert.ok(new THREE.Vector3(...c.line.slice(3)).distanceTo(new THREE.Vector3(...c.bobber))<1e-6);}}
+  if(server.activityType==='campfire'){assert.ok(names.includes('Clay_flame'));assert.ok(!names.includes('Fishing_water')&&!names.includes('Fishing_rod'));assert.ok(s.warmth>0&&s.warmth<1);}
+  if(server.activityType==='cards'){for(const actor of s.people){if(actor.participant.role===0)assert.ok(actor.diagnostics.head[0]>.14,'studying cards looks down');if(actor.participant.role===2)assert.ok(actor.diagnostics.head[0]<.03,'waiting looks toward other people');}assert.ok(names.includes('Hand_connected_card_fan'));assert.ok(names.filter(n=>n==='Playing_card').length>=11);assert.ok(!names.includes('Fishing_rod')&&!names.includes('Clay_flame'));}
+  s.opacity(.25);s.root.traverse(m=>{if(m.material)assert.equal(m.material.opacity,.25);});s.dispose();assert.equal(s.root.parent,null);
+ }
+});
+test('repeated replacements dispose every per-scene skeleton/material/prop, retain shared avatar geometry only',()=>{
+ const group=new THREE.Group();let disposed=0;
+ for(let n=0;n<24;n++){const i=n%6,server=state.servers.get(state.slots[i].candidates[n%3]),s=createMeetingScene(slots[i],server,built.furniture.groups[i],library);group.add(s.root);s.root.traverse(m=>{m.material?.addEventListener('dispose',()=>disposed++);});s.update(n);s.dispose();assert.equal(group.children.length,0);}
+ assert.ok(disposed>100);library.dispose();
+});
