@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import {placeCenteredPanel} from './centered-panel.js';
 import {mountSectionOne} from './section-1-ui.js';
 import {createMeetingCreationState} from './meeting-creation-state.js';
 import './meeting-creation.css';
 const VIEWS={prompt:'create-server',content:'content',selected:'content-selected',visibility:'visibility',complete:'server-created'};
 const TITLE={prompt:'새로운 서버를 생성하시겠어요?',content:'원하는 콘텐츠를 골라보세요.',selected:'원하는 콘텐츠를 골라보세요.',visibility:'모든 사람에게 공개할까요?',complete:'새로운 서버가 생성되었습니다!'};
-export function createMeetingCreationView({scene,camera,onModalChange,onCancel,onCreate}){
+export function createMeetingCreationView({scene,camera,getViewer=()=>camera,onModalChange,onCancel,onCreate}){
   const state=createMeetingCreationState(),surface=document.createElement('canvas'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));panel.name='Meeting_creation_XR_panel';panel.visible=false;panel.renderOrder=1001;scene.add(panel);
   let root=null,view=null,rendered=null,thumbnails={},disposed=false,images=new Map(),hitRegions=[];
@@ -56,9 +57,9 @@ export function createMeetingCreationView({scene,camera,onModalChange,onCancel,o
     open({slotId,serverId,activities,thumbnail}){
       if(disposed||!state.open(slotId,serverId,activities))return false;
       thumbnails=thumbnail?{cards:thumbnail}:{};for(const id of activities){const image=new Image();image.onload=()=>{if(state.active&&!disposed)paint();};image.src=thumbnails[id]??asset(id);images.set(id,image);}
-      camera.getWorldPosition(panel.position);panel.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()),1.8);panel.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));onModalChange(true);render();return true;
+      placeCenteredPanel(panel,getViewer());onModalChange(true);render();return true;
     },
-    update(delta,immersive){if(!state.active)return;const before=state.snapshot.phase;state.tick(delta);if(!state.active){view?.dispose();view=null;root?.remove();root=null;panel.visible=false;rendered=null;images.clear();thumbnails={};onModalChange(false);return;}if(before!==state.snapshot.phase)render();panel.visible=immersive;root.hidden=immersive;},
+    update(delta,immersive){if(!state.active)return;const before=state.snapshot.phase;state.tick(delta);if(!state.active){view?.dispose();view=null;root?.remove();root=null;panel.visible=false;rendered=null;images.clear();thumbnails={};onModalChange(false);return;}if(before!==state.snapshot.phase)render();placeCenteredPanel(panel,getViewer());panel.visible=immersive;root.hidden=immersive;},
     activateRay(ray){if(!state.active)return false;const hit=panel.visible&&ray.intersectObject(panel)[0];if(hit){const x=hit.uv.x*surface.width/2,y=(1-hit.uv.y)*surface.height/2,r=hitRegions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)act(r.action,r.content);}return true;},
     get active(){return state.active;},get snapshot(){return state.snapshot;},
     close,

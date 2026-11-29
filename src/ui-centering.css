@@ -1,0 +1,4 @@
+/* Shared popup placement. Furniture/map/NPC label coordinates never move cards. */
+.entry-overlay{--popup-inset:24px;place-items:center!important;grid-template-columns:minmax(0,1fr);}
+.entry-overlay>.entry-card{margin:0!important;transform:none!important;max-height:calc(100dvh - 2 * var(--popup-inset));overflow-y:auto;}
+@media(max-width:640px){.entry-overlay{--popup-inset:16px;}}

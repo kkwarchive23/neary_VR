@@ -11,10 +11,11 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   const canvas=renderer.domElement,root=new THREE.Group();root.name='Central_meeting_previews';root.visible=false;scene.add(root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),direction=new THREE.Vector3(),point=new THREE.Vector3(),worldQ=new THREE.Quaternion();ray.firstHitOnly=true;
   const warmth=new Map(),previews=new Map(),proxies=[],groups=new Map();
-  let state=null,library=null,collider=null,pointer=null,gesture=null,saved=null,joinedAnchor=null,transition=null,last=null,time=0,viewSlot=null,selectedSlot=null,disposed=false,uiFocused=false;
+  let state=null,library=null,collider=null,pointer=null,gesture=null,saved=null,transition=null,last=null,time=0,viewSlot=null,selectedSlot=null,participationOpen=false,disposed=false,uiFocused=false;
   const pointers=new Set();
-  const view=createMeetingView({scene,camera,canvas,onAction:action=>activate(action),onFocus:active=>{uiFocused=active;}});
-  const creation=createMeetingCreationView({scene,camera,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
+  const getViewer=()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera;
+  const view=createMeetingView({scene,camera,getViewer,canvas,onAction:action=>activate(action),onFocus:active=>{uiFocused=active;}});
+  const creation=createMeetingCreationView({scene,camera,getViewer,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
   const dirty=()=>{renderer.shadowMap.needsUpdate=true;};
   const pose=()=>({rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()});
   function sync(){
@@ -26,32 +27,40 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     }
   }
   function near(slot){camera.getWorldPosition(eye);const g=groups.get(slot.slotId);return Math.hypot(eye.x-g.x,eye.z-g.z)<g.radius+2&&Math.abs(rig.position.y-g.floorY-.025)<.4;}
+  function closeParticipation(){
+    if(!participationOpen)return false;participationOpen=false;selectedSlot=null;uiFocused=false;state?.focus(null);view.update(null,false);onModalChange(false);return true;
+  }
+  function openParticipation(id){
+    const slot=state?.slots.find(s=>s.slotId===id);if(!slot||creation.active||state.joined&&state.joined.slotId!==id||!state.joined&&!near(slot))return false;
+    state.focus(id);viewSlot=selectedSlot=id;if(!participationOpen){participationOpen=true;onModalChange(true);}return true;
+  }
   function leave(){
     if(creation.active)creation.close();
+    closeParticipation();
     if(!state?.leave())return false;
     if(saved){rig.position.copy(saved.rig);rig.quaternion.copy(saved.rotation);if(!renderer.xr.isPresenting){camera.position.copy(saved.camera);camera.rotation.copy(saved.angles);}}
-    saved=transition=joinedAnchor=null;selectedSlot=null;state.focus(null);uiFocused=false;onPoseChange();canvas.focus({preventScroll:true});dirty();return true;
+    saved=transition=null;selectedSlot=null;state.focus(null);uiFocused=false;onPoseChange();canvas.focus({preventScroll:true});dirty();return true;
   }
   function openCreation(id){
     const slot=state?.slots.find(s=>s.slotId===id);if(!slot||!near(slot)||state.joined||creation.active)return false;
     if(state.promptSlot!==id&&!state.requestPrompt(id,slot.previewServerId))return false;
     let thumbnail=null;if(slot.allowedActivities.includes('cards'))thumbnail=meetingThumbnail(renderer,scene,groups.get(id));
-    state.focus(null);selectedSlot=null;
+    closeParticipation();state.focus(null);selectedSlot=null;
     return creation.open({slotId:id,serverId:slot.previewServerId,activities:slot.allowedActivities,thumbnail});
   }
   function activate(action,id=viewSlot){
     if(!state||!canInteract()||creation.active)return false;
+    if(action==='cancel')return closeParticipation();
     if(action==='leave')return leave();
     if(action==='create')return openCreation(id);
-    return perform('join',id);
+    closeParticipation();return perform('join',id);
   }
   function perform(action,id,options={},expectedServerId){
     const slot=state?.slots.find(s=>s.slotId===id);if(!slot||!near(slot)||state.joined||expectedServerId&&slot.previewServerId!==expectedServerId)return false;
     const expected=slot.previewServerId,before=pose(),joined=action==='create'?state.create(id,expected,getProfile(),options):state.join(id,expected,getProfile());if(!joined)return false;
-    saved=before;onPoseChange();sync();viewSlot=selectedSlot=id;
+    saved=before;onPoseChange();sync();viewSlot=id;selectedSlot=null;
     const g=groups.get(id),seat=g.seats[joined.seat],target=g.root.localToWorld(new THREE.Vector3(...seat.position)),facing=new THREE.Vector3(...seat.facing).transformDirection(g.root.matrixWorld);
     const yaw=Math.atan2(-facing.x,-facing.z);
-    joinedAnchor=target.clone().add(new THREE.Vector3(0,.4,0)).addScaledVector(facing,1.5).addScaledVector(new THREE.Vector3().crossVectors(facing,new THREE.Vector3(0,1,0)),.8);
     if(renderer.xr.isPresenting){
       camera.getWorldDirection(direction);rig.rotation.y+=yaw-Math.atan2(-direction.x,-direction.z);camera.getWorldPosition(eye);rig.position.add(target.clone().add(new THREE.Vector3(0,.74,0)).sub(eye));
     }else{
@@ -70,7 +79,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   function move(event){pointer=[event.clientX,event.clientY];if(gesture&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>6)gesture.moved=true;}
   function up(event){
     pointers.delete(event.pointerId);const tap=gesture;gesture=null;if(pointers.size||!tap||tap.id!==event.pointerId||tap.moved||!canInteract()||renderer.xr.isPresenting)return;
-    const id=pick(desktopRay(event.clientX,event.clientY));if(id&&near(state.slots.find(s=>s.slotId===id))){state.focus(null);viewSlot=selectedSlot=id;}else{selectedSlot=null;state?.focus(null);}
+    const id=pick(desktopRay(event.clientX,event.clientY));if(id)openParticipation(id);else closeParticipation();
   }
   function cancel(){gesture=null;pointer=null;pointers.clear();state?.hover(null);}
   function hidden(){if(document.hidden)cancel();}
@@ -82,24 +91,24 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       for(const slot of definitions.filter(s=>s.levelGroup==='lower')){const g=groups.get(slot.slotId),light=new THREE.PointLight('#ffb46c',0,2.3,2);light.position.set(g.x,g.floorY+(g.id==='grand-lounge'?.42:0)+.58,g.z);scene.add(light);warmth.set(slot.slotId,light);}
       library=await loadMeetingActors(import.meta.env.BASE_URL);if(disposed){library.dispose();return;}sync();
     },
-    get modalActive(){return creation.active;},
+    get modalActive(){return creation.active||participationOpen;},
     get seated(){return Boolean(state?.joined);},
-    get suppressNotices(){return Boolean(state?.joined||selectedSlot||creation.active);},
+    get suppressNotices(){return Boolean(state?.joined||participationOpen||creation.active);},
     leave,
     inspectNearest(){
       if(!state)return;camera.getWorldPosition(eye);const nearest=[...state.slots].sort((a,b)=>point.fromArray(a.center).distanceToSquared(eye)-new THREE.Vector3(...b.center).distanceToSquared(eye))[0];
-      if(nearest){state.focus(nearest.slotId);viewSlot=selectedSlot=nearest.slotId;}
+      if(nearest)openParticipation(nearest.slotId);
     },
     handleKey(event){
       if(!state||creation.active||event.repeat||event.target.closest?.('.central-meeting-actions'))return false;
       if(state.joined){if(MOVE.has(event.code)||event.code==='KeyR'){leave();return false;}if(event.code==='Escape'||event.code==='Space'){leave();return true;}}
-      if(event.code==='Tab'&&event.target===canvas){const available=state.slots.filter(near);if(!available.length)return false;const at=available.findIndex(s=>s.slotId===selectedSlot),index=(at+(event.shiftKey?-1:1)+available.length)%available.length;state.focus(available[index].slotId);viewSlot=selectedSlot=available[index].slotId;return true;}
-      if(event.code==='Escape'){state.focus(null);selectedSlot=null;return false;}
+      if(event.code==='Tab'&&event.target===canvas){const available=state.slots.filter(near);if(!available.length)return false;const at=available.findIndex(s=>s.slotId===selectedSlot),index=(at+(event.shiftKey?-1:1)+available.length)%available.length;openParticipation(available[index].slotId);return true;}
+      if(event.code==='Escape'){closeParticipation();return false;}
       if(event.code==='Enter'&&(selectedSlot||state.inspected))return activate('join',selectedSlot||state.inspected);
       if(event.code==='KeyN'&&(selectedSlot||state.inspected))return activate('create',selectedSlot||state.inspected);
       return false;
     },
-    activateRay(source){if(!canInteract())return false;if(creation.active)return creation.activateRay(source);ray.ray.copy(source.ray);ray.near=.02;ray.far=30;const action=view.rayAction(ray);if(action)return action==='blocked'||activate(action);const id=pick(source);if(!id)return false;if(near(state.slots.find(s=>s.slotId===id))){state.focus(null);viewSlot=selectedSlot=id;}return true;},
+    activateRay(source){if(!canInteract())return false;if(creation.active)return creation.activateRay(source);ray.ray.copy(source.ray);ray.near=.02;ray.far=30;const action=view.rayAction(ray);if(action)return action==='blocked'||activate(action);if(participationOpen)return true;const id=pick(source);if(!id)return false;openParticipation(id);return true;},
     update(now,delta,{active,controllers=[]}={}){
       if(disposed||!state||!library)return;root.visible=active;
       if(!active||document.hidden){last=null;view.update(null,false);return;}
@@ -114,22 +123,21 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
         camera.getWorldPosition(eye);camera.getWorldDirection(direction);let watched=null,best=Infinity;
         if(canInteract())for(const slot of state.slots){const g=groups.get(slot.slotId),d=Math.hypot(eye.x-g.x,eye.z-g.z)-g.radius;if(near(slot)&&point.set(g.x,g.floorY+.8,g.z).sub(eye).normalize().dot(direction)>.15&&d<best){best=d;watched=slot.slotId;}}
         state.watch(watched);
-        if(selectedSlot&&!near(state.slots.find(s=>s.slotId===selectedSlot))){selectedSlot=null;state.focus(null);}
+        if(participationOpen&&selectedSlot&&!near(state.slots.find(s=>s.slotId===selectedSlot)))closeParticipation();
       }
       state.tick(dt);sync();
       if(state.promptSlot&&!creation.active)openCreation(state.promptSlot);
       creation.update(dt,renderer.xr.isPresenting);
       for(const slot of state.slots){const preview=previews.get(slot.slotId);preview.opacity(slot.opacity);preview.update(time);if(warmth.has(slot.slotId))warmth.get(slot.slotId).intensity=preview.warmth;}
       if(transition){const t=transition;t.elapsed+=delta;const a=THREE.MathUtils.smoothstep(t.elapsed/.45,0,1);rig.position.lerpVectors(t.from.rig,t.target,a);camera.position.lerpVectors(t.from.camera,new THREE.Vector3(0,.74,0),a);camera.rotation.set(THREE.MathUtils.lerp(t.from.angles.x,-.12,a),THREE.MathUtils.lerp(t.from.angles.y,t.yaw,a),0);if(a===1)transition=null;}
-      const id=state.joined?.slotId??selectedSlot;viewSlot=id;
+      const id=selectedSlot;viewSlot=id;
       const slot=state.slots.find(s=>s.slotId===id);
       if(!slot||!canInteract()||creation.active){view.update(null,renderer.xr.isPresenting);return;}
-      const g=groups.get(id),s=state.servers.get(slot.previewServerId),angle=g.root.rotation.y+(g.opening??0),anchor=new THREE.Vector3(Math.sin(angle)*(g.radius+.25),1.16,Math.cos(angle)*(g.radius+.25)).add(g.root.position);
-      if(state.joined&&joinedAnchor)anchor.copy(joinedAnchor);
-      view.update({activity:s.activityType,count:s.participants.length,capacity:s.capacity,joined:Boolean(state.joined),disabled:slot.phase!=='dwell',near:near(slot)||Boolean(state.joined),anchor},renderer.xr.isPresenting);
+      const s=state.servers.get(slot.previewServerId);
+      view.update({activity:s.activityType,count:s.participants.length,capacity:s.capacity,number:slot.candidates.indexOf(s.serverId)+1,joined:Boolean(state.joined),disabled:slot.phase!=='dwell',near:near(slot)||Boolean(state.joined)},renderer.xr.isPresenting);
     },
     blocksMove(x,z,y,nx,nz){if(!state)return false;return [...previews.values()].some(p=>{const g=groups.get(state.servers.get(p.serverId).slotId),d=Math.hypot(nx-g.x,nz-g.z),old=Math.hypot(x-g.x,z-g.z);return Math.abs(y-g.floorY)<.5&&((p.activity!=='cards'&&d<p.contentRadius+.28&&d<old)||p.people.some(a=>{const at=a.root.getWorldPosition(point);return Math.hypot(nx-at.x,nz-at.z)<.4&&Math.hypot(nx-at.x,nz-at.z)<Math.hypot(x-at.x,z-at.z);}));});},
-    get snapshot(){return state?{...state.snapshot,selectedSlot,creation:creation.snapshot,visibleScenes:[...previews.values()].map(p=>p.diagnostics),sceneCount:previews.size}:null;},
+    get snapshot(){return state?{...state.snapshot,selectedSlot,participationOpen,creation:creation.snapshot,visibleScenes:[...previews.values()].map(p=>p.diagnostics),sceneCount:previews.size}:null;},
     dispose(){if(disposed)return;disposed=true;creation.dispose();leave();previews.forEach(p=>p.dispose());previews.clear();warmth.forEach(l=>l.removeFromParent());library?.dispose();state?.dispose();view.dispose();root.removeFromParent();proxies.forEach(p=>{p.removeFromParent();p.geometry.dispose();p.material.dispose();});canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('pointerleave',cancel);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
   };
 }

@@ -1,9 +1,8 @@
-.central-meeting-actions{position:fixed;z-index:35;transform:translate(-50%,-50%);width:280px;box-sizing:border-box;padding:14px 16px;border-radius:12px;background:rgba(23,24,26,.78);backdrop-filter:blur(18px);color:#efeeec;font-family:'Wanted Sans',sans-serif;text-align:center;letter-spacing:.04px;box-shadow:0 6px 24px #161a241f}
-.central-meeting-actions[hidden],.central-meeting-actions [hidden]{display:none!important}
-.central-meeting-actions strong{display:block;font-size:15px;line-height:22px;font-weight:600;margin-bottom:10px}
-.central-meeting-actions .meeting-buttons{display:flex;gap:8px}
-.central-meeting-actions button{flex:1;min-height:36px;border:0;border-radius:6px;background:#efeeec;color:#252d45;font:500 13px/20px 'Wanted Sans',sans-serif;cursor:pointer;padding:8px}
-.central-meeting-actions button:focus-visible{outline:2px solid #acc3fa;outline-offset:3px}
-.central-meeting-actions button:disabled{opacity:.5;cursor:default}
-.central-meeting-actions small{display:block;margin-top:8px;font-size:11px;line-height:16px;color:#c5cad4}
-@media(max-width:420px){.central-meeting-actions{width:260px}}
+.entry-overlay.central-meeting-actions{z-index:35;}
+.central-meeting-actions[hidden],.central-meeting-actions [hidden]{display:none!important;}
+.central-meeting-actions .entry-card.meeting-participation-card{width:594px;max-width:100%;height:192px;min-height:0;padding:40px 48px;gap:24px;justify-content:flex-start;border-radius:12px;background:rgba(23,24,26,.6);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);}
+.meeting-participation-card h1{font:600 28px/36px 'Wanted Sans',sans-serif;letter-spacing:.04px;}
+.meeting-participation-card .meeting-buttons{width:100%;gap:11px;}
+.meeting-participation-card .entry-button{font:500 18px/26px 'Wanted Sans',sans-serif;letter-spacing:.04px;height:52px;border-radius:6px;}
+.meeting-participation-card .entry-button:disabled{cursor:default;}
+@media(max-width:640px){.central-meeting-actions .entry-card.meeting-participation-card{height:auto;min-height:192px;padding:40px 24px;}.meeting-participation-card h1{word-break:keep-all;}}

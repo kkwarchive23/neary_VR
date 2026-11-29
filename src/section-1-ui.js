@@ -1,6 +1,7 @@
 import './entry.css';
 import './space-tutorial.css';
 import './section-1-ui.css';
+import './ui-centering.css';
 
 const asset=file=>`${import.meta.env.BASE_URL}ui/section-1/${file}`;
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

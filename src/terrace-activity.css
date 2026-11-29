@@ -1,2 +1,2 @@
 .entry-card.space-tutorial-card.terrace-sit-card { width: 423px; }
-.terrace-activity-overlay .terrace-desk-card { position: absolute; max-width: calc(100% - 32px); transform: translate(-50%, -100%); }
+.terrace-activity-overlay .terrace-desk-card { max-width:100%; }

@@ -1,4 +1,5 @@
 import './entry.css';
+import './ui-centering.css';
 import { AVATARS, entrySession as state } from './entry-state.js';
 import { formatBirthInput } from './entry-input.js';
 import { mountLocationView } from './location-view.js';

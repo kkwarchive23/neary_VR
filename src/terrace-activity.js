@@ -9,7 +9,7 @@ const MOVEMENT_KEYS=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','
 
 export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onPoseChange}){
   const state=createTerraceActivityState(),crafts=createTerraceCrafts(),canvas=renderer.domElement;
-  const view=createTerraceActivityView({scene,camera,canvas});scene.add(crafts.root);
+  const view=createTerraceActivityView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});scene.add(crafts.root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),foot=new THREE.Vector3(),direction=new THREE.Vector3();
   ray.firstHitOnly=true;
   let seats=[],chairMeshes=[],collider=null,savedPose=null,transition=null,gesture=null,pointer=null,lastSignature='',disposed=false;
