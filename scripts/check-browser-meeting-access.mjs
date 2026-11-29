@@ -56,7 +56,7 @@ try{
     if(process.argv.includes('--reference-overview'))await evaluate(`(()=>{const {rig,camera}=window.__spaceQA;rig.position.set(0,21,27);camera.rotation.set(-.65,0,0);camera.fov=50;camera.updateProjectionMatrix();})()`);
     await pause(1600);await shot(process.argv.includes('--reference-overview')?'reference-layout':process.argv.includes('--before')?'spacing-before':'spacing-after');
     assert.deepEqual(errors,[]);console.log(JSON.stringify({overview:true,errors}));
-  }else if(process.argv.includes('--spacing')){
+  }else if(process.argv.includes('--spacing')||process.argv.length<=3){
     const entrances=gatheringEntrances(),visits=[];
     const enter=async id=>{
       const e=entrances.find(e=>e.id===id),point=d=>({x:e.x+e.dx*d,z:e.z+e.dz*d});
