@@ -75,6 +75,7 @@ export function createNpcWalker(navigation,index,{random=Math.random}={}){
   }
   return {
     position,get current(){return current;},get route(){return route;},get distance(){return travelled;},moving:false,yaw:Math.atan2(-spawn.z,spawn.x),
+    relocate(node){if(!navigation.nodes.includes(node))return false;current=node;position.set(node.x,node.y,node.z);route=[];pause=1;blocked=0;this.moving=false;return true;},
     update(delta,{player,others=[],active=true}={}){
       this.moving=false;if(!active)return;
       if(!route.length){pause-=delta;if(pause<=0)choose(others);return;}

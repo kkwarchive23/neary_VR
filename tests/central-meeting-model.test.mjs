@@ -11,6 +11,8 @@ import {measureMeetingSlots} from '../src/central-meeting-slots.js';
 import {createMeetingState} from '../src/central-meeting-state.js';
 import {loadMeetingActors} from '../src/central-meeting-actors.js';
 import {createMeetingScene} from '../src/central-meeting-scenes.js';
+import {terraceSeatData} from '../src/terrace-seat-data.js';
+import {createTerraceNpcActivity,selectTerraceNpcSeats} from '../src/terrace-npc-activity.js';
 // Node geometry tests stub embedded image decoding; Chrome verifies real textures.
 const parse=async path=>{const b=await readFile(path),loader=new GLTFLoader();loader.register(()=>({name:'NodeGeometryImages',loadTexture:()=>Promise.resolve(new THREE.Texture())}));return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');};
 const {scene:model}=await parse(new URL('../public/models/space.glb',import.meta.url)),built=prepareGatheringSpace(model),floors=[];
@@ -21,6 +23,19 @@ test('built central floor raycasts classify actual 1.15m/1.43m levels without mo
  assert.deepEqual(slots.map(s=>s.levelGroup),['lower','lower','lower','upper','upper','upper']);assert.deepEqual(slots.map(s=>s.capacity),[10,8,4,6,10,6]);
  for(const s of slots)assert.ok(Math.abs(s.floorY-(s.levelGroup==='lower'?1.15:1.43))<1e-6);
  const shifted=built.furniture.groups.map(g=>({...g,root:g.root.clone(false)}));shifted[0].root.position.y+=.28;assert.throws(()=>measureMeetingSlots(shifted,floor),/바닥 높이/);
+});
+test('terrace NPCs sit on the actual cushions and perform three crafts on the existing tabletop without changing furniture',()=>{
+ const before=hash(model),seats=selectTerraceNpcSeats(terraceSeatData(built.seating)),ray=new THREE.Raycaster(),desk=built.seating.root.getObjectByName('Terrace_gloss_desks');
+ for(const [index,seat]of seats.entries()){
+  const a=createTerraceNpcActivity({library,seat,index});a.update(1);const initial=a.diagnostics;
+  assert.ok(Math.abs(initial.hipsSupport-seat.position[1]-.45)<.01);
+  const craft=a.root.getObjectByName('Terrace_tabletop_crafts'),visible=craft.children.filter(g=>g.visible);assert.equal(visible.length,1);assert.equal(visible[0].userData.craftId,['knitting','blocks','beads'][index]);
+  const p=new THREE.Vector3(...initial.workspace);ray.set(p.clone().add(new THREE.Vector3(0,.02,0)),new THREE.Vector3(0,-1,0));ray.far=.05;assert.ok(ray.intersectObject(desk)[0],'crafts are supported by the original tabletop');
+  a.update(2);const moving=a.diagnostics;assert.ok(moving.hands.some((p,i)=>p.some((v,j)=>Math.abs(v-initial.hands[i][j])>.001)),'hands move while crafting');
+  for(const h of moving.hands)assert.ok(new THREE.Vector3(...h).distanceTo(p)<.22,'hands stay beside their own work');
+  a.update(3,{talking:true});assert.ok(a.diagnostics.hands.flat().every(Number.isFinite));a.dispose();
+ }
+ assert.equal(hash(model),before,'all six modules, terrace geometry, materials and transforms preserved');
 });
 test('six activity scenes reuse actual seats and preserve all existing furniture buffers and transforms',()=>{
  const before=hash(model),scenes=slots.map((slot,i)=>createMeetingScene(slot,state.servers.get(state.slots[i].previewServerId),built.furniture.groups[i],library));

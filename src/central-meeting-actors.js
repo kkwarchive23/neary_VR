@@ -60,7 +60,15 @@ export async function loadMeetingActors(base,loader=new GLTFLoader()){
         const elbow=direction.clone().multiplyScalar(along).addScaledVector(bend,across),wrist=direction.clone().multiplyScalar(distance).sub(elbow);
         upper.quaternion.setFromUnitVectors(axis,elbow.normalize());lower.quaternion.setFromUnitVectors(axis,wrist.normalize().applyQuaternion(upper.quaternion.clone().invert()));
       }
-      function update(time,activity){
+      function worldArm(side,target){
+        const upper=bones.get(`NPC_arm_${side}`),lower=bones.get(`NPC_elbow_${side}`),axis=X.clone().multiplyScalar(side);
+        const goal=upper.parent.worldToLocal(target.clone()).sub(upper.position),distance=THREE.MathUtils.clamp(goal.length(),H*.02,H*.2549),direction=goal.normalize();
+        const a=H*.125,b=H*.13,along=(a*a+distance*distance-b*b)/(2*distance),across=Math.sqrt(Math.max(0,a*a-along*along));
+        const bend=new THREE.Vector3(side*.65,-1,0).addScaledVector(direction,-new THREE.Vector3(side*.65,-1,0).dot(direction)).normalize();
+        const elbow=direction.clone().multiplyScalar(along).addScaledVector(bend,across),wrist=direction.clone().multiplyScalar(distance).sub(elbow);
+        upper.quaternion.setFromUnitVectors(axis,elbow.normalize());lower.quaternion.setFromUnitVectors(axis,wrist.normalize().applyQuaternion(upper.quaternion.clone().invert()));
+      }
+      function update(time,activity,{workspace=null,talking=false,greeting=0}={}){
         const t=time+participant.phase,head=bones.get('NPC_head'),spine=bones.get('NPC_spine');
         spine.rotation.set(.018*Math.sin(t*.67),.018*Math.sin(t*.31),0);head.rotation.set(.05+.04*Math.sin(t*.9),.16*Math.sin(t*.39),0);
         if(activity==='cards'){
@@ -76,6 +84,16 @@ export async function loadMeetingActors(base,loader=new GLTFLoader()){
           const z=activity==='campfire'?.19+.025*Math.sin(t*.7):activity==='cards'?.19+(side===1?play*.075:0):.22;
           const y=activity==='campfire'?.365:activity==='cards'?(participant.role===2?.40:.52)-(side===1?play*.04:0):.37+.008*Math.sin(t);
           arm(side,[side*.105,y,z]);
+        }
+        if(workspace){
+          head.rotation.x=talking?-.04:.19;head.rotation.y=talking?.15*Math.sin(t*.8):.035*Math.sin(t*.7);spine.rotation.x=.035;
+          root.updateWorldMatrix(true,true);
+          for(const side of [-1,1]){
+            const cycle=(Math.sin(t*1.8+side)+1)/2;
+            const x=side*(activity==='knitting'?.045:.065),y=talking?.12:activity==='blocks'?.055+cycle*.09:.035+.016*Math.sin(t*3+side),z=activity==='beads'?.035*Math.sin(t+side):.018*Math.sin(t*2+side);
+            worldArm(side,new THREE.Vector3(x,y,z).applyMatrix4(workspace));
+          }
+          if(greeting>0){head.rotation.x=.12*Math.sin(greeting*Math.PI);const a=bones.get('NPC_arm_1');a.rotation.z=.65+.16*Math.sin(greeting*Math.PI*8);bones.get('NPC_elbow_1').rotation.y=-.55;}
         }
         root.updateWorldMatrix(true,true);skeletons.forEach(s=>s.update());
       }

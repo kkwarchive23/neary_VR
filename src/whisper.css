@@ -1,0 +1,12 @@
+.whisper-card{box-sizing:border-box;position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:594px;max-width:calc(100vw - 32px);padding:40px 48px;border-radius:12px;background:rgba(23,24,26,.6);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);color:#EFEEEC;font-family:'Wanted Sans',sans-serif;letter-spacing:.04px;text-align:center;pointer-events:auto;}
+.whisper-card--top{top:clamp(16px,4dvh,40px);transform:translateX(-50%);}
+.whisper-card[hidden]{display:none!important;}
+.whisper-card h2{font:600 28px/36px 'Wanted Sans',sans-serif;margin:0;letter-spacing:.04px;}
+.whisper-card p{font:400 18px/26px 'Wanted Sans',sans-serif;margin:12px 0 0;letter-spacing:.04px;}
+.whisper-buttons{display:flex;gap:11px;margin-top:24px;}
+.whisper-buttons button{box-sizing:border-box;flex:1;min-width:0;height:52px;padding:12px;border:1px solid transparent;border-radius:6px;background:rgba(255,255,255,.2);font:500 18px/26px 'Wanted Sans',sans-serif;letter-spacing:.04px;color:#DBDAD8;cursor:pointer;}
+.whisper-buttons .whisper-secondary{border-color:rgba(255,255,255,.2);background:transparent;color:#EFEEEC;}
+.whisper-buttons button:focus-visible{outline:2px solid #EFEEEC;outline-offset:3px;}
+.whisper-buttons button:disabled{cursor:wait;opacity:.6;}
+.whisper-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+@media(max-height:400px){.whisper-card{max-height:calc(100dvh - 24px);overflow:auto;}}

@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {adjacentSeats,blueEncounter,createWhisperState,GREETING_SECONDS} from '../src/whisper-state.js';
+import {tableWhisperAnchor,wallWhisperAnchor} from '../src/whisper-anchor.js';
+import {selectTerraceNpcSeats} from '../src/terrace-npc-activity.js';
+import {createMeetingPlaceState} from '../src/meeting-place-state.js';
+
+const row=(id,count,tier=0)=>Array.from({length:count},(_,i)=>({id:`${id}-${i}`,setId:id,tier,position:[i*.8,2,14],facing:[0,0,-1]}));
+test('대화 상대는 같은 테이블의 바로 옆 좌석만 허용한다',()=>{
+  const a=row('a',4),b=row('b',4),seats=[...a,...b];
+  assert.ok(adjacentSeats(a[0],a[1],seats));assert.ok(adjacentSeats(a[2],a[1],seats));
+  for(const other of [a[0],a[2],a[3],b[1],{...a[1],tier:1},{...a[1],id:'unknown'},null])assert.equal(adjacentSeats(a[0],other,seats),false);
+});
+test('블루레인에서 같은 높이·근접 거리인 NPC만 마주친다',()=>{
+  const p={x:23,y:3.875,z:0};assert.ok(blueEncounter(p,{x:23,y:3.85,z:1.7}));
+  for(const n of [{x:23,y:3.85,z:3},{x:19,y:3.85,z:0},{x:23,y:2.95,z:0}])assert.equal(blueEncounter(p,n),false);
+});
+test('수락·거절·인사·재접근의 순서를 지키고 다른 상대를 중간에 덮어쓰지 않는다',()=>{
+  const s=createWhisperState();assert.ok(s.begin('롤리','blue'));assert.equal(s.phase,'incoming');assert.equal(s.begin('마이','blue'),false);
+  assert.ok(s.accept());assert.equal(s.phase,'active');assert.equal(s.snapshot.audioConnected,false);assert.ok(s.end());assert.equal(s.end(),false);
+  assert.equal(s.tick(5,{active:false}),null);assert.equal(s.phase,'greeting');assert.equal(s.tick(GREETING_SECONDS,{nearIds:['롤리']}),'롤리');
+  assert.equal(s.begin('롤리','blue'),false);s.tick(40,{nearIds:['롤리']});assert.equal(s.available('롤리'),false);s.tick(.1,{nearIds:[]});assert.ok(s.begin('롤리','blue'));
+});
+test('계단은 신청서를 보낸 후 NPC의 수락 전까지 대화 상태가 되지 않는다',()=>{
+  const s=createWhisperState();s.begin('마이','terrace');assert.equal(s.phase,'offer');assert.equal(s.accept(),false);assert.ok(s.request());assert.equal(s.phase,'requesting');assert.equal(s.request(),false);assert.ok(s.accept());
+});
+test('세 공예 NPC는 서로 다른 공유 책상에 앉고 바로 옆 자리를 비워둔다',()=>{
+  const seats=[...row('single',1),...row('duo',2),...row('trio',3,1),...row('four',4)];const selected=selectTerraceNpcSeats(seats);
+  assert.equal(selected.length,3);assert.equal(new Set(selected.map(s=>s.setId)).size,3);for(const a of selected)assert.ok(seats.some(b=>adjacentSeats(a,b,seats)&&!selected.includes(b)));
+});
+test('공용 작당모의 위치는 책상/벽면에 고정되고 사용자 시선과 무관하다',()=>{
+  const seats=row('duo',2),table=tableWhisperAnchor(...seats);assert.equal(table.position.y,3.3);assert.equal(table.width,.72);assert.equal(table.position.x,.4);assert.equal(table.position.z,13.5);
+  const wall=wallWhisperAnchor(new Vector3(23,3.875,1),{x:23,y:3.85,z:2},25.5);assert.ok(Math.abs(Math.hypot(wall.position.x,wall.position.z)-25.32)<1e-9);assert.equal(wall.position.y,5.85);
+});
+test('작당모의 종료는 모든 단계에서 패널을 닫고 완료는 3초 뒤 개인 UI로 복귀한다',()=>{
+  const s=createMeetingPlaceState();s.open('w','blue');assert.ok(s.close('w'));assert.equal(s.get('w').open,false);s.open('w','blue');s.act('w','place-next');s.act('w','select-time','14:00');s.act('w','schedule-complete');
+  assert.deepEqual(s.tick(2999,['w']),[]);assert.ok(s.get('w').open);assert.deepEqual(s.tick(10000,[]),[]);assert.deepEqual(s.tick(1,['w']),['w']);assert.equal(s.get('w').open,false);assert.equal(s.get('w').time,'14:00');
+});

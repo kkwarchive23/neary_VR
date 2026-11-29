@@ -52,14 +52,14 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     }
     paint(board);
   }
-  function create(group,serverId){
-    const anchor=meetingPlaceAnchor(group),root=new THREE.Group(),cssRoot=new THREE.Group(),surface=document.createElement('canvas'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
+  function create(group,serverId,customAnchor){
+    const anchor=customAnchor??meetingPlaceAnchor(group),root=new THREE.Group(),cssRoot=new THREE.Group(),surface=document.createElement('canvas'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
     root.name='Meeting_shared_place_board';root.userData={serverId,slotId:group.id};root.position.copy(anchor.position);root.quaternion.copy(anchor.quaternion);scene.add(root);cssRoot.position.copy(anchor.position);cssRoot.quaternion.copy(anchor.quaternion);cssScene.add(cssRoot);
     const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,toneMapped:false});
     const board={serverId,slotId:group.id,root,cssRoot,surface,texture,geometry,material,width:anchor.width,faces:[],regions:[],visible:false};
     for(let side=0;side<2;side++){
       const plane=new THREE.Mesh(geometry,material);plane.rotation.y=side*Math.PI;plane.position.z=side?-.001:.001;plane.userData.side=side;root.add(plane);
-      const element=document.createElement('div');element.className='meeting-place-face';element.dataset.serverId=serverId;element.dataset.side=side;element.setAttribute('role','region');element.setAttribute('aria-label','가구 모듈 입구 공용 작당모의 패널');
+      const element=document.createElement('div');element.className='meeting-place-face';element.dataset.serverId=serverId;element.dataset.side=side;element.setAttribute('role','region');element.setAttribute('aria-label',anchor.label??'가구 모듈 입구 공용 작당모의 패널');
       const object=new CSS3DObject(element);object.rotation.y=side*Math.PI;object.position.z=side?-.002:.002;cssRoot.add(object);const face={element,object,side,phase:null,view:null};board.faces.push(face);
       element.addEventListener('pointerdown',()=>onInteract());element.addEventListener('focusin',()=>onInteract());
       element.addEventListener('keydown',e=>{e.stopPropagation();if(e.code==='Escape'){e.preventDefault();canvas.focus({preventScroll:true});}else if(e.code==='Enter'&&e.target.matches('input[type=search]')&&state.get(serverId).phase==='place'){e.preventDefault();change(board,'select-place');}});
@@ -68,7 +68,9 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     boards.set(serverId,board);render(board);return board;
   }
   return {
-    open({group,serverId}){if(disposed||!group||!serverId||!state.open(serverId,group.id))return false;const board=boards.get(serverId)??create(group,serverId);render(board);return true;},
+    open({group,serverId,anchor}){if(disposed||!group||!serverId||!state.open(serverId,group.id))return false;const board=boards.get(serverId)??create(group,serverId,anchor);render(board);return true;},
+    close(id){if(!state.close(id))return false;const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;b.faces.forEach(f=>f.element.inert=true);}return true;},
+    remove(id){const b=boards.get(id);if(b){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();boards.delete(id);}state.forget(id);},
     update({immersive=false,active=true,serverIds=[],collider=null,delta:elapsed=0}={}){
       occluder=collider;camera.updateWorldMatrix(true,false);camera.getWorldPosition(eye);frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       const size=canvas.getBoundingClientRect(),signature=`${size.width},${size.height}`;if(signature!==lastSize){lastSize=signature;css.setSize(size.width,size.height);}css.domElement.style.display=active&&!immersive?'':'none';

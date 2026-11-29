@@ -5,7 +5,8 @@ import {batchClayProps} from './clay-gatherings.js';
 const LABELS={knitting:'뜨개질',blocks:'블록쌓기',beads:'비즈공예품'};
 export function createTerraceCrafts(){
   const root=new THREE.Group();root.name='Terrace_tabletop_crafts';
-  const finishes={};
+  const finishes={},motions=[];
+  const moving=(mesh,id)=>{if(!mesh.geometry.index)mesh.geometry.setIndex(Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i));motions.push({mesh,id,position:mesh.position.clone(),rotation:mesh.quaternion.clone()});return mesh;};
   for(const [id,color] of Object.entries({ivory:'#FDE8DC',coral:'#D94224',blue:'#A5BCD5',gold:'#E9B745',sage:'#91A17B',yarn:'#DA9C87'})){
     finishes[id]=new THREE.MeshPhysicalMaterial({name:`Clay craft ${id}`,color,roughness:.72,metalness:0,clearcoat:.07,clearcoatRoughness:.65,specularIntensity:.35});
   }
@@ -37,12 +38,12 @@ export function createTerraceCrafts(){
       for(const [a,b] of [[[-.07,.025,.07],[.07,.15,-.04]],[[-.045,.025,.075],[.075,.145,-.03]]]){
         const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),direction=end.clone().sub(start);
         const needle=add(g,new THREE.CapsuleGeometry(.0035,direction.length()-.007,6,16),'gold');needle.position.copy(start).lerp(end,.5);
-        needle.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());sphere(g,.006,...end.toArray(),'gold');
+        needle.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());moving(needle,id);moving(sphere(g,.006,...end.toArray(),'gold'),id);
       }
       tube(g,[new THREE.Vector3(-.02,.014,.035),new THREE.Vector3(-.06,.016,.065),new THREE.Vector3(-.075,.015,.02)],.002,'yarn');
     }else if(id==='blocks'){
       for(const [x,y,z,c] of [[-.034,.044,-.029,'blue'],[.033,.044,.029,'sage'],[-.034,.104,-.029,'coral'],[.033,.104,.029,'gold'],[-.034,.164,-.029,'blue']]){
-        box(g,.058,.06,.058,x,y,z,c,.009);
+        const block=box(g,.058,.06,.058,x,y,z,c,.009);if(y>.15)moving(block,id);
       }
     }else{
       const points=[];
@@ -52,15 +53,21 @@ export function createTerraceCrafts(){
         const a=i*Math.PI/7,bead=add(g,new THREE.TorusGeometry(.008,.006,16,28),['coral','blue','gold','sage'][i%4],Math.cos(a)*.057,.029,Math.sin(a)*.057);
         bead.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(-Math.sin(a),0,Math.cos(a)));
       }
-      sphere(g,.011,.074,.025,.066,'coral');sphere(g,.010,.046,.024,.075,'blue');
+      moving(sphere(g,.011,.074,.025,.066,'coral'),id);sphere(g,.010,.046,.024,.075,'blue');
     }
-    batchClayProps(g);g.visible=false;return g;
+    const dynamic=motions.filter(m=>m.id===id);dynamic.forEach(m=>m.mesh.removeFromParent());batchClayProps(g);dynamic.forEach(m=>g.add(m.mesh));g.visible=false;return g;
   });
   root.visible=false;
   return {
     root,groups,
     place(seat){root.matrixAutoUpdate=false;root.matrix.copy(seat.workMatrix);root.updateMatrixWorld(true);},
     show(choice=null){root.visible=true;groups.forEach(g=>g.visible=!choice||g.userData.craftId===choice);},
+    animate(time,choice,active=true){for(const [i,m]of motions.entries()){
+      m.mesh.position.copy(m.position);m.mesh.quaternion.copy(m.rotation);if(!active||m.id!==choice)continue;
+      if(choice==='knitting'){m.mesh.position.x+=Math.sin(time*3+i%2)*.008;m.mesh.position.y+=Math.cos(time*3+i%2)*.005;}
+      if(choice==='blocks'){const t=(time%8)/8,lift=THREE.MathUtils.smoothstep(t,.1,.3)*(1-THREE.MathUtils.smoothstep(t,.5,.7));m.mesh.position.y+=lift*.08;m.mesh.position.x+=lift*.04;}
+      if(choice==='beads'){m.mesh.position.z+=Math.sin(time*1.8)*.008;}
+    }},
     hide(){root.visible=false;},
     dispose(){root.removeFromParent();root.traverse(m=>{if(m.isMesh)m.geometry.dispose();});Object.values(finishes).forEach(m=>m.dispose());},
   };

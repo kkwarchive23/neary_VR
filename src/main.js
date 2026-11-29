@@ -12,6 +12,7 @@ import { entrySession } from './entry-state.js';
 import { createSpaceTutorial } from './space-tutorial.js';
 import { createTerraceActivity } from './terrace-activity.js';
 import { createNpcUsers } from './npc-users.js';
+import { createWhisper } from './whisper.js';
 import { createCentralMeetings } from './central-meetings.js';
 
 // Entry and first-visit tutorial UI stay separate from the 3D scene.
@@ -93,6 +94,7 @@ const touches = new Map();
 let terraceActivity = null;
 let npcUsers = null;
 let centralMeetings = null;
+let whisper = null;
 
 function floorHeight(x, z, y, maxDrop = 0.6) {
   origin.set(x, y + 0.36, z);
@@ -174,6 +176,8 @@ async function loadSpace() {
   terraceActivity.configure({ seating: prepared.seating, collider });
   await npcUsers.load({ floor, collider });
   await centralMeetings.load({ furniture: prepared.furniture, floor, collider });
+  npcUsers.configureSeating({ seats: terraceActivity.seats, library: centralMeetings.actorLibrary });
+  whisper.configure({ collider, digitalWall: prepared.digitalWall });
   const initialFloor = floorHeight(GATHERING_ENTRY.position[0], GATHERING_ENTRY.position[2], GATHERING_ENTRY.position[1], 2);
   if (initialFloor !== null) rig.position.y = initialFloor;
   await renderer.compileAsync(scene, camera);
@@ -199,7 +203,7 @@ if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr')
   .catch(error => console.info('WebXR:', error.message));
 
 async function enterVR() {
-  if (!entrySession.entered || !ready || tutorial.active || centralMeetings?.modalActive || !xrSupported || xrStarting || renderer.xr.isPresenting) return;
+  if (!entrySession.entered || !ready || tutorial.active || centralMeetings?.modalActive || whisper?.modalActive || !xrSupported || xrStarting || renderer.xr.isPresenting) return;
   xrStarting = true;
   try {
     const session = await navigator.xr.requestSession('immersive-vr', {
@@ -238,6 +242,7 @@ controllers.forEach(controller => {
     ray.set(origin, direction);
     ray.near = 0.1;
     ray.far = 15;
+    if (whisper?.activateRay(ray)) return;
     if (centralMeetings?.activateRay(ray)) return;
     if (terraceActivity?.activateRay(ray)) return;
     const destination = ray.intersectObject(floor, false)[0];
@@ -264,12 +269,12 @@ controllers.forEach(controller => {
 
 let mouseDrag = null;
 function look(dx, dy) {
-  if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive || renderer.xr.isPresenting) return;
+  if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive || whisper?.modalActive || renderer.xr.isPresenting) return;
   camera.rotation.y -= dx * 0.0022;
   camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - dy * 0.0022, -1.45, 1.45);
 }
 renderer.domElement.addEventListener('pointerdown', event => {
-  if (!entrySession.entered || !ready || tutorial.active || centralMeetings?.modalActive || renderer.xr.isPresenting) return;
+  if (!entrySession.entered || !ready || tutorial.active || centralMeetings?.modalActive || whisper?.modalActive || renderer.xr.isPresenting) return;
   if (event.pointerType === 'mouse') {
     if (event.button !== 0) return;
     mouseDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -299,6 +304,7 @@ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 }
 document.addEventListener('keydown', event => {
   if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive) return;
+  if (whisper?.handleKey(event)) { event.preventDefault(); return; }
   if (centralMeetings?.handleKey(event)) { event.preventDefault(); return; }
   if (event.target.closest?.('.central-meeting-actions')) return;
   if (terraceActivity?.handleKey(event)) { event.preventDefault(); return; }
@@ -323,10 +329,11 @@ const tutorial = createSpaceTutorial({
     if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true });
   },
 });
-terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated, onPoseChange: clearInput });
+terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated && !whisper?.modalActive, onPoseChange: clearInput, isOccupied: id => npcUsers?.occupied(id) ?? false });
 npcUsers = createNpcUsers({ scene, camera, renderer });
-centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated, onPoseChange: clearInput, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
-window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { tutorial.dispose(); terraceActivity.dispose(); centralMeetings.dispose(); npcUsers.dispose(); } });
+centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
+whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
+window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 document.addEventListener('pointerlockchange', clearInput);
@@ -377,13 +384,14 @@ window.spaceVR = Object.freeze({
   get terraceActivity() { return terraceActivity?.snapshot ?? null; },
   get meetings() { return centralMeetings?.snapshot ?? null; },
   get npcs() { return npcUsers?.snapshot ?? null; },
+  get whisper() { return whisper?.snapshot ?? null; },
   get renderInfo() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
 });
 
 renderer.setAnimationLoop(time => {
   const delta = Math.min((time - (lastTime || time)) / 1000, 0.04);
   lastTime = time;
-  if (ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive) {
+  if (ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !whisper?.modalActive) {
     if (renderer.xr.isPresenting) xrInput(delta);
     else {
       const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
@@ -396,12 +404,13 @@ renderer.setAnimationLoop(time => {
   if (ready && entrySession.entered) terraceActivity.update(time, delta);
   if (ready) centralMeetings.update(time, delta, { active: entrySession.entered, controllers });
   if (ready) npcUsers.update(delta, { active: entrySession.entered, player: rig.position });
+  if (ready) whisper.update(delta, { active: entrySession.entered });
   if (ready && entrySession.entered && !renderer.xr.isPresenting) {
     camera.getWorldPosition(head);
-    tutorial.observe({ x: head.x, y: rig.position.y, z: head.z }, { suppressed: terraceActivity.suppressNotices || centralMeetings.suppressNotices });
+    tutorial.observe({ x: head.x, y: rig.position.y, z: head.z }, { suppressed: terraceActivity.suppressNotices || centralMeetings.suppressNotices || whisper.suppressNotices });
   }
   renderer.info.reset();
   studio.render();
 });
 
-if (import.meta.env.DEV) window.__spaceQA = { scene, camera, rig, renderer, studio };
+if (import.meta.env.DEV) window.__spaceQA = { scene, camera, rig, renderer, studio, npcUsers };

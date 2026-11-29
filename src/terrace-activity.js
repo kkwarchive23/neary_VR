@@ -7,7 +7,7 @@ import {createTerraceActivityView} from './terrace-activity-view.js';
 
 const MOVEMENT_KEYS=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
-export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onPoseChange}){
+export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onPoseChange,isOccupied=()=>false}){
   const state=createTerraceActivityState(),crafts=createTerraceCrafts(),canvas=renderer.domElement;
   const view=createTerraceActivityView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});scene.add(crafts.root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),foot=new THREE.Vector3(),direction=new THREE.Vector3();
@@ -23,7 +23,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     savedPose=transition=null;crafts.hide();view.update(null);lastSignature='';dirty();onPoseChange();return true;
   }
   function sit(seat){
-    if(!state.sit(seat))return false;
+    if(isOccupied(seat.id)||!state.sit(seat))return false;
     savedPose=pose();onPoseChange();crafts.place(seat);
     const yaw=Math.atan2(-seat.facing[0],-seat.facing[2]);
     if(renderer.xr.isPresenting){
@@ -55,7 +55,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     const hit=ray.intersectObjects(chairMeshes,false)[0];
     if(!hit||!unobstructed(hit))return null;
     const seat=seats.reduce((best,s)=>Math.hypot(s.position[0]-hit.point.x,s.position[2]-hit.point.z)<Math.hypot(best.position[0]-hit.point.x,best.position[2]-hit.point.z)?s:best,seats[0]);
-    if(!seat||Math.hypot(seat.position[0]-hit.point.x,seat.position[2]-hit.point.z)>.34)return null;
+    if(!seat||isOccupied(seat.id)||Math.hypot(seat.position[0]-hit.point.x,seat.position[2]-hit.point.z)>.34)return null;
     if(Math.abs(rig.position.y-seat.position[1]-.025)>.2||Math.hypot(eye.x-seat.position[0],eye.z-seat.position[2])>SEAT_APPROACH_DISTANCE)return null;
     return {kind:'seat',seat};
   }
@@ -97,6 +97,9 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       for(const mesh of chairMeshes)mesh.geometry.boundsTree??=new MeshBVH(mesh.geometry,{indirect:true});
     },
     get seated(){return state.seated;},
+    get seats(){return seats;},
+    get seat(){return state.seat;},
+    get choice(){return state.choice;},
     get suppressNotices(){return state.seated||state.hintVisible;},
     stand,
     handleKey(event){
@@ -120,7 +123,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
         if(t===1){transition=null;state.settle();}
       }
       camera.getWorldPosition(eye);foot.set(eye.x,rig.position.y,eye.z);
-      if(!state.seated)state.approach(nearestTerraceSeat(seats,foot));
+      if(!state.seated)state.approach(nearestTerraceSeat(seats.filter(s=>!isOccupied(s.id)),foot));
       const kind=state.phase==='guide'?'content':state.hintVisible?'sit':null;
       const visible=view.update(kind,state.seat,renderer.xr.isPresenting);
       state.tick(now,!document.hidden&&(!kind||visible));
