@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Box3, Color, Matrix4, Raycaster, Vector3 } from 'three';
+import { Box3, Color, Group, Matrix4, Raycaster, Vector3 } from 'three';
 import { prepareGatheringSpace } from '../src/compact-space.js';
 import { GATHERING_LAYOUT as L, GATHERING_ZONES, GATHERING_ENTRY, gatheringFloorY } from '../src/gathering-layout.js';
 import { collisionGeometry } from '../src/collision.js';
@@ -17,6 +17,8 @@ import { SMOKED_WOOD_COLOR, WOOD_PHOTO_PATH } from '../src/terrace-smoked-wood.j
 import { appearanceSnapshot } from './helpers/appearance-snapshot.mjs';
 import { gatheringStepBoundary } from '../src/gathering-floor.js';
 import { gatheringEntrances } from '../src/gathering-entrances.js';
+import { createGatheringFurniture } from '../src/clay-gatherings.js';
+import { CENTRAL_PLANTER_LAYOUT } from '../src/central-planter-layout.js';
 
 const bytes = await readFile(new URL('../public/models/space.glb', import.meta.url));
 const model = (await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')).scene;
@@ -68,24 +70,23 @@ test('대형 곡선 소파 중앙 좌석은 낮은 원형 테이블로 바뀌고
   assert.equal(ray.intersectObject(coffee,true).length,0,'두꺼운 원통 좌석 대신 상판 아래가 비어 있는 테이블');
 });
 
-test('낮은 노란 테이블의 8인 소파는 같은 자리에서 입구가 캡처 시점 쪽의 비스듬한 안쪽을 향한다',()=>{
+test('낮은 노란 테이블의 8인 소파는 여유롭게 옮긴 자리에서도 기존의 비스듬한 입구 방향을 유지한다',()=>{
   const group=edited.furniture.groups.find(g=>g.id==='grand-lounge');
-  assert.deepEqual(group.root.position.toArray(),[-5.2,group.floorY,6]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
+  assert.deepEqual(group.root.position.toArray(),[-5.05,group.floorY,6.55]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
   assert.equal(group.root.rotation.y,245*Math.PI/180);assert.equal(group.radius,2.35);assert.equal(group.seats.length,8);
   const opening=new Vector3(0,0,-1).transformDirection(group.root.matrixWorld);
   assert.ok(opening.distanceTo(new Vector3(Math.sin(65*Math.PI/180),0,Math.cos(65*Math.PI/180)))<1e-12,'기존 +Z 입구를 안쪽으로 65도 돌린다');
   const central=new Vector3(-group.x,0,-group.z).normalize();
   assert.ok(opening.dot(central)>.2&&opening.dot(central)<.5,'공간 안쪽이되 중앙 정면만 바라보지 않는 사선 방향');
   const plant=new Vector3(...group.root.userData.planters[0].base).applyMatrix4(group.root.matrixWorld);
-  assert.ok(Math.abs(plant.x+8.38)<1e-8&&Math.abs(plant.z-6.1)<1e-8,'옆 화분은 닫힌 소파 옆에서 낮은 통로를 비워 둔다');
+  assert.ok(Math.abs(plant.x+8.23)<1e-8&&Math.abs(plant.z-6.65)<1e-8,'옆 화분은 닫힌 소파 옆에서 낮은 통로를 비워 둔다');
 });
 
-test('4인 소파는 넓어진 실제 좌판을 유지하고 두 모듈 사이 중앙 쪽으로 이동해 안쪽을 향한다',()=>{
+test('4인 소파는 넓어진 실제 좌판을 유지하고 이웃 모듈과 간격을 넓히고 기존 안쪽 방향을 유지한다',()=>{
   const group=edited.furniture.groups.find(g=>g.id==='reading-nook');
-  assert.deepEqual(group.root.position.toArray(),[-7.6,L.floorY,1.2]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
+  assert.deepEqual(group.root.position.toArray(),[-8.5,L.floorY,1.3]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
   assert.equal(group.radius,1.75);assert.equal(group.seats.length,4);
-  assert.ok(Math.hypot(group.x,group.z)<Math.hypot(-9.1,2.7)-1.7,'중심까지의 거리를 약 1.8m 줄인다');
-  const inward=new Vector3(-group.x,0,-group.z).normalize();assert.ok(group.root.getWorldDirection(new Vector3()).dot(inward)>1-1e-12);
+  const inward=new Vector3(7.6,0,-1.2).normalize();assert.ok(group.root.getWorldDirection(new Vector3()).dot(inward)>1-1e-12);
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,.25);
   for(const seat of group.seats){
     const radial=new Vector3(seat.position[0],0,seat.position[2]).normalize(),along=new Vector3(radial.z,0,-radial.x);
@@ -101,12 +102,12 @@ test('4인 소파는 넓어진 실제 좌판을 유지하고 두 모듈 사이 �
   }
 });
 
-test('노란 테이블이 있는 6인 곡선 소파 입구는 중앙을 향하고 위치·크기는 유지한다', () => {
+test('노란 테이블이 있는 6인 곡선 소파 입구는 기존 방향을 유지하고 크기를 바꾸지 않고 이동한다', () => {
   const group=edited.furniture.groups.find(g=>g.id==='conversation-nook');
-  assert.deepEqual(group.root.position.toArray(),[8,group.floorY,2.5]);
+  assert.deepEqual(group.root.position.toArray(),[8.15,group.floorY,3.15]);
   assert.deepEqual(group.root.scale.toArray(),[1,1,1]);assert.equal(group.radius,1.85);assert.equal(group.seats.length,6);
   const opening=group.root.getWorldDirection(new Vector3());
-  const inward=new Vector3(-group.x,0,-group.z).normalize();
+  const inward=new Vector3(-8,0,-2.5).normalize();
   assert.ok(opening.dot(inward)>1-1e-12,'소파의 열린 로컬 +Z 방향이 중앙을 정확히 향해야 합니다.');
 });
 
@@ -655,6 +656,12 @@ test('수정 대상 가구 외 주변 가구·조명·카메라·재질과 계�
       continue;
     }
     if (file === 'src/terrace-pill-desk.js') source = Buffer.from(source.toString().replace('\nexport const PILL_LEG_INSET = 0.24;\n', '').replace('const inset = PILL_LEG_INSET;', 'const inset = Math.max(0.32, length * 0.13);'));
+    if (file === 'src/gathering-layout.js') source = Buffer.from(source.toString()
+      .replace('// Spread the six rigid assemblies without scaling their geometry or turning\n// their openings. Keep the original lower/upper floors and outer walking lane.\n','')
+      .replace('x: -4.85, z: -4.9','x: -4.6, z: -4.3').replace('x: -5.05, z: 6.55','x: -5.2, z: 6')
+      .replace('x: -8.5, z: 1.3','x: -7.6, z: 1.2').replace('x: 5.25, z: -6.65','x: 4.8, z: -6')
+      .replace('x: 8.15, z: 3.15','x: 8, z: 2.5')
+      .replace(', rotationY: Math.atan2(7.6, -1.2)','').replace(', rotationY: Math.atan2(-8, -2.5)',''));
     if (file === 'src/gathering-layout.js') source = Buffer.from(source.toString().replace("z: -4.3, radius: 3.4", "z: -4.3, radius: 2.9").replace('z: -6, radius: 2.75','z: -6, radius: 2.15').replace('z: 0.4, radius: 3.05','z: 0.4, radius: 2.55').replace('x: -7.6, z: 1.2, radius: 1.75','x: -9.1, z: 2.7, radius: 1.4').replaceAll(', faceCenter: true','').replace(', rotationY: 245 * Math.PI / 180','').replace("import { gatheringIsRaised } from './gathering-floor.js';","import { centralIsRaised } from './central-room.js';").replace('  return GATHERING_LAYOUT.floorY + (gatheringIsRaised(x, z) ? 0.28 : 0);','  const scale = GATHERING_LAYOUT.floorScale;\n  return GATHERING_LAYOUT.floorY + (centralIsRaised(x / scale, z / scale) ? 0.28 : 0);'));
     if (file === 'src/space-colors.js') source = Buffer.from(source.toString().replace("stairs: '#B8B8B8'", "stairs: '#CBCBCB'"));
     if (file === 'src/compact-space.js') source = Buffer.from(source.toString().replace(", layout: 'lounge'", '').replace("import { gatheringPlatformContour } from './gathering-floor.js';\n",'').replace(', contour: gatheringPlatformContour(L.centralRadius)',''));
@@ -717,4 +724,56 @@ test('실제 목재 사진만 낮은 대비로 샘플링하고 상판은 곡률�
   const source = await readFile(new URL('../src/terrace-smoked-wood.js', import.meta.url),'utf8');
   const tableMapping = source.slice(source.indexOf('export function mapSmokedWood'),source.indexOf('export function mapChairWood'));
   assert.ok(!tableMapping.includes('atan2'), '곡선 외곽을 따라 결까지 휘는 방사형 매핑을 사용하지 않습니다.');
+});
+
+
+test('중앙 가구의 좁았던 다섯 구간을 1.79~2m 이상으로 넓히고 원래 모양·비율·방향·주변 공간은 보존한다', async () => {
+  const baseline=JSON.parse(await readFile(new URL('./helpers/gathering-spacing-baseline.json',import.meta.url)));
+  const outside=appearanceSnapshot(model,{materialExclusions:[],subtreeExclusions:GATHERING_ZONES.map(z=>'Gathering_'+z.id)});
+  assert.deepEqual(outside,baseline.outside,'단차·외곽 계단·블루레일·앞 화분·재질/주변 메시 전체 보존');
+  const edge=z=>z.radius+(['sofa','meeting'].includes(z.kind)?.1:0);
+  let widened=0;
+  for(let i=0;i<GATHERING_ZONES.length;i++)for(let j=i+1;j<GATHERING_ZONES.length;j++){
+    const a=GATHERING_ZONES[i],b=GATHERING_ZONES[j],oldA=baseline.zones[i],oldB=baseline.zones[j];
+    const before=Math.hypot(oldA.x-oldB.x,oldA.z-oldB.z)-edge(oldA)-edge(oldB);
+    const after=Math.hypot(a.x-b.x,a.z-b.z)-edge(a)-edge(b);
+    if(before<2){assert.ok(after>=1.79&&after-before>=.35,`${a.id}/${b.id}: ${before}→${after}m`);widened++;}
+  }
+  assert.equal(widened,5);
+  const savedZones=GATHERING_ZONES.map(z=>({...z})),savedPots=structuredClone(CENTRAL_PLANTER_LAYOUT);
+  let previous;
+  try{
+    // Regenerate the recorded, unmodified furniture in the same JS environment.
+    // Compare every buffer, material, local transform and seat, allowing only a
+    // rigid world translation (including its companion planter).
+    GATHERING_ZONES.splice(0,GATHERING_ZONES.length,...structuredClone(baseline.zones));
+    for(const [id,pots] of Object.entries(baseline.planters))CENTRAL_PLANTER_LAYOUT[id].splice(0,Infinity,...structuredClone(pots));
+    previous=createGatheringFurniture(new Group());
+  }finally{
+    GATHERING_ZONES.splice(0,GATHERING_ZONES.length,...savedZones);
+    for(const [id,pots] of Object.entries(savedPots))CENTRAL_PLANTER_LAYOUT[id].splice(0,Infinity,...pots);
+  }
+  for(const current of edited.furniture.groups){
+    const old=previous.groups.find(g=>g.id===current.id);
+    assert.deepEqual(current.root.scale.toArray(),old.root.scale.toArray());
+    assert.deepEqual(current.root.rotation.toArray(),old.root.rotation.toArray(),'입구 회전 보존');
+    assert.equal(current.floorY,old.floorY);assert.equal(current.radius,old.radius);
+    assert.deepEqual(current.seats.map(({position,facing,type,tier})=>({position,facing,type,tier})),old.seats.map(({position,facing,type,tier})=>({position,facing,type,tier})));
+    const oldObjects=[];old.root.traverse(o=>oldObjects.push(o));let i=0;
+    current.root.traverse(object=>{
+      const before=oldObjects[i++];assert.equal(object.name,before.name);assert.equal(object.type,before.type);
+      if(object!==current.root)for(const property of ['position','quaternion','scale'])object[property].toArray().forEach((v,j)=>assert.ok(Math.abs(v-before[property].toArray()[j])<1e-12));
+      if(!object.isMesh)return;
+      assert.equal(object.material,before.material,'동일한 재질 인스턴스');
+      assert.deepEqual(Object.keys(object.geometry.attributes),Object.keys(before.geometry.attributes));
+      for(const key of Object.keys(object.geometry.attributes)){
+        const a=object.geometry.attributes[key].array,b=before.geometry.attributes[key].array;
+        assert.equal(a.length,b.length);
+        for(let n=0;n<a.length;n++)assert.ok(Math.abs(a[n]-b[n])<1e-5,`${current.id}/${object.name}/${key} 기존 형상 보존`);
+      }
+      assert.deepEqual(object.geometry.index?.array,before.geometry.index?.array);
+    });
+    assert.equal(i,oldObjects.length);
+  }
+  for(const group of [...previous.groups.map(g=>g.root),previous.frontPlanter])group.traverse(m=>{if(m.isMesh)m.geometry.dispose();});
 });

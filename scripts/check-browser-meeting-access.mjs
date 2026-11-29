@@ -50,7 +50,33 @@ try{
   const transitions=process.argv.includes('--notice-transitions');
   if(transitions)await evaluate(`window.__noticeEvents=[];window.__noticeOverlap=false;window.__noticeObserver=new MutationObserver(()=>{const e=document.querySelector('.timed-tutorial-overlay');window.__noticeEvents.push({step:e?.dataset.tutorialStep??null,zone:e?.dataset.gatheringZone??null,time:performance.now(),position:window.spaceVR.position});if(document.querySelectorAll('.space-tutorial-overlay').length>1)window.__noticeOverlap=true;});window.__noticeObserver.observe(document.body,{childList:true});`);
   await walkTo(0,transitions?19.5:11,transitions);if(!transitions)await walkTo(0,8);
-  if(transitions){
+  if(process.argv.includes('--spacing-overview')){
+    await until('!document.querySelector(".space-tutorial-overlay")','안내 종료');
+    await evaluate(`(()=>{const {rig,camera}=window.__spaceQA;rig.position.set(0,25,27);rig.rotation.set(0,0,0);camera.position.set(0,0,0);camera.rotation.set(-.72,0,0);})()`);
+    await pause(1600);await shot(process.argv.includes('--before')?'spacing-before':'spacing-after');
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({overview:true,errors}));
+  }else if(process.argv.includes('--spacing')){
+    const entrances=gatheringEntrances(),visits=[];
+    const enter=async id=>{
+      const e=entrances.find(e=>e.id===id),point=d=>({x:e.x+e.dx*d,z:e.z+e.dz*d});
+      const view=point(e.radius+.85),inside=point(e.kind==='meeting'?e.radius*.78:1.3);
+      await walkTo(view.x,view.z);await walkTo(inside.x,inside.z);
+      const position=await evaluate('window.spaceVR.position');
+      assert.ok(Math.hypot(position[0]-inside.x,position[2]-inside.z)<.1);
+      assert.ok(Math.abs(position[1]-e.floorY-.025)<.045,'기존 단차 위/아래 바닥 유지');
+      visits.push({id,position});await walkTo(view.x,view.z);
+    };
+    await enter('grand-lounge');
+    await walkTo(-1.8,4.5);await walkTo(-2.4,1.2);await walkTo(-4.8,1.2);await enter('reading-nook');
+    await walkTo(-4.8,1.2);await enter('tiered-forum');
+    await walkTo(-4.8,1.2);await walkTo(-2.4,1.2);await walkTo(-.5,-3.5);
+    const round=entrances.find(e=>e.id==='round-meeting');await walkTo(round.x,round.z+round.radius+.85);await enter('round-meeting');
+    const six=await circuit('새 위치의 6인 모듈',round.x,round.z,2.125);
+    await walkTo(round.x,round.z+round.radius+.85);await walkTo(-.5,-3.5);await walkTo(-2.4,1.2);await walkTo(-1.8,4.5);await walkTo(0,4.8);await enter('s-curve-meeting');
+    await walkTo(1.6,8);await walkTo(5.5,7);await walkTo(5.5,4.9);await enter('conversation-nook');
+    assert.deepEqual(errors,[]);assert.equal(await evaluate('document.pointerLockElement'),null);
+    console.log(JSON.stringify({url,visits,six,actualKeyboardMovement:true,preservedFloorLevels:true,errors},null,2));
+  }else if(transitions){
     const step=()=>evaluate('document.querySelector(".timed-tutorial-overlay")?.dataset.tutorialStep??null');
     const typography=[];
     const inspectType=async expected=>{
@@ -171,7 +197,8 @@ try{
     console.log(JSON.stringify({url,forum,lower,upper,returned,bidirectionalStep:true,errors},null,2));
   }else if(process.argv.includes('--four-seat-lounge')){
     await walkTo(-1.8,4.5);await walkTo(-2.4,1.2);await walkTo(-4.5,1.2);
-    const centre={x:-7.6,z:1.2},direction={x:7.6/Math.hypot(7.6,1.2),z:-1.2/Math.hypot(7.6,1.2)};
+    const entry=gatheringEntrances().find(e=>e.id==='reading-nook');
+    const centre={x:entry.x,z:entry.z},direction={x:entry.dx,z:entry.dz};
     const view={x:centre.x+direction.x*3,z:centre.z+direction.z*3};
     await walkTo(view.x,view.z);
     await walkTo(centre.x+direction.x,centre.z+direction.z);
@@ -188,10 +215,11 @@ try{
     console.log(JSON.stringify({url,fourSeatLounge:true,actualEntranceMovement:true,inside,errors},null,2));
   }else if(process.argv.includes('--inward-sofa')){
     await walkTo(1.6,8);await walkTo(5.5,7);await walkTo(5.5,4.9);
-    const direction={x:-8/Math.hypot(8,2.5),z:-2.5/Math.hypot(8,2.5)};
-    const view={x:8+direction.x*3,z:2.5+direction.z*3};
+    const entry=gatheringEntrances().find(e=>e.id==='conversation-nook');
+    const direction={x:entry.dx,z:entry.dz};
+    const view={x:entry.x+direction.x*3,z:entry.z+direction.z*3};
     await walkTo(view.x,view.z);
-    await walkTo(8+direction.x*1.1,2.5+direction.z*1.1);const inside=await evaluate('window.spaceVR.position');
+    await walkTo(entry.x+direction.x*1.1,entry.z+direction.z*1.1);const inside=await evaluate('window.spaceVR.position');
     await walkTo(view.x,view.z);await until('!document.querySelector(".space-tutorial-overlay")',' 안내 종료 후 소파 확인');
     const yaw=Math.atan2(-8,-2.5),dragX=960-yaw/.0022;
     await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:960,y:540});
@@ -222,8 +250,9 @@ try{
   }else{
   await walkTo(1.6,8);await walkTo(1.6,4.25);await until('!document.querySelector(".space-tutorial-overlay")','안내 종료 후 가구 확인');await shot('ten-seat-entrance');
   const ten=await circuit('10인 모듈',1.6,.4,2.44);
-  await walkTo(1.6,4.25);await walkTo(0,4.8);await walkTo(-1.8,4.5);await walkTo(-2.4,1.2);await walkTo(-.5,-3.5);await walkTo(4.8,-3.5);
-  await pause(200);await shot('six-seat-entrance');const six=await circuit('6인 모듈',4.8,-6,2.125);
+  const round=gatheringEntrances().find(e=>e.id==='round-meeting');
+  await walkTo(1.6,4.25);await walkTo(0,4.8);await walkTo(-1.8,4.5);await walkTo(-2.4,1.2);await walkTo(-.5,-3.5);await walkTo(round.x,round.z+round.radius+.8);
+  await pause(200);await shot('six-seat-entrance');const six=await circuit('6인 모듈',round.x,round.z,2.125);
   assert.deepEqual(errors,[]);assert.equal(await evaluate('document.pointerLockElement'),null);
   console.log(JSON.stringify({url,ten,six,actualKeyboardMovement:true,errors},null,2));
   }
