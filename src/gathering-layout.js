@@ -8,15 +8,15 @@ export const GATHERING_LAYOUT = Object.freeze({
   floorScale: 12.5 / 26.2,
 });
 export const GATHERING_ENTRY = entranceConfig(GATHERING_LAYOUT.outerRadius, GATHERING_LAYOUT.pathY);
-// Spread the six rigid assemblies without scaling their geometry or turning
-// their openings. Keep the original lower/upper floors and outer walking lane.
+// Match the reference composition with rigid translations and rotations.
+// Keep all furniture dimensions, seats and the original split-level floor.
 export const GATHERING_ZONES = [
-  { id: 'tiered-forum', kind: 'forum', capacity: 10, x: -4.85, z: -4.9, radius: 3.4 },
-  { id: 'grand-lounge', kind: 'sofa', capacity: 8, x: -5.05, z: 6.55, radius: 2.35, opening: Math.PI, rotationY: 245 * Math.PI / 180 },
-  { id: 'reading-nook', kind: 'sofa', capacity: 4, x: -8.5, z: 1.3, radius: 1.75, faceCenter: true, rotationY: Math.atan2(7.6, -1.2) },
-  { id: 'round-meeting', kind: 'meeting', capacity: 6, x: 5.25, z: -6.65, radius: 2.75 },
-  { id: 's-curve-meeting', kind: 'meeting', capacity: 10, x: 1.6, z: 0.4, radius: 3.05, sCurve: true },
-  { id: 'conversation-nook', kind: 'sofa', capacity: 6, x: 8.15, z: 3.15, radius: 1.85, table: true, faceCenter: true, rotationY: Math.atan2(-8, -2.5) },
+  { id: 'tiered-forum', kind: 'forum', capacity: 10, x: -4.6, z: -4.85, radius: 3.4, rotationY: 10 * Math.PI / 180 },
+  { id: 'grand-lounge', kind: 'sofa', capacity: 8, x: -5.3, z: 6.7, radius: 2.35, opening: Math.PI, rotationY: 135 * Math.PI / 180 },
+  { id: 'reading-nook', kind: 'sofa', capacity: 4, x: -8.3, z: 1.2, radius: 1.75, faceCenter: true, rotationY: 95 * Math.PI / 180 },
+  { id: 'round-meeting', kind: 'meeting', capacity: 6, x: 5.35, z: -6.75, radius: 2.75, rotationY: 20 * Math.PI / 180 },
+  { id: 's-curve-meeting', kind: 'meeting', capacity: 10, x: 2, z: 0.1, radius: 3.05, sCurve: true, rotationY: 80 * Math.PI / 180 },
+  { id: 'conversation-nook', kind: 'sofa', capacity: 6, x: 8.4, z: 3.1, radius: 1.85, table: true, faceCenter: true, rotationY: -55 * Math.PI / 180 },
 ];
 export function gatheringFloorY(x, z) {
   return GATHERING_LAYOUT.floorY + (gatheringIsRaised(x, z) ? 0.28 : 0);

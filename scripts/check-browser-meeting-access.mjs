@@ -50,10 +50,11 @@ try{
   const transitions=process.argv.includes('--notice-transitions');
   if(transitions)await evaluate(`window.__noticeEvents=[];window.__noticeOverlap=false;window.__noticeObserver=new MutationObserver(()=>{const e=document.querySelector('.timed-tutorial-overlay');window.__noticeEvents.push({step:e?.dataset.tutorialStep??null,zone:e?.dataset.gatheringZone??null,time:performance.now(),position:window.spaceVR.position});if(document.querySelectorAll('.space-tutorial-overlay').length>1)window.__noticeOverlap=true;});window.__noticeObserver.observe(document.body,{childList:true});`);
   await walkTo(0,transitions?19.5:11,transitions);if(!transitions)await walkTo(0,8);
-  if(process.argv.includes('--spacing-overview')){
+  if(process.argv.includes('--spacing-overview')||process.argv.includes('--reference-overview')){
     await until('!document.querySelector(".space-tutorial-overlay")','안내 종료');
     await evaluate(`(()=>{const {rig,camera}=window.__spaceQA;rig.position.set(0,25,27);rig.rotation.set(0,0,0);camera.position.set(0,0,0);camera.rotation.set(-.72,0,0);})()`);
-    await pause(1600);await shot(process.argv.includes('--before')?'spacing-before':'spacing-after');
+    if(process.argv.includes('--reference-overview'))await evaluate(`(()=>{const {rig,camera}=window.__spaceQA;rig.position.set(0,21,27);camera.rotation.set(-.65,0,0);camera.fov=50;camera.updateProjectionMatrix();})()`);
+    await pause(1600);await shot(process.argv.includes('--reference-overview')?'reference-layout':process.argv.includes('--before')?'spacing-before':'spacing-after');
     assert.deepEqual(errors,[]);console.log(JSON.stringify({overview:true,errors}));
   }else if(process.argv.includes('--spacing')){
     const entrances=gatheringEntrances(),visits=[];
@@ -64,16 +65,23 @@ try{
       const position=await evaluate('window.spaceVR.position');
       assert.ok(Math.hypot(position[0]-inside.x,position[2]-inside.z)<.1);
       assert.ok(Math.abs(position[1]-e.floorY-.025)<.045,'기존 단차 위/아래 바닥 유지');
-      visits.push({id,position});await walkTo(view.x,view.z);
+      visits.push({id,position});console.log(`${id}: 새 입구 왕복 접근`);await walkTo(view.x,view.z);
     };
-    await enter('grand-lounge');
+    // Walk around the front opening of the left lounge, then use the new
+    // inward aisles. Every entrance point follows the authored rotation.
+    await walkTo(0,11);await walkTo(-3,10.8);await walkTo(-6.5,10.1);await enter('grand-lounge');
+    await walkTo(-6.5,10.1);await walkTo(-3,10.8);await walkTo(0,8);
     await walkTo(-1.8,4.5);await walkTo(-2.4,1.2);await walkTo(-4.8,1.2);await enter('reading-nook');
     await walkTo(-4.8,1.2);await enter('tiered-forum');
-    await walkTo(-4.8,1.2);await walkTo(-2.4,1.2);await walkTo(-.5,-3.5);
-    const round=entrances.find(e=>e.id==='round-meeting');await walkTo(round.x,round.z+round.radius+.85);await enter('round-meeting');
+    await walkTo(-4.8,1.2);await walkTo(-2.4,1.2);await walkTo(-.9,-3.5);await walkTo(-.9,-5.2);await walkTo(2,-5.2);await walkTo(3,-3.5);
+    const round=entrances.find(e=>e.id==='round-meeting');
+    const roundView={x:round.x+round.dx*(round.radius+.85),z:round.z+round.dz*(round.radius+.85)};
+    await walkTo(roundView.x,roundView.z);await enter('round-meeting');
     const six=await circuit('새 위치의 6인 모듈',round.x,round.z,2.125);
-    await walkTo(round.x,round.z+round.radius+.85);await walkTo(-.5,-3.5);await walkTo(-2.4,1.2);await walkTo(-1.8,4.5);await walkTo(0,4.8);await enter('s-curve-meeting');
-    await walkTo(1.6,8);await walkTo(5.5,7);await walkTo(5.5,4.9);await enter('conversation-nook');
+    await walkTo(round.x+round.dx*2.4,round.z+round.dz*2.4);await walkTo(roundView.x,roundView.z);
+    await walkTo(3,-3.5);await walkTo(2,-5.2);await walkTo(-.9,-5.2);await walkTo(-.9,-3.5);await walkTo(-2.4,1.2);await walkTo(-1.8,4.5);
+    await walkTo(1.6,8);await walkTo(5.5,7);await walkTo(5.5,4.9);await enter('s-curve-meeting');
+    await enter('conversation-nook');
     assert.deepEqual(errors,[]);assert.equal(await evaluate('document.pointerLockElement'),null);
     console.log(JSON.stringify({url,visits,six,actualKeyboardMovement:true,preservedFloorLevels:true,errors},null,2));
   }else if(transitions){

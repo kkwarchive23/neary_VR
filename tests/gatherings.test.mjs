@@ -70,23 +70,21 @@ test('대형 곡선 소파 중앙 좌석은 낮은 원형 테이블로 바뀌고
   assert.equal(ray.intersectObject(coffee,true).length,0,'두꺼운 원통 좌석 대신 상판 아래가 비어 있는 테이블');
 });
 
-test('낮은 노란 테이블의 8인 소파는 여유롭게 옮긴 자리에서도 기존의 비스듬한 입구 방향을 유지한다',()=>{
+test('8인 소파는 참고 이미지의 왼쪽 앞에 놓이고 입구가 왼쪽 앞으로 열린다',()=>{
   const group=edited.furniture.groups.find(g=>g.id==='grand-lounge');
-  assert.deepEqual(group.root.position.toArray(),[-5.05,group.floorY,6.55]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
-  assert.equal(group.root.rotation.y,245*Math.PI/180);assert.equal(group.radius,2.35);assert.equal(group.seats.length,8);
+  assert.deepEqual(group.root.position.toArray(),[-5.3,group.floorY,6.7]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
+  assert.equal(group.root.rotation.y,135*Math.PI/180);assert.equal(group.radius,2.35);assert.equal(group.seats.length,8);
   const opening=new Vector3(0,0,-1).transformDirection(group.root.matrixWorld);
-  assert.ok(opening.distanceTo(new Vector3(Math.sin(65*Math.PI/180),0,Math.cos(65*Math.PI/180)))<1e-12,'기존 +Z 입구를 안쪽으로 65도 돌린다');
-  const central=new Vector3(-group.x,0,-group.z).normalize();
-  assert.ok(opening.dot(central)>.2&&opening.dot(central)<.5,'공간 안쪽이되 중앙 정면만 바라보지 않는 사선 방향');
+  assert.ok(opening.distanceTo(new Vector3(-Math.SQRT1_2,0,Math.SQRT1_2))<1e-12,'참고 이미지처럼 열린 입구가 왼쪽 앞의 통행 공간을 향한다');
   const plant=new Vector3(...group.root.userData.planters[0].base).applyMatrix4(group.root.matrixWorld);
-  assert.ok(Math.abs(plant.x+8.23)<1e-8&&Math.abs(plant.z-6.65)<1e-8,'옆 화분은 닫힌 소파 옆에서 낮은 통로를 비워 둔다');
+  assert.ok(Math.abs(plant.x+4.306345206303)<1e-8&&Math.abs(plant.z-3.677575451568)<1e-8,'옆 화분은 닫힌 소파 옆에서 낮은 통로를 비워 둔다');
 });
 
-test('4인 소파는 넓어진 실제 좌판을 유지하고 이웃 모듈과 간격을 넓히고 기존 안쪽 방향을 유지한다',()=>{
+test('4인 소파는 넓어진 좌판을 유지하고 왼쪽 두 모듈 사이에서 오른쪽으로 열린다',()=>{
   const group=edited.furniture.groups.find(g=>g.id==='reading-nook');
-  assert.deepEqual(group.root.position.toArray(),[-8.5,L.floorY,1.3]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
+  assert.deepEqual(group.root.position.toArray(),[-8.3,L.floorY,1.2]);assert.deepEqual(group.root.scale.toArray(),[1,1,1]);
   assert.equal(group.radius,1.75);assert.equal(group.seats.length,4);
-  const inward=new Vector3(7.6,0,-1.2).normalize();assert.ok(group.root.getWorldDirection(new Vector3()).dot(inward)>1-1e-12);
+  const inward=new Vector3(Math.sin(95*Math.PI/180),0,Math.cos(95*Math.PI/180));assert.ok(group.root.getWorldDirection(new Vector3()).dot(inward)>1-1e-12);
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,.25);
   for(const seat of group.seats){
     const radial=new Vector3(seat.position[0],0,seat.position[2]).normalize(),along=new Vector3(radial.z,0,-radial.x);
@@ -102,13 +100,13 @@ test('4인 소파는 넓어진 실제 좌판을 유지하고 이웃 모듈과 �
   }
 });
 
-test('노란 테이블이 있는 6인 곡선 소파 입구는 기존 방향을 유지하고 크기를 바꾸지 않고 이동한다', () => {
+test('6인 곡선 소파는 오른쪽에서 왼쪽 앞 통행 공간을 향해 열린다', () => {
   const group=edited.furniture.groups.find(g=>g.id==='conversation-nook');
-  assert.deepEqual(group.root.position.toArray(),[8.15,group.floorY,3.15]);
+  assert.deepEqual(group.root.position.toArray(),[8.4,group.floorY,3.1]);
   assert.deepEqual(group.root.scale.toArray(),[1,1,1]);assert.equal(group.radius,1.85);assert.equal(group.seats.length,6);
   const opening=group.root.getWorldDirection(new Vector3());
-  const inward=new Vector3(-8,0,-2.5).normalize();
-  assert.ok(opening.dot(inward)>1-1e-12,'소파의 열린 로컬 +Z 방향이 중앙을 정확히 향해야 합니다.');
+  const inward=new Vector3(Math.sin(-55*Math.PI/180),0,Math.cos(-55*Math.PI/180));
+  assert.ok(opening.dot(inward)>1-1e-12,'열린 방향은 참고 이미지의 앞쪽 중앙 동선을 향한다.');
 });
 
 test('중앙 계단형 라운지는 넓어진 두 층에 5석씩 배치해 총 10석을 유지한다', () => {
@@ -119,7 +117,9 @@ test('중앙 계단형 라운지는 넓어진 두 층에 5석씩 배치해 총 1
   assert.deepEqual([...new Set(group.seats.map(s => s.position[1]))], [0.46, 0.76]);
   assert.equal(group.seats.length, 10);
   assert.equal(group.radius, 3.4);
-  const bounds = new Box3().setFromObject(group.root), size = bounds.getSize(new Vector3());
+  const localBounds=new Box3();
+  group.root.traverse(m=>{if(m.isMesh){m.geometry.computeBoundingBox();localBounds.union(m.geometry.boundingBox.clone().applyMatrix4(new Matrix4().copy(group.root.matrixWorld).invert().multiply(m.matrixWorld)));}});
+  const size=localBounds.getSize(new Vector3());
   assert.ok(size.x > 6.7 && size.x < 6.81, '지름을 기존 약 6m에서 약 6.8m로 넓힙니다.');
   const ray = new Raycaster();
   for (const seat of group.seats) {
@@ -341,9 +341,10 @@ test('실제 병합 충돌 장면에서 새 입구·계단·중앙 통로를 연
       const chairOuter=Math.hypot(chairRadius+0.26,0.25);
       assert.ok(group.radius-0.1-chairOuter>=1.0,`${group.id} 의자 뒤 1m 이상`);
       const check=(x,z,dx,dz,width,far)=>{
-        const direction=new Vector3(dx,0,dz).normalize(),side=new Vector3(direction.z,0,-direction.x);
+        const localDirection=new Vector3(dx,0,dz).normalize(),localSide=new Vector3(localDirection.z,0,-localDirection.x);
+        const direction=localDirection.clone().transformDirection(group.root.matrixWorld);
         for(const offset of [-width/2,0,width/2])for(const h of [.4,.95,1.5]) {
-          const origin=new Vector3(group.x+x,gatheringFloorY(group.x+x,group.z+z)+.025+h,group.z+z).addScaledVector(side,offset);
+          const origin=new Vector3(x,h+.025,z).addScaledVector(localSide,offset).applyMatrix4(group.root.matrixWorld);
           ray.set(origin,direction);ray.far=far;
           assert.equal(ray.intersectObject(body).length,0,`${group.id} 실제 통로: ${x},${z}, 폭 ${width}`);
         }
@@ -657,11 +658,12 @@ test('수정 대상 가구 외 주변 가구·조명·카메라·재질과 계�
     }
     if (file === 'src/terrace-pill-desk.js') source = Buffer.from(source.toString().replace('\nexport const PILL_LEG_INSET = 0.24;\n', '').replace('const inset = PILL_LEG_INSET;', 'const inset = Math.max(0.32, length * 0.13);'));
     if (file === 'src/gathering-layout.js') source = Buffer.from(source.toString()
-      .replace('// Spread the six rigid assemblies without scaling their geometry or turning\n// their openings. Keep the original lower/upper floors and outer walking lane.\n','')
-      .replace('x: -4.85, z: -4.9','x: -4.6, z: -4.3').replace('x: -5.05, z: 6.55','x: -5.2, z: 6')
-      .replace('x: -8.5, z: 1.3','x: -7.6, z: 1.2').replace('x: 5.25, z: -6.65','x: 4.8, z: -6')
-      .replace('x: 8.15, z: 3.15','x: 8, z: 2.5')
-      .replace(', rotationY: Math.atan2(7.6, -1.2)','').replace(', rotationY: Math.atan2(-8, -2.5)',''));
+      .replace('// Match the reference composition with rigid translations and rotations.\n// Keep all furniture dimensions, seats and the original split-level floor.\n','')
+      .replace('x: -4.6, z: -4.85','x: -4.6, z: -4.3').replace('x: -5.3, z: 6.7','x: -5.2, z: 6')
+      .replace('x: -8.3, z: 1.2','x: -7.6, z: 1.2').replace('x: 5.35, z: -6.75','x: 4.8, z: -6')
+      .replace('x: 2, z: 0.1','x: 1.6, z: 0.4').replace('x: 8.4, z: 3.1','x: 8, z: 2.5')
+      .replace(', rotationY: 135 * Math.PI / 180',', rotationY: 245 * Math.PI / 180')
+      .replace(/, rotationY: (10|95|20|80|-55) \* Math.PI \/ 180/g,''));
     if (file === 'src/gathering-layout.js') source = Buffer.from(source.toString().replace("z: -4.3, radius: 3.4", "z: -4.3, radius: 2.9").replace('z: -6, radius: 2.75','z: -6, radius: 2.15').replace('z: 0.4, radius: 3.05','z: 0.4, radius: 2.55').replace('x: -7.6, z: 1.2, radius: 1.75','x: -9.1, z: 2.7, radius: 1.4').replaceAll(', faceCenter: true','').replace(', rotationY: 245 * Math.PI / 180','').replace("import { gatheringIsRaised } from './gathering-floor.js';","import { centralIsRaised } from './central-room.js';").replace('  return GATHERING_LAYOUT.floorY + (gatheringIsRaised(x, z) ? 0.28 : 0);','  const scale = GATHERING_LAYOUT.floorScale;\n  return GATHERING_LAYOUT.floorY + (centralIsRaised(x / scale, z / scale) ? 0.28 : 0);'));
     if (file === 'src/space-colors.js') source = Buffer.from(source.toString().replace("stairs: '#B8B8B8'", "stairs: '#CBCBCB'"));
     if (file === 'src/compact-space.js') source = Buffer.from(source.toString().replace(", layout: 'lounge'", '').replace("import { gatheringPlatformContour } from './gathering-floor.js';\n",'').replace(', contour: gatheringPlatformContour(L.centralRadius)',''));
@@ -727,7 +729,7 @@ test('실제 목재 사진만 낮은 대비로 샘플링하고 상판은 곡률�
 });
 
 
-test('중앙 가구의 좁았던 다섯 구간을 1.79~2m 이상으로 넓히고 원래 모양·비율·방향·주변 공간은 보존한다', async () => {
+test('참고 이미지의 여섯 모듈 배치와 열린 방향을 적용하고 크기·비율·좌석·주변 공간은 보존한다', async () => {
   const baseline=JSON.parse(await readFile(new URL('./helpers/gathering-spacing-baseline.json',import.meta.url)));
   const outside=appearanceSnapshot(model,{materialExclusions:[],subtreeExclusions:GATHERING_ZONES.map(z=>'Gathering_'+z.id)});
   assert.deepEqual(outside,baseline.outside,'단차·외곽 계단·블루레일·앞 화분·재질/주변 메시 전체 보존');
@@ -737,7 +739,7 @@ test('중앙 가구의 좁았던 다섯 구간을 1.79~2m 이상으로 넓히고
     const a=GATHERING_ZONES[i],b=GATHERING_ZONES[j],oldA=baseline.zones[i],oldB=baseline.zones[j];
     const before=Math.hypot(oldA.x-oldB.x,oldA.z-oldB.z)-edge(oldA)-edge(oldB);
     const after=Math.hypot(a.x-b.x,a.z-b.z)-edge(a)-edge(b);
-    if(before<2){assert.ok(after>=1.79&&after-before>=.35,`${a.id}/${b.id}: ${before}→${after}m`);widened++;}
+    if(before<2){assert.ok(after>=1.6&&after>before,`${a.id}/${b.id}: ${before}→${after}m`);widened++;}
   }
   assert.equal(widened,5);
   const savedZones=GATHERING_ZONES.map(z=>({...z})),savedPots=structuredClone(CENTRAL_PLANTER_LAYOUT);
@@ -745,7 +747,7 @@ test('중앙 가구의 좁았던 다섯 구간을 1.79~2m 이상으로 넓히고
   try{
     // Regenerate the recorded, unmodified furniture in the same JS environment.
     // Compare every buffer, material, local transform and seat, allowing only a
-    // rigid world translation (including its companion planter).
+    // rigid world translation/rotation (including its companion planter).
     GATHERING_ZONES.splice(0,GATHERING_ZONES.length,...structuredClone(baseline.zones));
     for(const [id,pots] of Object.entries(baseline.planters))CENTRAL_PLANTER_LAYOUT[id].splice(0,Infinity,...structuredClone(pots));
     previous=createGatheringFurniture(new Group());
@@ -756,7 +758,8 @@ test('중앙 가구의 좁았던 다섯 구간을 1.79~2m 이상으로 넓히고
   for(const current of edited.furniture.groups){
     const old=previous.groups.find(g=>g.id===current.id);
     assert.deepEqual(current.root.scale.toArray(),old.root.scale.toArray());
-    assert.deepEqual(current.root.rotation.toArray(),old.root.rotation.toArray(),'입구 회전 보존');
+    const angles={'tiered-forum':10,'grand-lounge':135,'reading-nook':95,'round-meeting':20,'s-curve-meeting':80,'conversation-nook':-55};
+    assert.equal(current.root.rotation.y,angles[current.id]*Math.PI/180,'참고 이미지의 열린 방향');
     assert.equal(current.floorY,old.floorY);assert.equal(current.radius,old.radius);
     assert.deepEqual(current.seats.map(({position,facing,type,tier})=>({position,facing,type,tier})),old.seats.map(({position,facing,type,tier})=>({position,facing,type,tier})));
     const oldObjects=[];old.root.traverse(o=>oldObjects.push(o));let i=0;
