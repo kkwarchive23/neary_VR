@@ -7,8 +7,9 @@ import {createMeetingView} from './central-meeting-view.js';
 import {createMeetingCreationView} from './meeting-creation-view.js';
 import {createMeetingPlaceView} from './meeting-place-view.js';
 import {meetingThumbnail} from './meeting-thumbnail.js';
+import {createModuleSwipe} from './module-swipe.js';
 const MOVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onPoseChange,getProfile,onModalChange}){
+export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onPoseChange,getProfile,onModalChange,onLook=()=>{}}){
   const canvas=renderer.domElement,root=new THREE.Group();root.name='Central_meeting_previews';root.visible=false;scene.add(root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),direction=new THREE.Vector3(),point=new THREE.Vector3(),worldQ=new THREE.Quaternion();ray.firstHitOnly=true;
   const warmth=new Map(),previews=new Map(),proxies=[],groups=new Map();
@@ -34,6 +35,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   }
   function openParticipation(id){
     const slot=state?.slots.find(s=>s.slotId===id);if(!slot||creation.active||state.joined||!near(slot))return false;
+    swipe.cancel();
     state.focus(id);viewSlot=selectedSlot=id;if(!participationOpen){participationOpen=true;onModalChange(true);}return true;
   }
   function restoreExploring(){
@@ -47,6 +49,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   }
   function openCreation(id){
     const slot=state?.slots.find(s=>s.slotId===id);if(!slot||!near(slot)||state.joined||creation.active)return false;
+    swipe.cancel();
     if(state.promptSlot!==id&&!state.requestPrompt(id,slot.previewServerId))return false;
     let thumbnail=null;if(slot.allowedActivities.includes('cards'))thumbnail=meetingThumbnail(renderer,scene,groups.get(id));
     closeParticipation();state.focus(null);selectedSlot=null;
@@ -89,6 +92,13 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   function cancel(){gesture=null;pointer=null;pointers.clear();state?.hover(null);}
   function hidden(){if(document.hidden)cancel();}
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('pointerleave',cancel);window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',hidden);
+  const canBrowse=id=>{const slot=state?.slots.find(s=>s.slotId===id);return !disposed&&Boolean(slot)&&canInteract()&&!renderer.xr.isPresenting&&!creation.active&&!participationOpen&&!state.joined&&near(slot);};
+  const swipe=createModuleSwipe({canvas,onLook,
+    pick(x,y){if(!state||!canInteract()||renderer.xr.isPresenting||creation.active||participationOpen||state.joined)return null;const id=pick(desktopRay(x,y));return id&&canBrowse(id)?id:null;},
+    begin(id){const slot=state.slots.find(s=>s.slotId===id),started=state.beginBrowse(id,slot.previewServerId);if(started){sync();dirty();}return started;},
+    finish(step){const changed=state?.endBrowse(step);sync();dirty();return changed;},
+    onTap:openParticipation,onStart(){cancel();onPoseChange();canvas.focus({preventScroll:true});},onPointer(x,y){pointer=[x,y];},isValid:canBrowse,
+  });
   return {
     async load({furniture,floor,collider:body}){
       collider=body;const definitions=measureMeetingSlots(furniture.groups,floor);state=createMeetingState(definitions);
@@ -107,6 +117,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     },
     handleKey(event){
       if(!state||creation.active||event.repeat||event.target.closest?.('.central-meeting-actions'))return false;
+      if(event.code==='Escape'&&swipe.active){swipe.cancel();return true;}
       if(state.joined){if(MOVE.has(event.code)||event.code==='KeyR'){leave();return false;}if(event.code==='Escape'||event.code==='Space'){leave();return true;}}
       if(event.code==='Tab'&&event.target===canvas&&!state.joined){const available=state.slots.filter(near);if(!available.length)return false;const at=available.findIndex(s=>s.slotId===selectedSlot),index=(at+(event.shiftKey?-1:1)+available.length)%available.length;openParticipation(available[index].slotId);return true;}
       if(event.code==='Escape'){closeParticipation();return false;}
@@ -117,7 +128,8 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     activateRay(source){if(!canInteract())return false;if(creation.active)return creation.activateRay(source);if(meetup.activateRay(source))return true;ray.ray.copy(source.ray);ray.near=.02;ray.far=30;const action=view.rayAction(ray);if(action)return action==='blocked'||activate(action);if(participationOpen)return true;const id=pick(source);if(!id)return false;openParticipation(id);return true;},
     update(now,delta,{active,controllers=[]}={}){
       if(disposed||!state||!library)return;root.visible=active;
-      if(!active||document.hidden){last=null;view.update(null,false);meetup.update({active:false});return;}
+      if(!active||document.hidden){swipe.cancel();last=null;view.update(null,false);meetup.update({active:false});return;}
+      swipe.update();
       const dt=last===null?0:Math.max(0,now-last);last=now;time+=delta;
       if(canInteract()&&!creation.active){
         let hover=null;
@@ -144,6 +156,6 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     },
     blocksMove(x,z,y,nx,nz){if(!state)return false;return [...previews.values()].some(p=>{const g=groups.get(state.servers.get(p.serverId).slotId),d=Math.hypot(nx-g.x,nz-g.z),old=Math.hypot(x-g.x,z-g.z);return Math.abs(y-g.floorY)<.5&&((p.activity!=='cards'&&d<p.contentRadius+.28&&d<old)||p.people.some(a=>{const at=a.root.getWorldPosition(point);return Math.hypot(nx-at.x,nz-at.z)<.4&&Math.hypot(nx-at.x,nz-at.z)<Math.hypot(x-at.x,z-at.z);}));});},
     get snapshot(){return state?{...state.snapshot,selectedSlot,participationOpen,meetupOpen:meetup.active,placeBoards:meetup.snapshot,creation:creation.snapshot,visibleScenes:[...previews.values()].map(p=>p.diagnostics),sceneCount:previews.size}:null;},
-    dispose(){if(disposed)return;disposed=true;creation.dispose();meetup.dispose();leave();previews.forEach(p=>p.dispose());previews.clear();warmth.forEach(l=>l.removeFromParent());library?.dispose();state?.dispose();view.dispose();root.removeFromParent();proxies.forEach(p=>{p.removeFromParent();p.geometry.dispose();p.material.dispose();});canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('pointerleave',cancel);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
+    dispose(){if(disposed)return;disposed=true;swipe.dispose();creation.dispose();meetup.dispose();leave();previews.forEach(p=>p.dispose());previews.clear();warmth.forEach(l=>l.removeFromParent());library?.dispose();state?.dispose();view.dispose();root.removeFromParent();proxies.forEach(p=>{p.removeFromParent();p.geometry.dispose();p.material.dispose();});canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('pointerleave',cancel);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
   };
 }
