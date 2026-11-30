@@ -57,6 +57,6 @@ export function createModuleSwipe({canvas,pick,begin,finish,onTap,onLook,onStart
   return {cancel,
     update(){if(current&&!isValid(current.slotId))cancel();},
     get active(){return Boolean(current)||blocked;},
-    dispose(){if(disposed)return;disposed=true;cancel();for(const [name,fn]of listeners)canvas.removeEventListener(name,fn,true);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
+    dispose(){if(disposed)return;disposed=true;cancel();for(const [name,fn]of listeners)canvas.removeEventListener(name,fn,{capture:true});window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
   };
 }
