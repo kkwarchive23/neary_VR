@@ -5,6 +5,7 @@ import { acceleratedRaycast } from 'three-mesh-bvh';
 import { isWalkable } from './prepare-space.js';
 import { collisionGeometry } from './collision.js';
 import { createStudioRenderer } from './studio-renderer.js';
+import { applyClearSky } from './clear-sky.js';
 import { prepareGatheringSpace } from './compact-space.js';
 import { GATHERING_LAYOUT, GATHERING_ENTRY } from './gathering-layout.js';
 import { resetToEntrance, withinWalkBoundary } from './entrance.js';
@@ -18,8 +19,7 @@ import { createCentralMeetings } from './central-meetings.js';
 // Entry and first-visit tutorial UI stay separate from the 3D scene.
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#d8d3c9');
-scene.fog = new THREE.Fog('#d8d3c9', 85, 180);
+applyClearSky(scene);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(innerWidth, innerHeight);
@@ -333,7 +333,7 @@ terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInter
 npcUsers = createNpcUsers({ scene, camera, renderer });
 centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
-window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
+window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 document.addEventListener('pointerlockchange', clearInput);
