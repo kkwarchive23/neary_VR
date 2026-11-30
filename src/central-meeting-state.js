@@ -1,5 +1,5 @@
 // Milliseconds, counted only while the space is visible and entered.
-export const MEETING_TIMING=Object.freeze({interval:15000,fadeOut:150,fadeIn:200,initialStagger:1000,hoverRelease:2000});
+export const MEETING_TIMING=Object.freeze({interval:10000,fadeOut:150,fadeIn:200,initialStagger:1000,hoverRelease:2000});
 export const ACTIVITY_LABELS=Object.freeze({fishing:'낚시',campfire:'불멍',cards:'카드게임'});
 const characters=['롤리','마이','시론','뮤티'];
 function shuffledSeats(count,seed){
@@ -49,7 +49,7 @@ export function createMeetingState(definitions,timing=MEETING_TIMING){
         if(pinned(slot))continue;
         if(slot.releaseAt!==null){if(clock<slot.releaseAt)continue;slot.releaseAt=null;slot.deadline=clock+timing.interval;}
         // Overshoot is carried across phase boundaries, so an ordinary cycle
-        // remains exactly 15s even when frame boundaries do not line up.
+        // remains exactly 10s even when frame boundaries do not line up.
         while(true){
           if(slot.phase==='dwell'){
             if(clock<slot.deadline)break;
