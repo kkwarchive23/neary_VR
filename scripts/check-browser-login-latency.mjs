@@ -32,11 +32,11 @@ try {
   const start=performance.now(); await send('Input.insertText',{text:'preview-only'});
   assert.equal(await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(document.querySelector("[name=password]").value))))'),'preview-only');
   samples.push(Math.round(performance.now()-start));
-  const state=await evaluate(`({canvas:document.querySelectorAll('canvas').length,sceneRequests:performance.getEntriesByType('resource').filter(e=>['/src/main.js','models/space.glb','assets/main-'].some(part=>e.name.includes(part))).map(e=>e.name),longTasks:window.__loginLongTasks})`);
+  const state=await evaluate(`({canvas:document.querySelectorAll('canvas').length,sceneRequests:performance.getEntriesByType('resource').filter(e=>['/src/main.js','assets/main-'].some(part=>e.name.includes(part))).map(e=>e.name),longTasks:window.__loginLongTasks})`);
   console.log(JSON.stringify({url,samplesMs:samples,maxMs:Math.max(...samples),...state},null,2));
   if(!before) {
     assert.ok(Math.max(...samples)<250,'입력과 화면 반영이 250ms 이내여야 합니다.');
     assert.equal(state.canvas,0,'입력 중 WebGL 초기화 금지');
-    assert.equal(state.sceneRequests.length,0,'입력 중 무거운 공간 모듈 실행 금지');
+    assert.equal(state.sceneRequests.length,0,'입력 중 메인 스레드 공간 렌더러 실행 금지');
   }
 } finally { ws.close(); }

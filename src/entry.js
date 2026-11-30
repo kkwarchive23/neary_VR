@@ -6,6 +6,7 @@ import { mountLocationView } from './location-view.js';
 import { validateEntryForm, validateField } from './entry-validation.js';
 import { LOCATION_MODE } from './location-mode.js';
 import { demoLocationMarkup } from './demo-location-view.js';
+import { startSpacePreparation, preloadSpaceAssets } from './space-preparation.js';
 
 const root = document.getElementById('entry-root');
 const asset = file => `${import.meta.env.BASE_URL}ui/entry/${file}`;
@@ -18,8 +19,8 @@ function prepareScene() {
   if (sceneStarted) return;
   sceneStarted = true;
   root.setAttribute('aria-busy', 'true');
-  // Paint the waiting state before starting synchronous geometry/BVH/GPU work.
-  // Keep that work out of every editable step, including the first login keystroke.
+  // Paint the waiting notice before attaching the prepared room and starting
+  // WebGL. Geometry/BVH and asset downloads already began during login.
   requestAnimationFrame(() => setTimeout(() => {
     void import('./main.js').catch(() => { loadingError = true; showLoadingError(); });
   }, 0));
@@ -206,6 +207,10 @@ window.addEventListener('space-error', () => { loadingError = true; showLoadingE
 window.addEventListener('space-backdrop', event => { root.style.setProperty('--entry-backdrop', `url("${event.detail}")`); });
 document.documentElement.dataset.entry = 'pending';
 render();
-// Only lightweight UI assets prepare during editable steps. The scene starts
-// after the final confirmation, so rendering cannot stall text input.
+// First paint keeps login interactive; the worker then prepares the room while
+// the user completes every setup step. Keep the static blurred backdrop.
 void prepareAvatars().catch(() => {});
+requestAnimationFrame(() => setTimeout(() => {
+  void startSpacePreparation();
+  void preloadSpaceAssets(import.meta.env.BASE_URL);
+}, 0));
