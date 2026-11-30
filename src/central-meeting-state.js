@@ -28,9 +28,13 @@ export function createMeetingState(definitions,timing=MEETING_TIMING){
   function endBrowse(step=0){
     const slot=getSlot(browsing);if(!slot)return false;browsing=null;
     slot.phase='dwell';slot.opacity=1;slot.elapsed=0;slot.releaseAt=null;slot.deadline=clock+timing.interval;
-    if(disposed||![-1,1].includes(step)||slot.candidates.length<2)return false;
-    const at=slot.candidates.indexOf(slot.previewServerId);
-    slot.queuedServerId=slot.candidates[(at+step+slot.candidates.length)%slot.candidates.length];
+    if(disposed||![-1,1].includes(step)||!slot.candidates.length)return false;
+    const at=slot.candidates.indexOf(slot.previewServerId),next=at+step;
+    // Manual browsing has ends: going beyond the last candidate opens the
+    // existing creation decision, while automatic previews keep their loop.
+    if(at<0||next<0)return false;
+    if(next>=slot.candidates.length)return requestPrompt(slot.slotId,slot.previewServerId);
+    slot.queuedServerId=slot.candidates[next];
     slot.phase='out';slot.elapsed=clock;return true;
   }
   function inspect(kind,id){
@@ -79,7 +83,7 @@ export function createMeetingState(definitions,timing=MEETING_TIMING){
     },
     hover:id=>inspect('hover',id),focus:id=>inspect('focus',id),
     beginBrowse(id,expected){
-      const slot=getSlot(id);if(disposed||joined||browsing||focus||promptSlot||!slot||slot.candidates.length<2||slot.previewServerId!==expected)return false;
+      const slot=getSlot(id);if(disposed||joined||browsing||focus||promptSlot||!slot||!slot.candidates.length||slot.previewServerId!==expected)return false;
       settleQueued(slot);browsing=id;slot.phase='dwell';slot.opacity=1;slot.elapsed=0;slot.releaseAt=null;return true;
     },
     endBrowse,

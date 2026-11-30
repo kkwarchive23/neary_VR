@@ -3,23 +3,42 @@ import assert from 'node:assert/strict';
 import {createMeetingState,MEETING_TIMING} from '../src/central-meeting-state.js';
 const definitions=Array.from({length:6},(_,i)=>({slotId:'s'+i,capacity:[10,8,4,6,10,6][i],floorY:i<3?1.15:1.43,levelGroup:i<3?'lower':'upper',allowedActivities:i<3?['fishing','campfire']:['cards']}));
 const setup=()=>createMeetingState(definitions);
-test('manual swipes pause only their module, wrap backwards, preserve servers, and resume the 10-second clock',()=>{
+test('manual swipes pause only their module, stop at the first server, preserve data, and resume the 10-second clock',()=>{
  const s=setup(),slot=s.slots[0],before=s.snapshot.servers,id=slot.previewServerId;
  assert.ok(s.beginBrowse('s0',id));s.tick(25000);assert.equal(slot.previewServerId,id);assert.equal(s.snapshot.browsing,'s0');assert.ok(s.slots.slice(1).every(s=>s.revision>0));
- assert.equal(s.beginBrowse('s1',s.slots[1].previewServerId),false);assert.ok(s.endBrowse(-1));assert.equal(slot.previewServerId,id);s.tick(149);assert.equal(slot.previewServerId,id);s.tick(1);assert.equal(slot.previewServerId,slot.candidates.at(-1));assert.equal(slot.phase,'in');s.tick(200);assert.equal(slot.opacity,1);
- s.tick(9649);assert.equal(slot.phase,'dwell');s.tick(1);assert.equal(slot.phase,'out');s.tick(150);assert.equal(slot.previewServerId,id);assert.deepEqual(s.snapshot.servers,before);
+ assert.equal(s.beginBrowse('s1',s.slots[1].previewServerId),false);assert.equal(s.endBrowse(-1),false);assert.equal(slot.previewServerId,id);assert.equal(slot.queuedServerId,null);assert.equal(s.promptSlot,null);
+ assert.ok(s.beginBrowse('s0',id));assert.ok(s.endBrowse(1));s.tick(149);assert.equal(slot.previewServerId,id);s.tick(1);assert.equal(slot.previewServerId,slot.candidates[1]);assert.equal(slot.phase,'in');s.tick(200);assert.equal(slot.opacity,1);
+ s.tick(9649);assert.equal(slot.phase,'dwell');s.tick(1);assert.equal(slot.phase,'out');s.tick(150);assert.equal(slot.previewServerId,slot.candidates[2]);assert.deepEqual(s.snapshot.servers,before);
 });
-test('rapid swipes settle the requested server before applying the next direction',()=>{
- const s=setup(),slot=s.slots[0];assert.ok(s.beginBrowse('s0',slot.previewServerId));s.endBrowse(1);assert.ok(s.beginBrowse('s0',slot.previewServerId));assert.equal(slot.previewServerId,slot.candidates[1]);s.endBrowse(1);s.tick(350);assert.equal(slot.previewServerId,slot.candidates[2]);
- s.beginBrowse('s0',slot.previewServerId);s.endBrowse(1);s.tick(350);assert.equal(slot.previewServerId,slot.candidates[0]);
+test('rapid swipes settle each requested server, then prompt at the last instead of wrapping',()=>{
+ const s=setup(),slot=s.slots[0];assert.ok(s.beginBrowse('s0',slot.previewServerId));s.endBrowse(1);assert.ok(s.beginBrowse('s0',slot.previewServerId));assert.equal(slot.previewServerId,slot.candidates[1]);s.endBrowse(1);
+ assert.ok(s.beginBrowse('s0',slot.previewServerId));assert.equal(slot.previewServerId,slot.candidates[2]);assert.ok(s.endBrowse(1));assert.equal(s.promptSlot,'s0');assert.equal(slot.previewServerId,slot.candidates[2]);assert.equal(slot.queuedServerId,null);assert.equal(slot.phase,'dwell');assert.equal(slot.opacity,1);assert.equal(s.browsing,null);assert.equal(s.beginBrowse('s0',slot.previewServerId),false);
 });
 test('cancelling a gesture releases its pause without navigating or interrupting decision/join states',()=>{
  const s=setup(),slot=s.slots[0],id=slot.previewServerId;
  assert.equal(s.beginBrowse('s0','stale'),false);assert.equal(s.beginBrowse('missing',id),false);s.beginBrowse('s0',id);assert.equal(s.join('s0',id),null);assert.equal(s.requestPrompt('s0',id),false);assert.equal(s.endBrowse(0),false);assert.equal(s.browsing,null);s.tick(9999);assert.equal(slot.phase,'dwell');s.tick(1);assert.equal(slot.phase,'out');
  s.focus('s0');assert.equal(s.beginBrowse('s0',slot.previewServerId),false);s.focus(null);s.join('s0',slot.previewServerId);assert.equal(s.beginBrowse('s1',s.slots[1].previewServerId),false);s.dispose();assert.equal(s.browsing,null);assert.equal(s.endBrowse(1),false);
 });
-test('a swipe can wrap the last watched server without opening the automatic prompt mid-gesture',()=>{
- const s=setup(),slot=s.slots[0];s.watch('s0');s.beginBrowse('s0',slot.previewServerId);s.endBrowse(-1);s.tick(350);assert.equal(s.promptSlot,null);s.beginBrowse('s0',slot.previewServerId);s.tick(30000);assert.equal(s.promptSlot,null);s.endBrowse(1);s.tick(350);assert.equal(slot.previewServerId,slot.candidates[0]);assert.equal(s.promptSlot,null);
+test('the last forward swipe immediately prompts and pins only that module; dismissal can resume browsing',()=>{
+ for(const slotIndex of [0,3]){
+  const s=setup(),slot=s.slots[slotIndex],id=slot.slotId,before=s.snapshot.servers;s.watch(id);
+  for(let i=1;i<slot.candidates.length;i++){s.beginBrowse(id,slot.previewServerId);s.endBrowse(1);s.tick(350);assert.equal(s.promptSlot,null);}
+  s.beginBrowse(id,slot.previewServerId);s.tick(30000);assert.equal(s.promptSlot,null,'no prompt while holding the gesture');
+  assert.ok(s.endBrowse(1));assert.equal(s.promptSlot,id);const last=slot.previewServerId,others=s.slots.filter(o=>o!==slot).map(o=>o.revision);
+  s.tick(30000);assert.equal(slot.previewServerId,last);assert.ok(s.slots.filter(o=>o!==slot).every((o,i)=>o.revision>others[i]));assert.deepEqual(s.snapshot.servers,before);
+  assert.ok(s.dismissPrompt());s.tick(350);assert.equal(slot.previewServerId,slot.candidates[0]);
+  for(let i=1;i<slot.candidates.length;i++){s.beginBrowse(id,slot.previewServerId);s.endBrowse(1);s.tick(350);}
+  assert.ok(s.beginBrowse(id,slot.previewServerId));assert.ok(s.endBrowse(1));assert.equal(s.promptSlot,id,'explicit swipes can ask again after more browsing');
+ }
+});
+test('manual ends follow the actual candidate count, including a single server',()=>{
+ for(const count of [1,2,3,4]){
+  const s=setup(),slot=s.slots[0];
+  if(count===4){s.create(slot.slotId,slot.previewServerId);s.leave();}else slot.candidates.length=count;
+  slot.previewServerId=slot.candidates[0];
+  for(let i=1;i<count;i++){assert.ok(s.beginBrowse(slot.slotId,slot.previewServerId));s.endBrowse(1);s.tick(350);assert.equal(slot.previewServerId,slot.candidates[i]);}
+  assert.ok(s.beginBrowse(slot.slotId,slot.previewServerId));assert.ok(s.endBrowse(1));assert.equal(s.promptSlot,slot.slotId);assert.equal(slot.previewServerId,slot.candidates.at(-1));
+ }
 });
 test('six fixed slots, 18 persistent independent servers, floor restrictions and free seats',()=>{
   const state=setup(),before=state.snapshot;assert.equal(before.slots.length,6);assert.equal(before.servers.length,18);
