@@ -1,5 +1,6 @@
 import './entry.css';
 import './ui-centering.css';
+import {enterUI} from './ui-motion.js';
 import { AVATARS, entrySession as state } from './entry-state.js';
 import { formatBirthInput } from './entry-input.js';
 import { mountLocationView } from './location-view.js';
@@ -92,6 +93,7 @@ function render({ keepFocus = false } = {}) {
   if (focused) root.querySelector(`[data-action="${focused}"]`)?.focus({ preventScroll: true });
   else if (state.step !== 'login') root.querySelector('h1').focus({ preventScroll: true });
   if (loadingError && state.step !== 'connecting') showLoadingError();
+  enterUI(root,{step:true});
 }
 async function go(step) {
   const navigation = ++navigationRevision;

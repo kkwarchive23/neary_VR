@@ -1,3 +1,4 @@
+import {enterUI,createPanelMotion} from './ui-motion.js';
 import * as THREE from 'three';
 import {CSS3DObject,CSS3DRenderer} from 'three/addons/renderers/CSS3DRenderer.js';
 import {mountSectionOne} from './section-1-ui.js';
@@ -37,7 +38,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     if(s.phase==='place')button('다음',side,329,'place-next',Boolean(s.place));else{button('이전',side,159,'schedule-back',true);button('완료',side+170,159,'schedule-complete',Boolean(s.time));}board.texture.needsUpdate=true;
   }
   function render(board){
-    const s=state.get(board.serverId),w=s.phase==='complete'?594:s.phase==='place'?902:906;
+    const s=state.get(board.serverId);if(board.phase!==s.phase){board.phase=s.phase;board.motion.restart();}const w=s.phase==='complete'?594:s.phase==='place'?902:906;
     for(const face of board.faces){
       if(face.phase!==s.phase){face.view?.dispose();face.view=mountSectionOne(face.element,{view:s.phase,completion:s.phase==='complete'?meetupCompletionCopy(s):null,onAction:({action,time})=>change(board,action,time)});face.phase=s.phase;
         const heading=face.element.querySelector('h1');heading.id=`place-${board.serverId}-${face.side}`;face.view.panel.setAttribute('aria-labelledby',heading.id);
@@ -56,7 +57,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     const anchor=customAnchor??meetingPlaceAnchor(group),root=new THREE.Group(),cssRoot=new THREE.Group(),surface=document.createElement('canvas'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
     root.name='Meeting_shared_place_board';root.userData={serverId,slotId:group.id};root.position.copy(anchor.position);root.quaternion.copy(anchor.quaternion);scene.add(root);cssRoot.position.copy(anchor.position);cssRoot.quaternion.copy(anchor.quaternion);cssScene.add(cssRoot);
     const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,toneMapped:false});
-    const board={serverId,slotId:group.id,root,cssRoot,surface,texture,geometry,material,width:anchor.width,faces:[],regions:[],visible:false};
+    const board={serverId,slotId:group.id,root,cssRoot,surface,texture,geometry,material,width:anchor.width,faces:[],regions:[],visible:false,appearance:{material,visible:false}};board.motion=createPanelMotion(board.appearance);
     for(let side=0;side<2;side++){
       const plane=new THREE.Mesh(geometry,material);plane.rotation.y=side*Math.PI;plane.position.z=side?-.001:.001;plane.userData.side=side;root.add(plane);
       const element=document.createElement('div');element.className='meeting-place-face';element.dataset.serverId=serverId;element.dataset.side=side;element.setAttribute('role','region');element.setAttribute('aria-label',anchor.label??'가구 모듈 입구 공용 작당모의 패널');
@@ -69,19 +70,22 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
   }
   return {
     open({group,serverId,anchor}){if(disposed||!group||!serverId||!state.open(serverId,group.id))return false;const board=boards.get(serverId)??create(group,serverId,anchor);render(board);return true;},
-    close(id){if(!state.close(id))return false;const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;b.faces.forEach(f=>f.element.inert=true);}return true;},
+    close(id){if(!state.close(id))return false;const b=boards.get(id);if(b){b.visible=false;b.faces.forEach(f=>f.element.inert=true);}return true;},
     remove(id){const b=boards.get(id);if(b){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();boards.delete(id);}state.forget(id);},
     update({immersive=false,active=true,serverIds=[],collider=null,delta:elapsed=0}={}){
       occluder=collider;camera.updateWorldMatrix(true,false);camera.getWorldPosition(eye);frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       const size=canvas.getBoundingClientRect(),signature=`${size.width},${size.height}`;if(signature!==lastSize){lastSize=signature;css.setSize(size.width,size.height);}css.domElement.style.display=active&&!immersive?'':'none';
       for(const b of boards.values()){
-        let visible=active&&state.get(b.serverId).open&&serverIds.includes(b.serverId)&&eye.distanceTo(b.root.position)<18;
-        if(!immersive&&visible){visible=frustum.intersectsSphere(new THREE.Sphere(b.root.position,b.width*.65));if(visible&&collider){delta.subVectors(b.root.position,eye);ray.set(eye,delta.clone().normalize());ray.near=.03;ray.far=delta.length()-.08;visible=ray.intersectObject(collider,false).length===0;}}
-        b.visible=visible;b.root.visible=visible&&immersive;b.cssRoot.visible=visible&&!immersive;
+        const open=state.get(b.serverId).open;
+        let inView=active&&(open||b.appearance.visible)&&serverIds.includes(b.serverId)&&eye.distanceTo(b.root.position)<18;
+        if(!immersive&&inView){inView=frustum.intersectsSphere(new THREE.Sphere(b.root.position,b.width*.65));if(inView&&collider){delta.subVectors(b.root.position,eye);ray.set(eye,delta.clone().normalize());ray.near=.03;ray.far=delta.length()-.08;inView=ray.intersectObject(collider,false).length===0;}}
+        const visible=inView&&open,opening=visible&&!b.visible;b.visible=visible;b.motion.update(visible,{immediate:!inView});b.root.visible=b.appearance.visible&&immersive;b.cssRoot.visible=b.appearance.visible&&!immersive;
+        if(opening&&!immersive)for(const f of b.faces)enterUI(f.view?.panel);
+        for(const f of b.faces)f.element.style.opacity=String(b.material.opacity);
         for(const f of b.faces){f.object.updateWorldMatrix(true,false);normal.set(0,0,1).applyQuaternion(f.object.getWorldQuaternion(new THREE.Quaternion()));const front=normal.dot(delta.subVectors(eye,b.root.position))>0;f.object.visible=front;f.element.inert=!visible||immersive||!front;f.element.setAttribute('aria-hidden',String(f.element.inert));}
       }
       // Completion restores personal controls after 3 active seconds, even when looking away.
-      for(const id of state.tick(elapsed,active?serverIds:[])){const b=boards.get(id);b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}
+      for(const id of state.tick(elapsed,active?serverIds:[])){const b=boards.get(id);b.visible=false;b.motion.update(false);}
       if(active&&!immersive)css.render(cssScene,camera);
     },
     activateRay(source){
@@ -89,7 +93,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
       if(!picked)return false;const obstruction=occluder&&source.intersectObject(occluder,false)[0];if(obstruction&&obstruction.distance<picked.hit.distance-.05)return false;const {b,hit}=picked,w=state.get(b.serverId).phase==='place'?902:906,x=hit.uv.x*w,y=(1-hit.uv.y)*600,r=b.regions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)change(b,r.action,r.value);return true;
     },
     isOpen(id){return Boolean(state.get(id)?.open);},
-    dismissCompletion(id){if(!state.dismiss(id))return false;const b=boards.get(id);if(b){b.visible=false;b.root.visible=false;b.cssRoot.visible=false;}},
+    dismissCompletion(id){if(!state.dismiss(id))return false;const b=boards.get(id);if(b){b.visible=false;b.motion.update(false);}},
     get active(){return [...boards.values()].some(b=>b.visible&&state.get(b.serverId).open);},
     get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},
     dispose(){disposed=true;for(const b of boards.values()){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();}boards.clear();state.dispose();images.clear();css.domElement.remove();},

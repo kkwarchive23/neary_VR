@@ -1,3 +1,4 @@
+import {setUIVisible,createPanelMotion} from './ui-motion.js';
 import * as THREE from 'three';
 import {participationTitle,PARTICIPATION_DESIGN as DESIGN,ENDING_DESIGN,ENDING_VIEWPORT_Y} from './meeting-participation.js';
 import {placeCenteredPanel} from './centered-panel.js';
@@ -18,6 +19,7 @@ export function createMeetingView({scene,camera,getViewer=()=>camera,canvas,onAc
   });
   const surface=document.createElement('canvas');surface.width=1188;surface.height=384;const ctx=surface.getContext('2d'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));panel.name='Meeting_spatial_actions';panel.visible=false;panel.renderOrder=1000;panel.scale.set(1.3,1.3*192/594,1);scene.add(panel);
+  const motion=createPanelMotion(panel);
   let signature='',data=null,disposed=false;
   function paint(){
     if(!data||disposed)return;ctx.clearRect(0,0,1188,384);ctx.save();ctx.scale(2,2);ctx.fillStyle='rgba(23,24,26,.6)';ctx.beginPath();ctx.roundRect(0,0,594,192,12);ctx.fill();ctx.fillStyle='#efeeec';ctx.font='600 28px "Wanted Sans"';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(data.title,297,58);
@@ -28,12 +30,12 @@ export function createMeetingView({scene,camera,getViewer=()=>camera,canvas,onAc
   return {
     root,panel,
     update(next,immersive){
-      const opening=root.hidden;data=next;if(!next){root.hidden=true;panel.visible=false;return;}
+      const opening=root.hidden;data=next;if(!next){setUIVisible(root,false);motion.update(false);return;}
       root.classList.toggle('is-joined',next.joined);root.setAttribute('aria-modal',String(!next.joined));root.setAttribute('aria-label',next.joined?'관계의 방 끝내기':'관계의 방 참여');root.querySelector('.entry-card').dataset.figmaNode=next.joined?ENDING_DESIGN.node:DESIGN.node;
       const title=participationTitle(next),sig=JSON.stringify([title,next.joined,next.disabled,next.near]);data={...next,title};
       if(sig!==signature){signature=sig;root.querySelector('h1').textContent=title;
         for(const b of root.querySelectorAll('button')){const ending=['leave','meetup'].includes(b.dataset.meetingAction);b.hidden=Boolean(next.joined)!==ending;b.classList.toggle('secondary',b.dataset.meetingAction==='cancel'||b.dataset.meetingAction==='leave');b.disabled=b.dataset.meetingAction!=='cancel'&&(next.disabled||(!next.joined&&!next.near));}paint();}
-      placeCenteredPanel(panel,getViewer(),1.8,next.joined?1-2*ENDING_VIEWPORT_Y:0);panel.visible=immersive;root.hidden=immersive;
+      placeCenteredPanel(panel,getViewer(),1.8,next.joined?1-2*ENDING_VIEWPORT_Y:0);motion.update(immersive);setUIVisible(root,!immersive);
       if(opening&&!immersive&&!next.joined)root.querySelector('h1').focus({preventScroll:true});
     },
     rayAction(ray){if(!panel.visible||!data)return null;const hit=ray.intersectObject(panel)[0];if(!hit)return null;const x=hit.uv.x*594,y=(1-hit.uv.y)*192;if(y<100||y>152||x<48||x>546)return 'blocked';if(data.joined)return x<=291.5?'leave':x>=302.5?'meetup':'blocked';if(x<=291.5)return 'cancel';if(x<302.5)return 'blocked';return data.disabled||!data.near?'blocked':'join';},

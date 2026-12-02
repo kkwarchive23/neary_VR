@@ -1,3 +1,4 @@
+import {enterUI,removeUI,setUIVisible,createPanelMotion} from './ui-motion.js';
 import * as THREE from 'three';
 import {placeCenteredPanel} from './centered-panel.js';
 import './terrace-activity.css';
@@ -13,6 +14,7 @@ export function createTerraceActivityView({scene,camera,getViewer=()=>camera,can
   texture.colorSpace=THREE.SRGBColorSpace;
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
   panel.name='Terrace_activity_XR_notice';panel.visible=false;panel.renderOrder=1000;scene.add(panel);
+  const motion=createPanelMotion(panel);
   function paint(){
     if(!kind||disposed)return;
     const copy=COPY[kind],scale=2;
@@ -28,20 +30,20 @@ export function createTerraceActivityView({scene,camera,getViewer=()=>camera,can
   document.fonts.ready.then(()=>{if(!disposed)paint();});
   function set(next){
     if(next===kind)return;
-    root?.remove();root=null;kind=next;panel.visible=false;
+    removeUI(root);root=null;kind=next;
     if(!next)return;
     const copy=COPY[next];root=document.createElement('section');
     root.className='entry-overlay space-tutorial-overlay timed-tutorial-overlay terrace-activity-overlay';
     root.dataset.tutorialStep=next==='sit'?'sit-hint':'crossroads-content';
     root.setAttribute('role','status');root.setAttribute('aria-live','polite');root.setAttribute('aria-atomic','true');
     root.innerHTML=`<div class="entry-card space-tutorial-card timed-tutorial-card ${next==='sit'?'terrace-sit-card':'terrace-desk-card'}"><div class="space-tutorial-copy"><h1>${copy.title}</h1>${copy.body?`<p class="space-tutorial-body">${copy.body}</p>`:''}</div></div>`;
-    document.body.append(root);paint();
+    document.body.append(root);enterUI(root);paint();
   }
   return {
     update(next,seat,immersive=false){
-      set(next);if(!next)return false;
-      placeCenteredPanel(panel,getViewer(),1.2);panel.visible=immersive;
-      root.style.display=immersive?'none':'grid';root.setAttribute('aria-hidden',String(immersive));
+      set(next);motion.update(Boolean(next)&&immersive);if(!next)return false;
+      placeCenteredPanel(panel,getViewer(),1.2);
+      setUIVisible(root,!immersive);root.setAttribute('aria-hidden',String(immersive));
       return true;
     },
     dispose(){disposed=true;root?.remove();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();texture.dispose();},

@@ -1,3 +1,4 @@
+import {enterUI} from './ui-motion.js';
 import './entry.css';
 import './space-tutorial.css';
 import './section-1-ui.css';
@@ -44,7 +45,7 @@ export function mountSectionOne(root,{view='create-server',nickname='채영짱',
       markup=`${copy(completion?escape(completion.title):`[${escape(nickname)}]과 작당모의 완료!`)}<img class="section-one-complete-map" src="${asset(completion?'place-map.png':'meeting-map.png')}" alt="${completion?escape(completion.placeName)+' 약속 장소 지도':'우마이도 건대점 약속 장소 지도'}"><div class="section-one-complete-details"><h2>${completion?escape(completion.placeName):'우마이도 건대점'}</h2><p>${completion?escape(completion.when):'2026.10.03.(화) 오후 17:00'}</p></div>`;break;
   }
   if(activities.length===1&&(view==='content'||view==='content-selected'))panel.classList.add('single-content');
-  panel.innerHTML=markup;root.replaceChildren(panel);
+  panel.innerHTML=markup;root.replaceChildren(panel);enterUI(panel,{step:true});
   function selectContent(id){
     selected=id;panel.classList.toggle('has-content-selection',Boolean(id));
     panel.querySelectorAll('[data-content]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.content===id)));

@@ -13,8 +13,11 @@ async function dismissLastPrompt(start,mode){
  assert.equal((await slot()).previewServerId,start.previewServerId);assert.equal((await slot()).queuedServerId,null);
  assert.ok(await evaluate('document.querySelector(".meeting-creation-overlay").textContent.includes("새로운 서버를 생성하시겠어요?")'));
  const center=await evaluate('(()=>{const r=document.querySelector(".meeting-creation-overlay .section-one-card").getBoundingClientRect();return [r.x+r.width/2-innerWidth/2,r.y+r.height/2-innerHeight/2];})()');
- assert.ok(center.every(v=>Math.abs(v)<2),'생성 안내는 사용자 정중앙');prompted.add(mode);
- await evaluate('document.querySelector("[data-section-action=cancel-server]").click();true');
+ assert.ok(Math.abs(center[0])<2&&Math.abs(center[1])<=8.5,'등장 모션 중에도 가로 정중앙·8px 이내 이동');
+ await until('document.querySelector(".meeting-creation-overlay .section-one-card").getAnimations().length===0','생성 안내 등장 완료',5000);
+ const settled=await evaluate('(()=>{const r=document.querySelector(".meeting-creation-overlay .section-one-card").getBoundingClientRect();return [r.x+r.width/2-innerWidth/2,r.y+r.height/2-innerHeight/2];})()');
+ assert.ok(settled.every(v=>Math.abs(v)<2),'등장 후 생성 안내는 사용자 정중앙');prompted.add(mode);
+ const exitVisual=await evaluate('document.querySelector("[data-section-action=cancel-server]").click();Boolean(document.querySelector("[data-ui-motion-ghost]"))');assert.ok(exitVisual,'생성 안내를 닫을 때 퇴장 모션 유지');
  await until('!spaceVR.meetings.creation.phase','더 구경하기로 안내 닫기',5000);await ready();assert.equal((await slot()).previewServerId,start.candidates[0]);
 }
 const sameView=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-9,'swiping must not rotate the camera'));

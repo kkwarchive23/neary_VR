@@ -1,4 +1,5 @@
 import './space-tutorial.css';
+import {enterUI,removeUI} from './ui-motion.js';
 import {createPlazaTutorialState} from './plaza-tutorial-state.js';
 import {createSpatialNoticeState} from './spatial-notice-state.js';
 
@@ -12,7 +13,7 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
   let root=null,timedRoot=null,currentNotice=null,relationshipPhase=null,preparedView=null,disposed=false;
   const button=(label,action,secondary=false)=>`<button class="entry-button${secondary?' secondary':''}" type="button" data-tutorial-action="${action}">${label}</button>`;
   const active=()=>state.active||relationshipPhase!==null;
-  function removeTimedNotice(){timedRoot?.remove();timedRoot=null;currentNotice=null;}
+  function removeTimedNotice(){removeUI(timedRoot);timedRoot=null;currentNotice=null;}
   function updateNoticeTime(){
     // Keep the original five visible seconds. A keyboard user who has focused
     // the new action must be able to finish reading and activate it.
@@ -28,7 +29,7 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
     const introduction=notice.id==='relationship';
     timedRoot.innerHTML=`<div class="entry-card space-tutorial-card timed-tutorial-card ${notice.id}-tutorial-card"><div class="space-tutorial-copy"><h1>${notice.title}</h1><p class="space-tutorial-body">${notice.body}</p></div>${introduction?`<div class="entry-actions relationship-intro-actions">${button('관계의 방이 뭐예요?','relationship-next')}</div>`:''}</div>`;
     if(introduction)timedRoot.addEventListener('click',event=>{if(event.target.closest('[data-tutorial-action="relationship-next"]'))showRelationshipDetails();});
-    document.body.append(timedRoot);updateNoticeTime();
+    document.body.append(timedRoot);enterUI(timedRoot);updateNoticeTime();
   }
   function ensureModalRoot(){
     if(!root){
@@ -52,19 +53,19 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
       const actions=plaza?button('작당모의가 뭐예요?','next'):button('캘린더 보기','calendar',true)+button('알겠어요','close');
       root.innerHTML=`<div class="entry-card space-tutorial-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">${title}</h1><p id="space-tutorial-body" class="space-tutorial-body">${body}</p></div><div class="entry-actions space-tutorial-actions">${actions}</div></div>`;
     }
-    focusTitle();
+    focusTitle();enterUI(root,{step:true});
   }
   function showRelationshipDetails(){
     if(disposed)return;
     const wasActive=active();spatial.markSeen('room-selection');spatial.dismiss();removeTimedNotice();
     relationshipPhase='details';ensureModalRoot();root.dataset.tutorialStep='relationship-details';
     root.innerHTML=`<div class="entry-card space-tutorial-card relationship-details-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">[관계의 방]을 알려드릴게요.</h1><p id="space-tutorial-body" class="space-tutorial-body">실제로 만남 전에 알아갈 수 있도록 돕는 기능이에요.<br>돌아다니며, 이미 형성된 방에 들어가거나 새로 만들어 볼 수 있어요.</p></div><div class="entry-actions space-tutorial-actions">${button('만들기','relationship-create',true)}${button('구경하기','relationship-browse')}</div></div>`;
-    if(!wasActive)onModalChange(true);focusTitle();
+    if(!wasActive)onModalChange(true);focusTitle();enterUI(root,{step:true});
   }
   function close(){
     if(relationshipPhase!==null)relationshipPhase=null;
     else if(!state.dismiss())return;
-    preparedView?.dispose();preparedView=null;root?.remove();root=null;onModalChange(false);
+    preparedView?.dispose();preparedView=null;removeUI(root);root=null;onModalChange(false);
   }
   function click(event){
     const action=event.target.closest('[data-tutorial-action]')?.dataset.tutorialAction;

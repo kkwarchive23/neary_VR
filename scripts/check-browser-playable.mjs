@@ -29,13 +29,13 @@ try{
  const seat=await evaluate(`(()=>{const occupied=spaceVR.npcs.sitters?.map(s=>s.seatId)??[];return spaceVR.terraceActivity.seats.find(s=>s.type==='single'&&!occupied.includes(s.id));})()`);
  await evaluate(`(()=>{const s=${JSON.stringify(seat)},q=__spaceQA;q.rig.position.fromArray(s.position.map((v,i)=>i===1?v+.025:v-s.facing[i]*.8));q.camera.position.set(0,1.65,0);q.rig.updateMatrixWorld(true);q.camera.lookAt(s.position[0],s.position[1]+.46,s.position[2]);q.camera.updateMatrixWorld(true);return true;})()`);
  await pause(120);await click(await evaluate(`spaceVR.terraceActivity.seats.find(s=>s.id==='${seat.id}').screen`));await until('spaceVR.terraceActivity.phase==="choices"','착석과 첫 콘텐츠 안내 종료');
- await selectCraft('blocks');
+ await selectCraft('blocks');await pause(300);assert.equal(await evaluate('document.querySelector(".playable-activity:not([hidden])").getAnimations().length'),0);
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});await pause(150);
  const mobileTarget=(await game()).targets.find(t=>t.action==='place'&&t.data.x===0&&t.data.z===0).screen;
  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:mobileTarget[0],y:mobileTarget[1],radiusX:2,radiusY:2,force:1}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await until('spaceVR.terraceActivity.gameplay.items.length===1','모바일 실제 블록 배치');await screenshot('mobile-blocks');await toolbar('undo');
  await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});await send('Emulation.setTouchEmulationEnabled',{enabled:false});await pause(120);
- for(let i=0;i<3;i++){const t=(await game()).targets.find(t=>t.action==='place'&&t.data.x===0&&t.data.z===0);await click(t.screen);await until(`spaceVR.terraceActivity.gameplay.items.length===${i+1}`,'실제 블록 배치');}
+ for(let i=0;i<3;i++){const t=(await game()).targets.find(t=>t.action==='place'&&t.data.x===0&&t.data.z===0);await click(t.screen);await until(`spaceVR.terraceActivity.gameplay.items.length===${i+1}`,'실제 블록 배치');assert.equal(await evaluate('document.querySelector(".playable-activity:not([hidden])").getAnimations().length'),0,'콘텐츠 조작마다 패널 모션이 반복되지 않음');}
  await screenshot('blocks');await toolbar('undo');assert.equal((await game()).items.length,2);await toolbar('switch');
  await selectCraft('knitting');
  for(let i=0;i<48;i++){await toolbar('stitch',`[data-side=${i%2?'right':'left'}]`);}

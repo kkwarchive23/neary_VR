@@ -1,3 +1,4 @@
+import {removeUI,setUIVisible,createPanelMotion} from './ui-motion.js';
 import * as THREE from 'three';
 import {placeCenteredPanel} from './centered-panel.js';
 import {mountSectionOne} from './section-1-ui.js';
@@ -8,9 +9,10 @@ const TITLE={prompt:'새로운 서버를 생성하시겠어요?',content:'원하
 export function createMeetingCreationView({scene,camera,getViewer=()=>camera,onModalChange,onCancel,onCreate}){
   const state=createMeetingCreationState(),surface=document.createElement('canvas'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));panel.name='Meeting_creation_XR_panel';panel.visible=false;panel.renderOrder=1001;scene.add(panel);
+  const motion=createPanelMotion(panel);
   let root=null,view=null,rendered=null,thumbnails={},disposed=false,images=new Map(),hitRegions=[];
   const asset=id=>`${import.meta.env.BASE_URL}ui/section-1/${id}.png`;
-  function close(){const previous=state.close();if(!previous)return;view?.dispose();view=null;root?.remove();root=null;panel.visible=false;rendered=null;thumbnails={};images.clear();if(previous!=='complete')onCancel();onModalChange(false);}
+  function close(){const previous=state.close();if(!previous)return;removeUI(root);view?.dispose();view=null;root=null;rendered=null;thumbnails={};images.clear();if(previous!=='complete')onCancel();onModalChange(false);}
   function act(action,content){
     if(action==='cancel-server'){close();return;}
     if(action==='confirm-server')state.confirm();
@@ -59,7 +61,7 @@ export function createMeetingCreationView({scene,camera,getViewer=()=>camera,onM
       thumbnails=thumbnail?{cards:thumbnail}:{};for(const id of activities){const image=new Image();image.onload=()=>{if(state.active&&!disposed)paint();};image.src=thumbnails[id]??asset(id);images.set(id,image);}
       placeCenteredPanel(panel,getViewer());onModalChange(true);render();return true;
     },
-    update(delta,immersive){if(!state.active)return;const before=state.snapshot.phase;state.tick(delta);if(!state.active){view?.dispose();view=null;root?.remove();root=null;panel.visible=false;rendered=null;images.clear();thumbnails={};onModalChange(false);return;}if(before!==state.snapshot.phase)render();placeCenteredPanel(panel,getViewer());panel.visible=immersive;root.hidden=immersive;},
+    update(delta,immersive){motion.update(state.active&&immersive);if(!state.active)return;const before=state.snapshot.phase;state.tick(delta);if(!state.active){removeUI(root);view?.dispose();view=null;root=null;rendered=null;images.clear();thumbnails={};onModalChange(false);return;}if(before!==state.snapshot.phase)render();placeCenteredPanel(panel,getViewer());setUIVisible(root,!immersive);},
     activateRay(ray){if(!state.active)return false;const hit=panel.visible&&ray.intersectObject(panel)[0];if(hit){const x=hit.uv.x*surface.width/2,y=(1-hit.uv.y)*surface.height/2,r=hitRegions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r)act(r.action,r.content);}return true;},
     get active(){return state.active;},get snapshot(){return state.snapshot;},
     close,

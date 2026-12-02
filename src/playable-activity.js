@@ -1,3 +1,4 @@
+import {setUIVisible} from './ui-motion.js';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {createPlayableActivity,PLAY_COLORS,PLAY_LABELS} from './playable-activity-state.js';
@@ -130,9 +131,9 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
    if(!games.has(id))games.set(id,createPlayableActivity(kind,{opponent,seed:[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),137)}));
    game=games.get(id);rendered=-1;render();
   },
-  hide(){enabled=false;lastTick=null;root.visible=false;ui.hidden=true;cancel();},
+  hide(){enabled=false;lastTick=null;root.visible=false;setUIVisible(ui,false);cancel();},
   update(delta,active){
-   enabled=Boolean(game&&active&&canInteract()&&!document.hidden);root.visible=enabled;ui.hidden=!enabled;
+   enabled=Boolean(game&&active&&canInteract()&&!document.hidden);root.visible=enabled;setUIVisible(ui,enabled);
    if(!enabled){lastTick=null;cancel();return;}const now=performance.now(),elapsed=lastTick===null?0:now-lastTick;lastTick=now;time+=delta;game.tick(elapsed);if(rendered!==game.revision)render();
    const float=root.getObjectByName('User_fishing_float');if(float)float.position.y=game.phase==='bite'?.002+.008*Math.sin(time*15):.035+.004*Math.sin(time*2);
   },
