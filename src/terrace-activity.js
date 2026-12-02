@@ -16,7 +16,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
   let seats=[],chairMeshes=[],collider=null,savedPose=null,transition=null,gesture=null,pointer=null,lastSignature='',disposed=false;
   const pointers=new Set();
   const originalCursor=canvas.style.cursor;
-  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&canPlay(),onInteract(){dirty();onPoseChange();},onSwitch(){if(state.rechoose()){workbench.hide();lastSignature='';}}});
+  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&canPlay(),onInteract(){dirty();onPoseChange();},onSwitch(){if(state.rechoose()){workbench.hide();lastSignature='';}},getImmersive:()=>renderer.xr.isPresenting});
   function dirty(){renderer.shadowMap.needsUpdate=true;}
   function pose(){return {rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()};}
   function stand(){
@@ -104,9 +104,9 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     get choice(){return state.choice;},
     get suppressNotices(){return state.seated||state.hintVisible;},
     stand,
+    handlePlayKey:event=>workbench.handleKey(event),
     handleKey(event){
       if(!state.seated)return false;
-      if(workbench.handleKey(event))return true;
       if(MOVEMENT_KEYS.has(event.code)||event.code==='KeyR'){stand();return false;}
       if(event.code==='Escape'||event.code==='Space'){stand();return true;}
       const index=['Digit1','Digit2','Digit3'].indexOf(event.code);
@@ -133,7 +133,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       const signature=`${state.phase}:${state.choice}`;
       if(signature!==lastSignature){
         if(state.phase==='selected'){crafts.hide();workbench.open({key:state.seat.id,kind:state.choice,matrix:state.seat.workMatrix});}
-        else{workbench.hide();if(state.phase==='choices')crafts.show();else crafts.hide();}
+        else{workbench.hide();if(state.phase==='choices'){crafts.show();workbench.choose();}else crafts.hide();}
         if(state.phase!=='guide'&&kind==='content')view.update(null);
         lastSignature=signature;dirty();
       }

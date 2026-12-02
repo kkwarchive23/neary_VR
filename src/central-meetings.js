@@ -21,7 +21,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const creation=createMeetingCreationView({scene,camera,getViewer,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
   const dirty=()=>{renderer.shadowMap.needsUpdate=true;};
-  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();}});
+  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting});
   const pose=()=>({rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()});
   function sync(){
     if(!state||!library)return;
@@ -127,10 +127,10 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       if(!state)return;camera.getWorldPosition(eye);const nearest=[...state.slots].sort((a,b)=>point.fromArray(a.center).distanceToSquared(eye)-new THREE.Vector3(...b.center).distanceToSquared(eye))[0];
       if(nearest)openParticipation(nearest.slotId);
     },
+    handlePlayKey:event=>workbench.handleKey(event),
     handleKey(event){
       if(!state||creation.active||event.repeat||event.target.closest?.('.central-meeting-actions'))return false;
       if(event.code==='Escape'&&swipe.active){swipe.cancel();return true;}
-      if(state.joined&&workbench.handleKey(event))return true;
       if(state.joined){if(MOVE.has(event.code)||event.code==='KeyR'){leave();return false;}if(event.code==='Escape'||event.code==='Space'){leave();return true;}}
       if(event.code==='Tab'&&event.target===canvas&&!state.joined){const available=state.slots.filter(near);if(!available.length)return false;const at=available.findIndex(s=>s.slotId===selectedSlot),index=(at+(event.shiftKey?-1:1)+available.length)%available.length;openParticipation(available[index].slotId);return true;}
       if(event.code==='Escape'){closeParticipation();return false;}

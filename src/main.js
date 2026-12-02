@@ -308,6 +308,8 @@ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 }
 document.addEventListener('keydown', event => {
   if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive) return;
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
+  if (terraceActivity?.handlePlayKey(event) || centralMeetings?.handlePlayKey(event)) { event.preventDefault(); return; }
   if (whisper?.handleKey(event)) { event.preventDefault(); return; }
   if (centralMeetings?.handleKey(event)) { event.preventDefault(); return; }
   if (event.target.closest?.('.central-meeting-actions')) return;
