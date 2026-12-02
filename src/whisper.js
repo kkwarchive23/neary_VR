@@ -55,7 +55,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
   }
   return {
     configure({collider:body,digitalWall}){collider=body;wall=digitalWall;},
-    get modalActive(){return modal;},get active(){return state.phase!=='idle';},get suppressNotices(){return state.phase!=='idle';},
+    get modalActive(){return modal;},get active(){return state.phase!=='idle';},get sharedActive(){return meetup.isOpen(state.sessionId);},get suppressNotices(){return state.phase!=='idle';},
     handleKey(event){
       if(event.target.closest?.('.meeting-place-face'))return true;
       if(state.phase==='idle')return false;

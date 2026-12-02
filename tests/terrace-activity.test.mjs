@@ -84,3 +84,11 @@ test('실제 세 공예품은 부드러운 클레이 입체이고 선택하면 �
   for(const id of CRAFT_IDS){crafts.show(id);assert.deepEqual(crafts.groups.filter(g=>g.visible).map(g=>g.userData.craftId),[id]);}
   crafts.hide();assert.equal(crafts.root.visible,false);crafts.dispose();
 });
+
+
+test('선택한 공예를 명시적으로 바꾸되 다른 자리의 선택은 보존한다',()=>{
+ const state=createTerraceActivityState();assert.equal(state.rechoose(),false);
+ state.sit(seats[0]);state.settle();state.tick(0);state.tick(5000);state.choose('blocks');state.stand();
+ state.sit(seats[1]);state.settle();state.choose('beads');assert.ok(state.rechoose());assert.equal(state.phase,'choices');assert.equal(state.choice,null);state.choose('knitting');state.stand();
+ state.sit(seats[0]);state.settle();assert.equal(state.choice,'blocks');state.dispose();assert.equal(state.rechoose(),false);
+});

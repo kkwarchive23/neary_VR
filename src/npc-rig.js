@@ -59,7 +59,7 @@ export function createNpcRig(model,{minY,height,centerX}){
     geometry.setIndex(original.index);for(const g of original.groups)geometry.addGroup(g.start,g.count,g.materialIndex);
     geometry.setAttribute('skinIndex',new Uint16BufferAttribute(indices,4));geometry.setAttribute('skinWeight',new Float32BufferAttribute(weights,4));
     const mesh=new SkinnedMesh(geometry,source.material);mesh.name=source.name;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.userData={...source.userData};
-    source.parent.add(mesh);mesh.updateWorldMatrix(true,false);mesh.bind(skeleton,mesh.matrixWorld);source.removeFromParent();mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;meshes.push(mesh);
+    source.parent.add(mesh);mesh.updateWorldMatrix(true,false);mesh.bind(skeleton,mesh.matrixWorld);source.removeFromParent();mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;meshes.push(mesh);
   }
   const swing=new Quaternion(),rest=new Quaternion();
   function pose({phase=0,stride=0,drop=.012,scale=1,time=0}={}){

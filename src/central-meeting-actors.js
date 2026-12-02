@@ -6,18 +6,22 @@ import {meetingDistanceGeometry} from './meeting-distance-geometry.js';
 
 const NAMES=['롤리','마이','시론','뮤티'],CLOTH=['#a7b6c7','#c3ac98','#a5ad89','#d6b7a5','#8c9bb6'];
 const X=new THREE.Vector3(1,0,0);
-// Shared low-detail GLB geometry, independent skeletons/materials per visible
+// Shared near/far GLB geometry, independent skeletons/materials per visible
 // person. Hidden servers are data only; no 18-scene animation army is retained.
 export async function loadMeetingActors(base,loader=new GLTFLoader()){
   const templates=await Promise.all(NAMES.map(async name=>{
     const {scene}=await loader.loadAsync(`${base}models/npcs/${encodeURIComponent(name)}.glb`),appearance=prepareNpcAppearance(scene);
-    const lod=appearance.body.children.find(c=>c.isLOD),low=lod.levels[1].object;
+    const lod=appearance.body.children.find(c=>c.isLOD),near=lod.levels[0].object,low=lod.levels[1].object;
+    lod.levels[1].distance=4.5;
     const H=1.35/appearance.body.scale.x,minY=appearance.rig.legs[0].upper.position.y-H*.275;
     const centerX=(appearance.rig.legs[0].upper.position.x+appearance.rig.legs[1].upper.position.x)/2;
     let support=Infinity;
     low.traverse(mesh=>{
-      if(!mesh.isMesh)return;const source=lod.levels[0].object.getObjectByName(mesh.name),previous=mesh.geometry;
+      if(!mesh.isMesh)return;const source=near.getObjectByName(mesh.name),previous=mesh.geometry;
       mesh.geometry=meetingDistanceGeometry(source.geometry,H*.009);previous.dispose();
+    });
+    for(const level of [near,low])level.traverse(mesh=>{
+      if(!mesh.isMesh)return;
       if(!/shorts|trousers/i.test(mesh.material.name))return;
       const p=mesh.geometry.attributes.position,joints=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
       for(let i=0;i<p.count;i++){
@@ -31,7 +35,7 @@ export async function loadMeetingActors(base,loader=new GLTFLoader()){
         if(joints.getX(i)===0&&weights.getX(i)>.8&&y>=.215)support=Math.min(support,(p.getY(i)-minY)*appearance.body.scale.x);
       }
     });
-    lod.remove(low);appearance.body.remove(lod);appearance.body.add(low);appearance.body.position.y=0;
+    appearance.body.position.y=0;
     return {root:appearance.root,scale:appearance.body.scale.x,height:1.35,support:Number.isFinite(support)?support:1.35*.225};
   }));
   return {
@@ -44,7 +48,7 @@ export async function loadMeetingActors(base,loader=new GLTFLoader()){
         if(m.skeleton)skeletons.add(m.skeleton);
         m.material=m.material.clone();materials.push(m.material);m.material.roughness=Math.max(.72,m.material.roughness??.72);m.material.metalness=0;
         if(/sweater|hoodie/i.test(m.material.name))m.material.color.set(CLOTH[participant.variant%CLOTH.length]);
-        m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
+        m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false;
       });
       // Pelvis/thigh underside meets the existing cushion. The chibi legs bend
       // forward at the hip and down at the knee; no furniture is resized.
@@ -100,7 +104,7 @@ export async function loadMeetingActors(base,loader=new GLTFLoader()){
       update(0,'cards');
       return {root,materials,hands,participant,seat,update,
         dispose(){root.removeFromParent();skeletons.forEach(s=>s.dispose());materials.forEach(m=>m.dispose());},
-        get diagnostics(){return {name:participant.name,avatar:participant.avatar,role:participant.role,head:bones.get('NPC_head').rotation.toArray().slice(0,3),seat:participant.seat,bones:bones.size,hipsSupport:body.position.y+template.support,seatTop:seat.position[1],hands:hands.map(h=>h.socket.getWorldPosition(new THREE.Vector3()).toArray())};},
+        get diagnostics(){const lod=body.children.find(c=>c.isLOD);return {lod:lod?.getCurrentLevel()??0,name:participant.name,avatar:participant.avatar,role:participant.role,head:bones.get('NPC_head').rotation.toArray().slice(0,3),seat:participant.seat,bones:bones.size,hipsSupport:body.position.y+template.support,seatTop:seat.position[1],hands:hands.map(h=>h.socket.getWorldPosition(new THREE.Vector3()).toArray())};},
       };
     },
     dispose(){const geometries=new Set(),materials=new Set(),textures=new Set();templates.forEach(t=>t.root.traverse(m=>{if(m.geometry)geometries.add(m.geometry);if(m.material){materials.add(m.material);Object.values(m.material).forEach(v=>{if(v?.isTexture)textures.add(v);});}}));geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());},

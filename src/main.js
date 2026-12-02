@@ -333,7 +333,7 @@ const tutorial = createSpaceTutorial({
     if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true });
   },
 });
-terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated && !whisper?.modalActive, onPoseChange: clearInput, isOccupied: id => npcUsers?.occupied(id) ?? false });
+terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated && !whisper?.modalActive, onPoseChange: clearInput, isOccupied: id => npcUsers?.occupied(id) ?? false, canPlay: () => !whisper?.sharedActive });
 npcUsers = createNpcUsers({ scene, camera, renderer });
 centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, onLook: look, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });

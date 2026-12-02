@@ -7,6 +7,7 @@ export function prepareNpcAppearance(model){
   const box=new THREE.Box3().setFromObject(model,true),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   const scale=NPC_HEIGHT/size.y,root=new THREE.Group(),body=new THREE.Group();
   model.position.set(-center.x,-box.min.y,-center.z);body.scale.setScalar(scale);body.add(model);root.add(body);
+  model.traverse(mesh=>{if(mesh.isMesh)for(const value of Object.values(mesh.material))if(value?.isTexture){value.anisotropy=Math.max(value.anisotropy,8);value.needsUpdate=true;}});
   root.updateMatrixWorld(true);const rig=createNpcRig(model,{minY:box.min.y,height:size.y,centerX:center.x});
   const distant=model.clone(true);distant.getObjectByName('NPC_pose_root')?.removeFromParent();
   let originalTriangles=0,distantTriangles=0;

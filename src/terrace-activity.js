@@ -4,10 +4,11 @@ import {createTerraceActivityState,nearestTerraceSeat,SEATED_EYE_HEIGHT,SEAT_APP
 import {terraceSeatData} from './terrace-seat-data.js';
 import {createTerraceCrafts} from './terrace-crafts.js';
 import {createTerraceActivityView} from './terrace-activity-view.js';
+import {createPlayableWorkbench} from './playable-activity.js';
 
 const MOVEMENT_KEYS=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
-export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onPoseChange,isOccupied=()=>false}){
+export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onPoseChange,isOccupied=()=>false,canPlay=()=>true}){
   const state=createTerraceActivityState(),crafts=createTerraceCrafts(),canvas=renderer.domElement;
   const view=createTerraceActivityView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});scene.add(crafts.root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),foot=new THREE.Vector3(),direction=new THREE.Vector3();
@@ -15,12 +16,13 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
   let seats=[],chairMeshes=[],collider=null,savedPose=null,transition=null,gesture=null,pointer=null,lastSignature='',disposed=false;
   const pointers=new Set();
   const originalCursor=canvas.style.cursor;
+  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&canPlay(),onInteract(){dirty();onPoseChange();},onSwitch(){if(state.rechoose()){workbench.hide();lastSignature='';}}});
   function dirty(){renderer.shadowMap.needsUpdate=true;}
   function pose(){return {rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()};}
   function stand(){
     if(!state.stand())return false;
     if(savedPose){rig.position.copy(savedPose.rig);rig.quaternion.copy(savedPose.rotation);if(!renderer.xr.isPresenting){camera.position.copy(savedPose.camera);camera.rotation.copy(savedPose.angles);}}
-    savedPose=transition=null;crafts.hide();view.update(null);lastSignature='';dirty();onPoseChange();return true;
+    savedPose=transition=null;workbench.hide();crafts.hide();view.update(null);lastSignature='';dirty();onPoseChange();return true;
   }
   function sit(seat){
     if(isOccupied(seat.id)||!state.sit(seat))return false;
@@ -104,6 +106,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     stand,
     handleKey(event){
       if(!state.seated)return false;
+      if(workbench.handleKey(event))return true;
       if(MOVEMENT_KEYS.has(event.code)||event.code==='KeyR'){stand();return false;}
       if(event.code==='Escape'||event.code==='Space'){stand();return true;}
       const index=['Digit1','Digit2','Digit3'].indexOf(event.code);
@@ -111,10 +114,10 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       return false;
     },
     activateRay(source){
-      ray.ray.copy(source.ray);ray.near=.02;ray.far=3;return activate(target());
+      if(workbench.activateRay(source))return true;ray.ray.copy(source.ray);ray.near=.02;ray.far=3;return activate(target());
     },
     update(now,delta){
-      if(disposed||!canInteract()){state.tick(now,false);view.update(null);return;}
+      if(disposed||!canInteract()){workbench.hide();state.tick(now,false);view.update(null);return;}
       if(transition){
         transition.elapsed+=delta;const t=THREE.MathUtils.smoothstep(Math.min(transition.elapsed/.45,1),0,1);
         rig.position.copy(transition.from.rig).lerp(transition.target,t);
@@ -129,20 +132,22 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       state.tick(now,!document.hidden&&(!kind||visible));
       const signature=`${state.phase}:${state.choice}`;
       if(signature!==lastSignature){
-        if(state.phase==='choices'||state.phase==='selected')crafts.show(state.choice);else crafts.hide();
+        if(state.phase==='selected'){crafts.hide();workbench.open({key:state.seat.id,kind:state.choice,matrix:state.seat.workMatrix});}
+        else{workbench.hide();if(state.phase==='choices')crafts.show();else crafts.hide();}
         if(state.phase!=='guide'&&kind==='content')view.update(null);
         lastSignature=signature;dirty();
       }
+      workbench.update(delta,state.phase==='selected'&&!transition&&canPlay());
       if(pointer&&!gesture&&!renderer.xr.isPresenting){setRay(pointer.x,pointer.y);canvas.style.cursor=target()?'pointer':originalCursor;}
     },
     get snapshot(){
       camera.updateWorldMatrix(true,false);
       const project=point=>{const p=point.clone().project(camera),r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2];};
-      return {phase:state.phase,seatId:state.seat?.id??null,nearSeatId:state.nearSeat?.id??null,choice:state.choice,eye:camera.getWorldPosition(new THREE.Vector3()).toArray(),direction:camera.getWorldDirection(new THREE.Vector3()).toArray(),
+      return {gameplay:workbench.snapshot,phase:state.phase,seatId:state.seat?.id??null,nearSeatId:state.nearSeat?.id??null,choice:state.choice,eye:camera.getWorldPosition(new THREE.Vector3()).toArray(),direction:camera.getWorldDirection(new THREE.Vector3()).toArray(),
         seats:seats.map(s=>({id:s.id,setId:s.setId,tier:s.tier,type:s.type,position:[...s.position],facing:[...s.facing],screen:project(new THREE.Vector3(...s.position).add(new THREE.Vector3(0,.46,0)))})),
         crafts:crafts.groups.map(g=>{const point=g.localToWorld(new THREE.Vector3(...g.userData.pickPoint));return {id:g.userData.craftId,visible:crafts.root.visible&&g.visible,position:point.toArray(),screen:project(point)};})};
     },
-    dispose(){if(disposed)return;disposed=true;state.dispose();view.dispose();crafts.dispose();canvas.style.cursor=originalCursor;
+    dispose(){if(disposed)return;disposed=true;state.dispose();workbench.dispose();view.dispose();crafts.dispose();canvas.style.cursor=originalCursor;
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',release);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('lostpointercapture',cancel);
       document.removeEventListener('visibilitychange',hidden);window.removeEventListener('blur',cancel);
     },

@@ -1,4 +1,4 @@
-import {BufferGeometry,Float32BufferAttribute} from 'three';
+import {BufferGeometry,BufferAttribute,Float32BufferAttribute} from 'three';
 
 // Smooth-normal vertex clustering for a distant LOD only. At the 7m switch,
 // each cell is less than two screen pixels; the near GLB is never modified.
@@ -13,6 +13,7 @@ export function npcDistanceGeometry(source,cell){
     for(const [name,attribute]of attributes)for(let c=0;c<attribute.itemSize;c++)values[name][id*attribute.itemSize+c]+=attribute.array[old*attribute.itemSize+c];
   }
   for(let i=0;i<source.index.count;i+=3){const a=remap[source.index.getX(i)],b=remap[source.index.getX(i+1)],c=remap[source.index.getX(i+2)];if(a!==b&&b!==c&&c!==a)indices.push(a,b,c);}
-  const geometry=new BufferGeometry();for(const [name,attribute]of attributes){const data=values[name];for(let i=0;i<counts.length;i++)for(let c=0;c<attribute.itemSize;c++)data[i*attribute.itemSize+c]/=counts[i];geometry.setAttribute(name,new Float32BufferAttribute(data,attribute.itemSize));}
+  const geometry=new BufferGeometry();for(const [name,attribute]of attributes){const data=values[name];for(let i=0;i<counts.length;i++)for(let c=0;c<attribute.itemSize;c++)data[i*attribute.itemSize+c]/=counts[i];if(name==='skinWeight')for(let i=0;i<counts.length;i++){const at=i*4,total=data.slice(at,at+4).reduce((a,b)=>a+b,0)||1;for(let c=0;c<4;c++)data[at+c]/=total;}
+    geometry.setAttribute(name,name==='skinIndex'?new BufferAttribute(new attribute.array.constructor(data),attribute.itemSize):new Float32BufferAttribute(data,attribute.itemSize));}
   geometry.setIndex(indices);geometry.normalizeNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();return geometry;
 }

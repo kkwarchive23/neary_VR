@@ -53,6 +53,7 @@ export function createTerraceActivityState(){
       if(disposed||phase!=='choices'||!CRAFT_IDS.includes(id))return false;
       choices.set(seat.id,id);phase='selected';return true;
     },
+    rechoose(){if(disposed||phase!=='selected')return false;choices.delete(seat.id);phase='choices';return true;},
     stand(){
       if(disposed||phase==='standing')return false;
       guide?.dispose();guide=null;seat=null;nearSeat=null;phase='standing';return true;

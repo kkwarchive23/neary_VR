@@ -11,7 +11,7 @@ export function createMeetingScene(slot,server,group,actors){
   function mesh(parent,name,geometry,mat,pos=[0,0,0]){ownedGeometries.push(geometry);const m=new THREE.Mesh(geometry,mat);m.name=name;m.position.fromArray(pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
   const base=slot.slotId==='grand-lounge'?.42:0;
   const radius=slot.slotId==='tiered-forum'?.88:slot.slotId==='grand-lounge'?.63:.56;
-  let waterY=base+.19,contentRadius=radius;
+  let waterY=base+.19,contentRadius=radius,interactionHeat=2;
   if(server.activityType==='fishing'){
     mesh(root,'Fishing_basin',roundedCylinder(radius+.065,.18,.05),ivory,[0,base+.005,0]);
     mesh(root,'Fishing_rim',new THREE.TorusGeometry(radius+.015,.035,12,80),ivory,[0,base+.19,0]).rotation.x=Math.PI/2;
@@ -32,7 +32,7 @@ export function createMeetingScene(slot,server,group,actors){
       const profile=[[0,0],[.09,.025],[.12,.12],[.09,.24],[.035,.36],[0,.45]].map(p=>new THREE.Vector2(...p));
       const a=i*2.4,r=i===0?0:contentRadius*.4;
       const flame=mesh(root,'Clay_flame',new THREE.LatheGeometry(profile,32),flameMat,[Math.sin(a)*r,base+.2,Math.cos(a)*r]);flame.rotation.z=Math.sin(a)*.18;
-      animated.push(t=>{flame.scale.set(1+.05*Math.sin(t*2.1+i),.75+.17*Math.sin(t*2.6+i*.8),1+.04*Math.cos(t*2+i));});
+      animated.push(t=>{flame.scale.set(1+.05*Math.sin(t*2.1+i),(.75+.17*Math.sin(t*2.6+i*.8))*(.7+interactionHeat*.15),1+.04*Math.cos(t*2+i));});
     }
     const light={intensity:.8,visible:true};lights.push(light);animated.push(t=>{light.intensity=.76+.045*Math.sin(t*2.3);});
   }
@@ -49,8 +49,8 @@ export function createMeetingScene(slot,server,group,actors){
     // Existing table and centre planter stay intact. Cards occupy the clear
     // annulus of the actual tabletop, rather than replacing its geometry.
     const R=slot.slotId==='s-curve-meeting'?1.12:slot.slotId==='round-meeting'?.83:.68;
-    for(let i=0;i<5;i++)card(root,[.26,.799+i*.006,.015],.18,false);
-    for(let i=0;i<6;i++){const a=i*Math.PI/3+.2;card(root,[Math.sin(a)*R*.62,.804,Math.cos(a)*R*.62],a);}
+    for(let i=0;i<5;i++)card(root,[.26,.799+i*.006,.015],.18,false).userData.tabletopPreview=true;
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+.2;card(root,[Math.sin(a)*R*.62,.804,Math.cos(a)*R*.62],a).userData.tabletopPreview=true;}
   }
   for(const person of server.participants.filter(p=>!p.user)){
     const seat=group.seats[person.seat],actor=actors.create(person,seat);root.add(actor.root);people.push(actor);
@@ -78,7 +78,7 @@ export function createMeetingScene(slot,server,group,actors){
     }
   }
   root.updateMatrixWorld(true);
-  const fadeMaterials=new Set();root.traverse(m=>{if(m.material){m.material.transparent=true;fadeMaterials.add(m.material);}});
+  const fadeMaterials=new Set();root.traverse(m=>{if(m.material)fadeMaterials.add(m.material);});
   const original=new Map([...fadeMaterials].map(m=>[m,{opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite}]));
   let fade=1,disposed=false;
   function opacity(value){
@@ -89,6 +89,7 @@ export function createMeetingScene(slot,server,group,actors){
   return {root,serverId:server.serverId,activity:server.activityType,people,contentRadius,
     get warmth(){return lights[0]?.intensity??0;},
     opacity,
+    setHeat(value){interactionHeat=value;},
     update(time){
       if(disposed)return;people.forEach(a=>a.update(time,server.activityType));animated.forEach(f=>f(time));
       for(const f of fishing){
