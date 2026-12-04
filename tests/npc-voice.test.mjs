@@ -118,6 +118,7 @@ test('hiding, freezing, focus loss and leaving synchronously mute and clear audi
 test('aborted catalog responses and stale play promises cannot resurrect audio after closing',async()=>{
  const win=new LifecycleTarget();let finish,signal;const f=fixture({lifecycleWindow:win,fetcher:(u,o)=>{signal=o.signal;return new Promise(r=>finish=r);}});f.system.update(whisper());win.fire('pagehide',{persisted:false});assert.ok(signal.aborted);finish({ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',voices:pool,lines:{}})});await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);silent(f);
  const w=new LifecycleTarget(),late=fixture({lifecycleWindow:w});let resolve;late.audio.play=function(){this.paused=false;this.plays.push(this.src);return new Promise(r=>resolve=r);};late.system.update(whisper());await settle();late.system.update(whisper());w.fire('pagehide',{persisted:false});silent(late);late.audio.paused=false;resolve();await settle();silent(late);assert.equal(late.system.snapshot.status,'disposed');
+ const resume=fixture();await audible(resume);resume.audio.paused=true;resume.audio.emit('pause');let resumed;resume.audio.play=function(){this.paused=false;this.plays.push(this.src);return new Promise(r=>resumed=r);};resume.system.gesture();resume.system.dispose();resume.audio.paused=false;resumed();await settle();silent(resume);
 });
 
 
