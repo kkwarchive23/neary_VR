@@ -3,6 +3,7 @@ import {GATHERING_LAYOUT as L} from './gathering-layout.js';
 export const WHISPER_RANGE=2.35;
 export const GREETING_SECONDS=1.8;
 export const TERRACE_INVITE_SECONDS=12;
+export const INCOMING_TIMEOUT_SECONDS=15;
 export function adjacentSeats(a,b,seats){
   if(!a||!b||a.id===b.id||a.setId!==b.setId||a.tier!==b.tier)return false;
   const row=seats.filter(s=>s.setId===a.setId);
@@ -24,8 +25,9 @@ export function createWhisperState(){
     get phase(){return phase;},get partner(){return partner;},get mode(){return mode;},get sessionId(){return sessionId;},
     available(id,context='blue'){return context==='terrace'||!cooldown.has(id);},begin,
     touch(){if(phase!=='approaching')return false;phase='touching';elapsed=0;return true;},
+    get incomingExpired(){return phase==='incoming'&&elapsed>=INCOMING_TIMEOUT_SECONDS;},
     request(){if(phase!=='offer')return false;phase='requesting';elapsed=0;return true;},
-    accept(){if(phase!=='incoming'&&phase!=='requesting')return false;phase='active';elapsed=0;return true;},
+    accept(){if((phase!=='incoming'&&phase!=='requesting')||this.incomingExpired)return false;phase='active';elapsed=0;return true;},
     end(){if(!partner||phase==='greeting')return false;phase='greeting';elapsed=0;if(mode==='blue')cooldown.set(partner,{remaining:30,separated:false});return true;},
     tick(delta,{active=true,nearIds=[]}={}){
       if(!active||!Number.isFinite(delta)||delta<0)return null;

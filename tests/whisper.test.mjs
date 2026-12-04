@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
-import {adjacentSeats,blueEncounter,createWhisperState,GREETING_SECONDS,TERRACE_INVITE_SECONDS} from '../src/whisper-state.js';
+import {adjacentSeats,blueEncounter,createWhisperState,GREETING_SECONDS,TERRACE_INVITE_SECONDS,INCOMING_TIMEOUT_SECONDS} from '../src/whisper-state.js';
 import {tableWhisperAnchor,wallWhisperAnchor} from '../src/whisper-anchor.js';
 import {selectTerraceNpcSeats} from '../src/terrace-npc-activity.js';
 import {createMeetingPlaceState} from '../src/meeting-place-state.js';
@@ -40,7 +40,7 @@ test('계단 NPC가 먼저 신청해도 수락 UI를 거쳐야 대화가 시작�
   const s=createWhisperState();assert.ok(s.begin('롤리','terrace'));
   s.tick(TERRACE_INVITE_SECONDS-.01);assert.equal(s.phase,'offer');assert.equal(s.accept(),false);
   s.tick(100,{active:false});assert.equal(s.phase,'offer');s.tick(.01);assert.equal(s.phase,'incoming');
-  s.tick(120);assert.equal(s.phase,'incoming','사용자가 수락하기 전 자동 대화 금지');
+  s.tick(2);assert.equal(s.phase,'incoming','사용자가 수락하기 전 자동 대화 금지');
   assert.equal(s.request(),false);assert.equal(s.begin('시론','terrace'),false);assert.ok(s.accept());assert.equal(s.phase,'active');
   s.tick(TERRACE_INVITE_SECONDS*2);assert.equal(s.phase,'active','대화 중 새 신청서가 덮어쓰지 않음');
 });
@@ -59,5 +59,15 @@ test('작당모의 종료는 모든 단계에서 패널을 닫고 완료는 3초
 
 test('광장에서 NPC를 선택하면 신청 UI에서 시작하고 NPC 발신은 접근·터치·사용자 수락을 순서대로 기다린다',()=>{
  const mine=createWhisperState();assert.ok(mine.begin('롤리','blue',{from:'user'}));assert.equal(mine.phase,'offer');assert.equal(mine.accept(),false);assert.ok(mine.request());assert.ok(mine.accept());mine.end();mine.tick(GREETING_SECONDS,{nearIds:['롤리']});assert.ok(mine.begin('롤리','blue',{from:'user'}),'명시적 선택은 자동 신청 쿨다운과 분리');
- const other=createWhisperState();assert.ok(other.begin('마이','blue',{from:'npc',touch:true}));assert.equal(other.phase,'approaching');other.tick(5);assert.equal(other.accept(),false);assert.equal(other.phase,'approaching');assert.ok(other.touch());other.tick(.5);assert.equal(other.phase,'touching');assert.equal(other.accept(),false);other.tick(.6);assert.equal(other.phase,'incoming');other.tick(20);assert.equal(other.phase,'incoming');assert.ok(other.accept());assert.equal(other.phase,'active');
+ const other=createWhisperState();assert.ok(other.begin('마이','blue',{from:'npc',touch:true}));assert.equal(other.phase,'approaching');other.tick(5);assert.equal(other.accept(),false);assert.equal(other.phase,'approaching');assert.ok(other.touch());other.tick(.5);assert.equal(other.phase,'touching');assert.equal(other.accept(),false);other.tick(.6);assert.equal(other.phase,'incoming');other.tick(2);assert.equal(other.phase,'incoming');assert.ok(other.accept());assert.equal(other.phase,'active');
+});
+
+
+test('받은 신청서만 15초에 만료되고 만료 이후 수락할 수 없으며 발신/활성 대화는 유지한다',()=>{
+ for(const mode of ['blue','terrace']){
+  const s=createWhisperState();s.begin('롤리',mode);if(mode==='terrace')s.tick(TERRACE_INVITE_SECONDS);
+  assert.equal(s.phase,'incoming');s.tick(INCOMING_TIMEOUT_SECONDS-.001);assert.equal(s.incomingExpired,false);
+  s.tick(.001);assert.equal(s.incomingExpired,true);assert.equal(s.accept(),false);assert.ok(s.end());assert.equal(s.phase,'greeting');s.tick(GREETING_SECONDS,{nearIds:['롤리']});assert.equal(s.phase,'idle');
+ }
+ const outgoing=createWhisperState();outgoing.begin('마이','blue',{from:'user'});outgoing.tick(30);assert.equal(outgoing.incomingExpired,false);assert.equal(outgoing.phase,'offer');outgoing.request();outgoing.tick(20);assert.ok(outgoing.accept());outgoing.tick(60);assert.equal(outgoing.phase,'active');assert.equal(outgoing.incomingExpired,false);
 });

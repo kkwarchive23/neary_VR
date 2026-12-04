@@ -45,7 +45,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     const obstruction=ray.intersectObject(collider,false)[0];return !obstruction||obstruction.distance>=hit.distance-.025;
   }
   function target(){
-    if(!canInteract()||!collider||state.phase==='seating')return null;
+    if(!canInteract()||!collider||state.phase==='seating'||state.phase==='guide')return null;
     camera.getWorldPosition(eye);
     if(state.seated){
       const roots=crafts.root.visible?crafts.groups.filter(g=>g.visible):[];
@@ -127,13 +127,14 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       }
       camera.getWorldPosition(eye);foot.set(eye.x,rig.position.y,eye.z);
       if(!state.seated)state.approach(nearestTerraceSeat(seats.filter(s=>!isOccupied(s.id)),foot));
-      const kind=state.hintVisible?'sit':null;
+      const kind=state.phase==='guide'?'content':state.hintVisible?'sit':null;
       const visible=view.update(kind,state.seat,renderer.xr.isPresenting);
       state.tick(now,!document.hidden&&(!kind||visible));
       const signature=`${state.phase}:${state.choice}`;
       if(signature!==lastSignature){
         if(state.phase==='selected'){crafts.hide();workbench.open({key:state.seat.id,kind:state.choice,matrix:state.seat.workMatrix});}
         else{workbench.hide();if(state.phase==='choices'){crafts.show();workbench.choose();}else crafts.hide();}
+        if(state.phase!=='guide'&&kind==='content')view.update(null);
         lastSignature=signature;dirty();
       }
       workbench.update(delta,state.phase==='selected'&&!transition&&canPlay());
