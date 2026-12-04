@@ -64,3 +64,5 @@ python3 -m venv /private/tmp/neary-tts-venv
 ```
 
 파일명/상태 이름의 `whisper`는 기능 식별자이며 속삭이는 발성을 뜻하지 않는다. 모든 대사는 `normal.wav` 기준 음성으로 합성한다. 무음·비정상/지나치게 긴 결과는 거부하고, 목록/파일 해시와 실제 브라우저의 재생/중단/자막을 검사한다. 정밀한 연령/감정과 자연스러움은 최종 청취 검수가 필요하다.
+
+자동 음성 점검은 `bash scripts/start-browser-qa.sh`의 `--mute-audio` 전용 Chrome을 사용한다. HTMLAudio 재생/정지 이벤트는 검증하되 사용자 스피커에는 점검 음원을 출력하지 않는다. 공통 CDP helper에서 실행 인자를 검사하며 종료 후 전용 브라우저도 닫는다.
