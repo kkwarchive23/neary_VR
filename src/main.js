@@ -1,3 +1,5 @@
+import {createNpcVoiceSystem} from './npc-voice.js';
+import {createNpcVoiceCaption} from './npc-voice-caption.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -339,7 +341,17 @@ terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInter
 npcUsers = createNpcUsers({ scene, camera, renderer });
 centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, onLook: look, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
-window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
+const voiceCaption=createNpcVoiceCaption({scene,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});
+let voiceStorage=null;try{voiceStorage=window.localStorage;}catch{}
+const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage,onCaption(caption){
+  centralMeetings.setSpeechCaption(caption?.kind==='meeting'?caption:null);
+  voiceCaption.show(caption);
+}});
+const voiceGesture=()=>npcVoice.gesture();
+document.addEventListener('pointerdown',voiceGesture,{passive:true});document.addEventListener('keydown',voiceGesture);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)npcVoice.suspend();});
+window.addEventListener('blur',()=>npcVoice.suspend());
+window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { npcVoice.dispose();voiceCaption.dispose();document.removeEventListener('pointerdown',voiceGesture);document.removeEventListener('keydown',voiceGesture);scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 document.addEventListener('pointerlockchange', clearInput);
@@ -391,6 +403,7 @@ window.spaceVR = Object.freeze({
   get meetings() { return centralMeetings?.snapshot ?? null; },
   get npcs() { return npcUsers?.snapshot ?? null; },
   get whisper() { return whisper?.snapshot ?? null; },
+  get npcVoice() { return npcVoice.snapshot; },
   get renderInfo() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
 });
 
@@ -411,6 +424,8 @@ renderer.setAnimationLoop(time => {
   if (ready) centralMeetings.update(time, delta, { active: entrySession.entered, controllers });
   if (ready) npcUsers.update(delta, { active: entrySession.entered, player: rig.position });
   if (ready) whisper.update(delta, { active: entrySession.entered });
+  npcVoice.update(ready&&entrySession.entered&&!tutorial.active&&!document.hidden&&(document.hasFocus()||renderer.xr.isPresenting)?(whisper.voiceContext??centralMeetings.voiceContext):null,delta*1000);
+  voiceCaption.update(renderer.xr.isPresenting);
   if (ready && entrySession.entered && !renderer.xr.isPresenting) {
     camera.getWorldPosition(head);
     tutorial.observe({ x: head.x, y: rig.position.y, z: head.z }, { suppressed: terraceActivity.suppressNotices || centralMeetings.suppressNotices || whisper.suppressNotices });

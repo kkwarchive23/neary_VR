@@ -81,7 +81,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       }
       const p=peer();
       if(running&&p&&state.phase!=='greeting'&&(!canInteract()||(state.mode==='terrace'?(!terrace.seated||!terrace.choice||!adjacentSeats(terrace.seat,p.seat,terrace.seats)):p.position.distanceTo(rig.position)>4)))stop();
-      // NPC recipient uses the same 01 state, then responds locally; real peers/voice are deferred.
+      // NPC recipient uses the same 01 state, then responds locally; live peer/microphone transport is deferred; local NPC speech is separate.
       if(running&&state.phase==='requesting'&&state.elapsed>=1.1){state.accept();remoteView={kind:'active',partner:state.partner,nodeId:'430:933'};}
       const show=running&&canInteract()&&!['idle','greeting'].includes(state.phase)&&!meetup.isOpen(state.sessionId);
       view.update(show?{kind:state.phase,partner:p?.name??''}:null,renderer.xr.isPresenting);setModal(show&&state.phase==='incoming');
@@ -93,6 +93,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         hand.position.copy(eye).add(new THREE.Vector3(.22,-.17+Math.sin(t*Math.PI)*.07,-.48).applyQuaternion(q));hand.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),.2*Math.sin(t*Math.PI*8)));hand.updateMatrixWorld(true);
       }
     },
+    get voiceContext(){const p=peer();return state.phase==='active'&&!meetup.isOpen(state.sessionId)&&p?{kind:'whisper',id:state.sessionId,active:true,participants:[{id:p.id,name:p.name,gender:p.gender,age:p.age,ageGroup:p.ageGroup}]}:null;},
     get snapshot(){return {...state.snapshot,modal,boardHost,remoteView,boards:meetup.snapshot};},
     dispose(){if(disposed)return;disposed=true;document.removeEventListener('visibilitychange',resetClock);if(state.partner)npcs.release(state.partner);setModal(false);meetup.dispose();view.dispose();hand.removeFromParent();hand.traverse(m=>{if(m.isMesh)m.geometry.dispose();});skin.dispose();sleeve.dispose();},
   };

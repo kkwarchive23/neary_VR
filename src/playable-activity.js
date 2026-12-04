@@ -12,7 +12,7 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
  const games=new Map(),materials=PLAY_COLORS.map(color=>new THREE.MeshPhysicalMaterial({color,roughness:.72,metalness:0,clearcoat:.06}));
  const cream=new THREE.MeshPhysicalMaterial({color:'#FDE8DC',roughness:.78}),gold=new THREE.MeshPhysicalMaterial({color:'#D5AD62',roughness:.55});
  const ray=new THREE.Raycaster(),owned=[],targets=[];
- let current=null,game=null,input=null,rendered=-1,enabled=false,choosing=false,disposed=false,surfaces=[],time=0,lastTick=null;
+ let speechCaption=null,current=null,game=null,input=null,rendered=-1,enabled=false,choosing=false,disposed=false,surfaces=[],time=0,lastTick=null;
  const dirty=()=>onInteract();
  function clear(){
   root.clear();targets.length=0;owned.splice(0).forEach(resource=>resource.dispose());
@@ -89,7 +89,7 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
   const rule={blocks:'한 칸에 다섯 층까지 쌓을 수 있어요.',knitting:'양손 바늘을 번갈아 움직여 48코를 완성해요.',beads:'원하는 색을 골라 16개의 비즈를 꿰어요.',cards:'큰 숫자가 이기는 NPC와의 5판 대결이에요.',fishing:'찌가 잠기면 2초 안에 당겨요.',campfire:'장작을 더하거나 불을 낮추며 쉬어가세요.'}[s.kind];
   ui.dataset.phase=s.phase;ui.dataset.mode='playing';
   ui.innerHTML=`<div class="play-heading"><strong>${PLAY_LABELS[s.kind]}</strong><span class="play-progress">${progress}</span>${['blocks','knitting','beads'].includes(s.kind)?`<span class="play-color-dot" style="--swatch:${PLAY_COLORS[s.color]}" aria-label="${NAMES[s.color]}"></span>`:''}<span class="play-feedback" role="status" aria-live="polite"></span><span class="play-leave"><kbd>Esc</kbd>나가기</span></div><div class="play-shortcuts">${hints.primary.map(keyHint).join('')}</div>${input.selection.expanded?`<div class="play-extra">${hints.extra.map(keyHint).join('')}</div><p class="play-rule">${rule}</p>`:''}`;
-  ui.querySelector('.play-feedback').textContent=s.message;ui.querySelector('.play-feedback').title=s.message;
+  const feedback=ui.querySelector('.play-feedback'),text=speechCaption?`${speechCaption.name} · ${speechCaption.text}`:s.message;feedback.textContent=text;feedback.title=text;
  }
  function act(action,data={}){
   if(!enabled||!canInteract()||!game||document.hidden)return false;
@@ -124,6 +124,8 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
   activateRay(source){const target=hit(source);return Boolean(target&&act(target.action,target.data));},
   dispatchIntent(intent){if(!enabled||!canInteract()||document.hidden)return false;return input.dispatch(intent);},
   handleKey(event){if(!enabled||!canInteract()||document.hidden||getImmersive())return false;return input.key(event);},
+  setSpeechCaption(caption){speechCaption=caption;const feedback=ui.querySelector('.play-feedback');if(feedback){const text=caption?`${caption.name} · ${caption.text}`:game?.snapshot.message??'';feedback.textContent=text;feedback.title=text;}},
+  get voiceProgress(){if(!game||!enabled)return null;const s=game.snapshot;return {kind:s.kind,phase:s.phase,rounds:s.rounds.length,result:s.rounds.at(-1)?.result??0,caught:s.caught,heat:s.heat};},
   get kind(){return game?.kind;},get heat(){return game?.heat;},
   get snapshot(){
    if(!game)return null;camera.updateMatrixWorld(true);const r=canvas.getBoundingClientRect();

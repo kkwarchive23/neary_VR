@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "referenceText": "안녕하세요. 함께 천천히 해봐요. 편하게 이야기 나눠요.",
+  "voices": [
+    {
+      "id": "ko-female-20-1",
+      "gender": "female",
+      "ageGroup": 20,
+      "variant": 1,
+      "seed": 477,
+      "description": "Native Korean female voice, a young adult in their mid twenties, clear and light resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-20-2",
+      "gender": "female",
+      "ageGroup": 20,
+      "variant": 2,
+      "seed": 578,
+      "description": "Native Korean female voice, a young adult in their mid twenties, clear and light resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-30-1",
+      "gender": "female",
+      "ageGroup": 30,
+      "variant": 1,
+      "seed": 647,
+      "description": "Native Korean female voice, an adult in their mid thirties, settled, clear resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-30-2",
+      "gender": "female",
+      "ageGroup": 30,
+      "variant": 2,
+      "seed": 748,
+      "description": "Native Korean female voice, an adult in their mid thirties, settled, clear resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-40-1",
+      "gender": "female",
+      "ageGroup": 40,
+      "variant": 1,
+      "seed": 817,
+      "description": "Native Korean female voice, an adult in their mid forties, mature, grounded resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-40-2",
+      "gender": "female",
+      "ageGroup": 40,
+      "variant": 2,
+      "seed": 918,
+      "description": "Native Korean female voice, an adult in their mid forties, mature, grounded resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-50-1",
+      "gender": "female",
+      "ageGroup": 50,
+      "variant": 1,
+      "seed": 987,
+      "description": "Native Korean female voice, an adult in their mid fifties, warm, gently textured resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-50-2",
+      "gender": "female",
+      "ageGroup": 50,
+      "variant": 2,
+      "seed": 1088,
+      "description": "Native Korean female voice, an adult in their mid fifties, warm, gently textured resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-60-1",
+      "gender": "female",
+      "ageGroup": 60,
+      "variant": 1,
+      "seed": 1157,
+      "description": "Native Korean female voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-female-60-2",
+      "gender": "female",
+      "ageGroup": 60,
+      "variant": 2,
+      "seed": 1258,
+      "description": "Native Korean female voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-20-1",
+      "gender": "male",
+      "ageGroup": 20,
+      "variant": 1,
+      "seed": 1177,
+      "description": "Native Korean male voice, a young adult in their mid twenties, clear and light resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-20-2",
+      "gender": "male",
+      "ageGroup": 20,
+      "variant": 2,
+      "seed": 1278,
+      "description": "Native Korean male voice, a young adult in their mid twenties, clear and light resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-30-1",
+      "gender": "male",
+      "ageGroup": 30,
+      "variant": 1,
+      "seed": 1347,
+      "description": "Native Korean male voice, an adult in their mid thirties, settled, clear resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-30-2",
+      "gender": "male",
+      "ageGroup": 30,
+      "variant": 2,
+      "seed": 1448,
+      "description": "Native Korean male voice, an adult in their mid thirties, settled, clear resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-40-1",
+      "gender": "male",
+      "ageGroup": 40,
+      "variant": 1,
+      "seed": 1517,
+      "description": "Native Korean male voice, an adult in their mid forties, mature, grounded resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-40-2",
+      "gender": "male",
+      "ageGroup": 40,
+      "variant": 2,
+      "seed": 1618,
+      "description": "Native Korean male voice, an adult in their mid forties, mature, grounded resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-50-1",
+      "gender": "male",
+      "ageGroup": 50,
+      "variant": 1,
+      "seed": 1687,
+      "description": "Native Korean male voice, an adult in their mid fifties, warm, gently textured resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-50-2",
+      "gender": "male",
+      "ageGroup": 50,
+      "variant": 2,
+      "seed": 1788,
+      "description": "Native Korean male voice, an adult in their mid fifties, warm, gently textured resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    },
+    {
+      "id": "ko-male-60-1",
+      "gender": "male",
+      "ageGroup": 60,
+      "variant": 1,
+      "seed": 1857,
+      "description": "Native Korean male voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false,
+      "referenceTrim": {
+        "start": 2.51,
+        "end": 8.95,
+        "note": "audited word times 2.86-8.60; retain 350ms margins; only for overlong reference"
+      }
+    },
+    {
+      "id": "ko-male-60-2",
+      "gender": "male",
+      "ageGroup": 60,
+      "variant": 2,
+      "seed": 1958,
+      "description": "Native Korean male voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
+      "ageVerified": false
+    }
+  ],
+  "lines": {
+    "whisper-hello": {
+      "mode": "whisper",
+      "text": "반가워요. 우리 편하게 이야기해요.",
+      "emotion": "friendly, intimate and relaxed"
+    },
+    "whisper-chat": {
+      "mode": "whisper",
+      "text": "오늘은 어떻게 지내셨어요?",
+      "emotion": "warm curiosity, with a small natural pause"
+    },
+    "cards-hello": {
+      "mode": "normal",
+      "text": "같이 한 판 해봐요.",
+      "emotion": "welcoming and lightly playful"
+    },
+    "cards-win": {
+      "mode": "normal",
+      "text": "이번에는 제가 이겼네요.",
+      "emotion": "a restrained smile, not gloating"
+    },
+    "cards-lose": {
+      "mode": "normal",
+      "text": "잘하셨어요. 다음 판도 해봐요.",
+      "emotion": "friendly encouragement"
+    },
+    "cards-draw": {
+      "mode": "normal",
+      "text": "같은 숫자네요.",
+      "emotion": "mild amused surprise"
+    },
+    "fishing-hello": {
+      "mode": "normal",
+      "text": "같이 천천히 기다려봐요.",
+      "emotion": "calm and unhurried"
+    },
+    "fishing-bite": {
+      "mode": "normal",
+      "text": "지금이에요. 당겨봐요.",
+      "emotion": "quiet alertness, a little quicker"
+    },
+    "fishing-caught": {
+      "mode": "normal",
+      "text": "잡았네요. 축하해요.",
+      "emotion": "genuine, gentle delight"
+    },
+    "fishing-missed": {
+      "mode": "normal",
+      "text": "괜찮아요. 다시 해봐요.",
+      "emotion": "reassuring and warm"
+    },
+    "campfire-hello": {
+      "mode": "normal",
+      "text": "불 보면서 잠깐 쉬어가요.",
+      "emotion": "relaxed, reflective"
+    },
+    "campfire-warm": {
+      "mode": "normal",
+      "text": "한결 따뜻해졌네요.",
+      "emotion": "contented and at ease"
+    },
+    "campfire-calm": {
+      "mode": "normal",
+      "text": "잔잔해서 좋네요.",
+      "emotion": "softly appreciative"
+    }
+  },
+  "whisperReferenceText": "반가워요. 우리 편하게 이야기해요."
+}

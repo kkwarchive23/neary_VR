@@ -118,6 +118,13 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       for(const slot of definitions.filter(s=>s.levelGroup==='lower')){const g=groups.get(slot.slotId),light=new THREE.PointLight('#ffb46c',0,2.3,2);light.position.set(g.x,g.floorY+(g.id==='grand-lounge'?.42:0)+.58,g.z);scene.add(light);warmth.set(slot.slotId,light);}
       library=await loadMeetingActors(import.meta.env.BASE_URL);if(disposed){library.dispose();return;}sync();
     },
+    get voiceContext(){
+      const joined=state?.joined,progress=workbench.voiceProgress;
+      if(!joined||!progress||progress.phase==='complete'||meetup.isOpen(joined.serverId))return null;
+      const server=state.servers.get(joined.serverId);
+      return {kind:'meeting',id:joined.serverId,active:true,activity:server.activityType,participants:server.participants.filter(p=>!p.user),progress};
+    },
+    setSpeechCaption:caption=>workbench.setSpeechCaption(caption),
     get actorLibrary(){return library;},
     get modalActive(){return creation.active||participationOpen;},
     get seated(){return Boolean(state?.joined);},

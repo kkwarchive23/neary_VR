@@ -1,0 +1,2 @@
+.npc-voice-caption{position:fixed;z-index:27;bottom:92px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;margin:0;padding:8px 14px;border-radius:12px;background:rgba(23,24,26,.6);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);color:#efeeec;font:400 13px/19px 'Wanted Sans',sans-serif;text-align:center;pointer-events:none;}
+.npc-voice-caption[hidden]{display:none!important;}

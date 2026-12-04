@@ -1,0 +1,3 @@
+# Local authoring only. No Python/model weights are shipped to the browser.
+mlx-audio==0.4.4
+imageio-ffmpeg==0.8.2
