@@ -30,10 +30,15 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
     camera.getWorldPosition(eye);const d=target.clone().sub(eye).normalize(),yaw=Math.atan2(-d.x,-d.z)-rig.rotation.y,pitch=Math.asin(THREE.MathUtils.clamp(d.y,-1,1));
     camera.rotation.y+=Math.atan2(Math.sin(yaw-camera.rotation.y),Math.cos(yaw-camera.rotation.y))*amount;camera.rotation.x+= (pitch-camera.rotation.x)*amount;
   }
+  function accept(){
+    if(!state.accept())return false;
+    npcs.setTalking(state.partner,true);remoteView={kind:'active',partner:state.partner,nodeId:'430:933'};
+    setModal(false);onPoseChange();return true;
+  }
   function act(action){
     if(disposed||document.hidden)return false;
     if(action==='reject'||action==='end')return stop();
-    if(action==='accept'&&state.accept()){remoteView={kind:'active',partner:state.partner,nodeId:'430:933'};setModal(false);onPoseChange();return true;}
+    if(action==='accept')return accept();
     if(action==='request'&&state.request()){remoteView={kind:'incoming',partner:state.partner,nodeId:'430:912'};return true;}
     if(action==='meetup'&&state.phase==='active'){
       const p=peer();if(!p)return false;let anchor;
@@ -59,7 +64,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
     handleKey(event){
       if(event.target.closest?.('.meeting-place-face'))return true;
       if(state.phase==='idle')return false;
-      if(event.code==='Escape'){stop();return true;}
+      if(event.code==='Escape')return stop();
       if(state.phase==='incoming'){if(event.code==='Enter')act('accept');return true;}
       if(event.target.closest?.('.whisper-card'))return false;
       if(state.phase==='offer'&&event.code==='Enter'){act('request');return true;}
@@ -72,17 +77,18 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       if(disposed)return;
       const running=active&&!document.hidden,now=performance.now(),elapsed=running&&lastNow!==null?Math.max(0,(now-lastNow)/1000):0;lastNow=running?now:null;
       const peers=npcs.peers,nearIds=peers.filter(p=>p.position.distanceTo(rig.position)<4).map(p=>p.id);
-      const endingSession=state.sessionId,released=state.tick(elapsed,{active:running,nearIds});if(released){meetup.remove(endingSession);npcs.release(released);remoteView=null;boardHost=null;}
+      const previousPhase=state.phase,endingSession=state.sessionId,released=state.tick(elapsed,{active:running,nearIds});if(released){meetup.remove(endingSession);npcs.release(released);remoteView=null;boardHost=null;}
+      if(previousPhase==='offer'&&state.phase==='incoming'){remoteView={kind:'requesting',partner:state.partner,nodeId:'430:944'};onPoseChange();}
       if(running&&state.phase==='idle'&&canInteract()){
         let candidate;
-        if(terrace.seated&&terrace.choice)candidate=peers.find(p=>p.kind==='seated'&&state.available(p.id)&&adjacentSeats(terrace.seat,p.seat,terrace.seats));
+        if(terrace.seated&&terrace.choice)candidate=peers.find(p=>p.kind==='seated'&&state.available(p.id,'terrace')&&adjacentSeats(terrace.seat,p.seat,terrace.seats));
         else if(!terrace.seated)candidate=peers.filter(p=>p.kind==='walker'&&state.available(p.id)&&blueEncounter(rig.position,p.position)&&visiblePeer(p)).sort((a,b)=>a.position.distanceToSquared(rig.position)-b.position.distanceToSquared(rig.position))[0];
         if(candidate&&state.begin(candidate.id,candidate.kind==='seated'?'terrace':'blue')){npcs.hold(candidate.id);remoteView={kind:candidate.kind==='seated'?'idle':'offer',partner:candidate.id};onPoseChange();}
       }
       const p=peer();
       if(running&&p&&state.phase!=='greeting'&&(!canInteract()||(state.mode==='terrace'?(!terrace.seated||!terrace.choice||!adjacentSeats(terrace.seat,p.seat,terrace.seats)):p.position.distanceTo(rig.position)>4)))stop();
       // NPC recipient uses the same 01 state, then responds locally; live peer/microphone transport is deferred; local NPC speech is separate.
-      if(running&&state.phase==='requesting'&&state.elapsed>=1.1){state.accept();remoteView={kind:'active',partner:state.partner,nodeId:'430:933'};}
+      if(running&&state.phase==='requesting'&&state.elapsed>=1.1)accept();
       const show=running&&canInteract()&&!['idle','greeting'].includes(state.phase)&&!meetup.isOpen(state.sessionId);
       view.update(show?{kind:state.phase,partner:p?.name??''}:null,renderer.xr.isPresenting);setModal(show&&state.phase==='incoming');
       const uiPhase=state.phase;if(uiPhase!==lastPhase){renderer.shadowMap.needsUpdate=true;lastPhase=uiPhase;}

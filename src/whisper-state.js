@@ -2,6 +2,7 @@ import {GATHERING_LAYOUT as L} from './gathering-layout.js';
 
 export const WHISPER_RANGE=2.35;
 export const GREETING_SECONDS=1.8;
+export const TERRACE_INVITE_SECONDS=12;
 export function adjacentSeats(a,b,seats){
   if(!a||!b||a.id===b.id||a.setId!==b.setId||a.tier!==b.tier)return false;
   const row=seats.filter(s=>s.setId===a.setId);
@@ -16,19 +17,21 @@ export function createWhisperState(){
   let phase='idle',partner=null,mode=null,elapsed=0,serial=0,sessionId=null;
   const cooldown=new Map();
   const begin=(next,context)=>{
-    if(phase!=='idle'||!next||!['blue','terrace'].includes(context)||cooldown.has(next))return false;
+    if(phase!=='idle'||!next||!['blue','terrace'].includes(context)||(context==='blue'&&cooldown.has(next)))return false;
     partner=next;mode=context;phase=context==='terrace'?'offer':'incoming';elapsed=0;sessionId=`whisper-${++serial}-${next}`;return true;
   };
   return {
     get phase(){return phase;},get partner(){return partner;},get mode(){return mode;},get sessionId(){return sessionId;},
-    available(id){return !cooldown.has(id);},begin,
+    available(id,context='blue'){return context==='terrace'||!cooldown.has(id);},begin,
     request(){if(phase!=='offer')return false;phase='requesting';elapsed=0;return true;},
     accept(){if(phase!=='incoming'&&phase!=='requesting')return false;phase='active';elapsed=0;return true;},
-    end(){if(!partner||phase==='greeting')return false;phase='greeting';elapsed=0;cooldown.set(partner,{remaining:30,separated:false});return true;},
+    end(){if(!partner||phase==='greeting')return false;phase='greeting';elapsed=0;if(mode==='blue')cooldown.set(partner,{remaining:30,separated:false});return true;},
     tick(delta,{active=true,nearIds=[]}={}){
       if(!active||!Number.isFinite(delta)||delta<0)return null;
       for(const [id,c]of cooldown){c.remaining-=delta;if(!nearIds.includes(id))c.separated=true;if(c.remaining<=0&&c.separated)cooldown.delete(id);}
       elapsed+=delta;
+      // An NPC invitation only opens 01; explicit user consent still owns active.
+      if(mode==='terrace'&&phase==='offer'&&elapsed>=TERRACE_INVITE_SECONDS){phase='incoming';elapsed=0;}
       if(phase==='greeting'&&elapsed>=GREETING_SECONDS){const released=partner;phase='idle';partner=mode=sessionId=null;elapsed=0;return released;}
       return null;
     },

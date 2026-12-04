@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
-import {adjacentSeats,blueEncounter,createWhisperState,GREETING_SECONDS} from '../src/whisper-state.js';
+import {adjacentSeats,blueEncounter,createWhisperState,GREETING_SECONDS,TERRACE_INVITE_SECONDS} from '../src/whisper-state.js';
 import {tableWhisperAnchor,wallWhisperAnchor} from '../src/whisper-anchor.js';
 import {selectTerraceNpcSeats} from '../src/terrace-npc-activity.js';
 import {createMeetingPlaceState} from '../src/meeting-place-state.js';
@@ -24,6 +24,25 @@ test('수락·거절·인사·재접근의 순서를 지키고 다른 상대를 
 });
 test('계단은 신청서를 보낸 후 NPC의 수락 전까지 대화 상태가 되지 않는다',()=>{
   const s=createWhisperState();s.begin('마이','terrace');assert.equal(s.phase,'offer');assert.equal(s.accept(),false);assert.ok(s.request());assert.equal(s.phase,'requesting');assert.equal(s.request(),false);assert.ok(s.accept());
+});
+test('같은 계단 NPC와 여러 번 종료·거절해도 분리나 30초 대기 없이 다시 신청할 수 있다',()=>{
+  const s=createWhisperState();let session;
+  for(let i=0;i<4;i++){
+    assert.ok(s.available('마이','terrace'));assert.ok(s.begin('마이','terrace'));assert.equal(s.phase,'offer');
+    assert.notEqual(s.sessionId,session);session=s.sessionId;
+    if(i%2===0){assert.ok(s.request());assert.ok(s.accept());}
+    else{s.tick(TERRACE_INVITE_SECONDS,{nearIds:['마이']});assert.equal(s.phase,'incoming');}
+    assert.ok(s.end());assert.equal(s.tick(GREETING_SECONDS-.01,{nearIds:['마이']}),null);
+    assert.equal(s.tick(.01,{nearIds:['마이']}),'마이');assert.equal(s.phase,'idle');assert.deepEqual(s.snapshot.cooldowns,[]);
+  }
+});
+test('계단 NPC가 먼저 신청해도 수락 UI를 거쳐야 대화가 시작되고 숨김 시간은 세지 않는다',()=>{
+  const s=createWhisperState();assert.ok(s.begin('롤리','terrace'));
+  s.tick(TERRACE_INVITE_SECONDS-.01);assert.equal(s.phase,'offer');assert.equal(s.accept(),false);
+  s.tick(100,{active:false});assert.equal(s.phase,'offer');s.tick(.01);assert.equal(s.phase,'incoming');
+  s.tick(120);assert.equal(s.phase,'incoming','사용자가 수락하기 전 자동 대화 금지');
+  assert.equal(s.request(),false);assert.equal(s.begin('시론','terrace'),false);assert.ok(s.accept());assert.equal(s.phase,'active');
+  s.tick(TERRACE_INVITE_SECONDS*2);assert.equal(s.phase,'active','대화 중 새 신청서가 덮어쓰지 않음');
 });
 test('세 공예 NPC는 서로 다른 공유 책상에 앉고 바로 옆 자리를 비워둔다',()=>{
   const seats=[...row('single',1),...row('duo',2),...row('trio',3,1),...row('four',4)];const selected=selectTerraceNpcSeats(seats);

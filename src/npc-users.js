@@ -53,8 +53,9 @@ export function createNpcUsers({scene,camera,renderer}){
     },
     occupied(id){return sitters.some(a=>a.activity.seat.id===id);},
     get peers(){return [...actors.map(a=>({id:a.avatar.id,name:a.avatar.nickname,position:a.walker.position,kind:'walker',seat:null})),...sitters.map(a=>({id:a.activity.id,name:a.activity.name,position:a.activity.position,kind:'seated',seat:a.activity.seat}))];},
-    hold(id){if(!this.peers.some(a=>a.id===id))return false;interactions.set(id,{greeting:0});return true;},
-    greet(id){const i=interactions.get(id);if(i)i.greeting=.001;},
+    hold(id){if(!this.peers.some(a=>a.id===id))return false;interactions.set(id,{greeting:0,talking:false});return true;},
+    setTalking(id,talking){const i=interactions.get(id);if(i)i.talking=Boolean(talking);},
+    greet(id){const i=interactions.get(id);if(i){i.talking=false;i.greeting=.001;}},
     release(id){interactions.delete(id);},
     wallPair(id,player){
       if(!actors.some(a=>a.avatar.id===id)||!navigation)return null;
@@ -79,10 +80,10 @@ export function createNpcUsers({scene,camera,renderer}){
         shadow.update(delta,walker.position,eye.distanceTo(appearance.root.position)<22);
         updateLabel({root:appearance.root,name,label},rect);
       }
-      for(const a of sitters){const i=interactions.get(a.activity.id);if(i?.greeting&&!document.hidden)i.greeting+=delta;a.activity.update(time,{talking:Boolean(i),greeting:i?.greeting?Math.min(i.greeting/1.8,1):0});updateLabel(a,rect);}
+      for(const a of sitters){const i=interactions.get(a.activity.id);if(i?.greeting&&!document.hidden)i.greeting+=delta;a.activity.update(time,{talking:Boolean(i?.talking),greeting:i?.greeting?Math.min(i.greeting/1.8,1):0});updateLabel(a,rect);}
     },
     blocksMove(x,z,y,nextX,nextZ){return [...actors.map(a=>a.walker.position),...sitters.map(a=>a.activity.position)].some(p=>Math.abs(y-p.y)<.65&&Math.hypot(nextX-p.x,nextZ-p.z)<NPC_RADIUS+.24&&Math.hypot(nextX-p.x,nextZ-p.z)<Math.hypot(x-p.x,z-p.z));},
-    get snapshot(){return {loaded:actors.length,seated:sitters.map(a=>a.activity.diagnostics),interactions:[...interactions.keys()],characters:actors.map(({avatar,walker,appearance,name,shadow})=>({id:avatar.id,name:avatar.nickname,position:walker.position.toArray(),moving:walker.moving,distance:walker.distance,height:appearance.height,width:appearance.width,triangles:appearance.triangles,stride:appearance.stride,pose:{joints:appearance.rig.bones.length,knees:appearance.rig.legs.map(l=>l.knee.rotation.x),shoulderRoll:appearance.body.rotation.z},shadow:shadow.snapshot,routeLength:walker.route.length,labelVisible:!overlay.hidden&&!name.hidden})),bounds:{inner:navigation?Math.min(...navigation.rings.map(r=>Math.hypot(r[0].x,r[0].z))):0}};},
+    get snapshot(){return {loaded:actors.length,seated:sitters.map(a=>a.activity.diagnostics),interactions:[...interactions.keys()],conversations:[...interactions].map(([id,i])=>({id,talking:i.talking,greeting:Boolean(i.greeting)})),characters:actors.map(({avatar,walker,appearance,name,shadow})=>({id:avatar.id,name:avatar.nickname,position:walker.position.toArray(),moving:walker.moving,distance:walker.distance,height:appearance.height,width:appearance.width,triangles:appearance.triangles,stride:appearance.stride,pose:{joints:appearance.rig.bones.length,knees:appearance.rig.legs.map(l=>l.knee.rotation.x),shoulderRoll:appearance.body.rotation.z},shadow:shadow.snapshot,routeLength:walker.route.length,labelVisible:!overlay.hidden&&!name.hidden})),bounds:{inner:navigation?Math.min(...navigation.rings.map(r=>Math.hypot(r[0].x,r[0].z))):0}};},
     dispose(){if(disposed)return;disposed=true;overlay.remove();sitters.forEach(a=>{a.label.material.map.dispose();a.label.material.dispose();a.activity.dispose();});sitters.length=0;interactions.clear();root.removeFromParent();actors.forEach(a=>{a.shadow.dispose();a.appearance.rig.skeleton.dispose();});disposeModel(root);actors.length=0;},
   };
 }
