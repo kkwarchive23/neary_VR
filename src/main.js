@@ -242,6 +242,7 @@ controllers.forEach(controller => {
   rig.add(controller);
   controller.addEventListener('selectend', () => {
     if (!entrySession.entered || !ready || !renderer.xr.isPresenting) return;
+    npcVoice.gesture();
     controller.getWorldPosition(origin);
     controller.getWorldQuaternion(rotation);
     direction.set(0, 0, -1).applyQuaternion(rotation);
@@ -348,9 +349,7 @@ const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,lo
 }});
 const voiceGesture=()=>npcVoice.gesture();
 document.addEventListener('pointerdown',voiceGesture,{passive:true});document.addEventListener('keydown',voiceGesture);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)npcVoice.suspend();});
-window.addEventListener('blur',()=>npcVoice.suspend());
-window.addEventListener('pagehide', event => { clearInput(); if (!event.persisted) { npcVoice.dispose();voiceCaption.dispose();document.removeEventListener('pointerdown',voiceGesture);document.removeEventListener('keydown',voiceGesture);scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
+window.addEventListener('pagehide', event => { npcVoice.suspend(); clearInput(); if (!event.persisted) { npcVoice.dispose();voiceCaption.dispose();document.removeEventListener('pointerdown',voiceGesture);document.removeEventListener('keydown',voiceGesture);scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 document.addEventListener('pointerlockchange', clearInput);

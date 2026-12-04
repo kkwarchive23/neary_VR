@@ -15,11 +15,11 @@ class FakeAudio{
  play(){this.paused=false;this.plays.push(this.src);return this.rejected?Promise.reject(this.rejected):Promise.resolve();}
  emit(k){this.events.get(k)?.();}
 }
-function fixture({fetcher,hidden=()=>false}={}){
+function fixture({fetcher,hidden=()=>false,lifecycleDocument,lifecycleWindow}={}){
  const audio=new FakeAudio(),captions=[];let requests=0;
  const lines={};for(const id of ['whisper-hello','whisper-chat','cards-hello','cards-win','cards-lose','cards-draw','fishing-hello','fishing-bite','fishing-caught','fishing-missed','campfire-hello','campfire-warm','campfire-calm'])lines[id]={mode:'normal',text:`대사 ${id}`};
  const voices=pool.map(v=>({...v,clips:Object.fromEntries(Object.keys(lines).map(id=>[id,{file:`audio/npcs/${v.id}/${id}.m4a`}] ))}));
- const system=createNpcVoiceSystem({baseUrl:'https://example.test/neary_VR/',storage:memory(),audioFactory:()=>audio,isHidden:hidden,onCaption:c=>captions.push(c),random:()=>0,fetcher:fetcher??(async()=>{requests++;return {ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',lines,voices})};})});
+ const system=createNpcVoiceSystem({baseUrl:'https://example.test/neary_VR/',storage:memory(),audioFactory:()=>audio,isHidden:hidden,lifecycleDocument,lifecycleWindow,onCaption:c=>captions.push(c),random:()=>0,fetcher:fetcher??(async()=>{requests++;return {ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',lines,voices})};})});
  return {system,audio,captions,get requests(){return requests;}};
 }
 test('voice assignments match explicit demographics, balance twenty real candidates and survive reload',()=>{
@@ -87,4 +87,35 @@ test('autoplay rejection retries the same valid clip on a later user gesture, ne
 
 test('old cached whisper catalogue is rejected so a reload cannot replay ASMR speech',async()=>{
  const f=fixture({fetcher:async()=>({ok:true,json:async()=>({version:1,voices:pool,lines:{}})})});f.system.update(whisper());await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);assert.equal(f.system.snapshot.status,'unavailable');f.system.dispose();
+});
+
+
+class LifecycleTarget extends EventTarget{
+ listeners=new Map();
+ addEventListener(type,handler){super.addEventListener(type,handler);this.listeners.set(type,(this.listeners.get(type)??0)+1);}
+ removeEventListener(type,handler){super.removeEventListener(type,handler);this.listeners.set(type,(this.listeners.get(type)??0)-1);}
+ fire(type,props={}){this.dispatchEvent(Object.assign(new Event(type),props));}
+}
+async function audible(f){f.system.update(whisper());await settle();f.system.update(whisper());f.audio.emit('playing');assert.equal(f.audio.muted,false);assert.equal(f.system.snapshot.status,'playing');}
+function silent(f){assert.equal(f.audio.paused,true);assert.equal(f.audio.muted,true);assert.equal(f.audio.src,'');assert.equal(f.system.snapshot.context,null);assert.equal(f.system.snapshot.playing,null);assert.equal(f.system.snapshot.queued,0);assert.equal(f.captions.at(-1),null);}
+test('page close disposes output synchronously, drops queued speech and cannot restart after events/gestures',async()=>{
+ const doc=new LifecycleTarget(),win=new LifecycleTarget(),f=fixture({lifecycleDocument:doc,lifecycleWindow:win});await audible(f);
+ f.system.update(whisper(),22000);win.fire('pagehide',{persisted:false});silent(f);assert.equal(f.system.snapshot.status,'disposed');assert.ok([...doc.listeners.values(),...win.listeners.values()].every(n=>n===0));
+ const count=f.audio.plays.length;for(let i=0;i<4;i++){f.system.update(whisper(),1000);f.system.gesture();f.audio.emit('playing');f.audio.emit('ended');}assert.equal(f.audio.plays.length,count);silent(f);f.system.dispose();
+});
+test('BFCache pagehide and restore stay silent until a new visible user gesture, without replaying a pending clip',async()=>{
+ const win=new LifecycleTarget(),f=fixture({lifecycleWindow:win});await audible(f);win.fire('pagehide',{persisted:true});silent(f);assert.equal(f.system.snapshot.lifecycle.blocked,true);const count=f.audio.plays.length;
+ win.fire('pageshow',{persisted:true});f.system.update(whisper(),1000);f.audio.emit('play');f.audio.emit('playing');f.audio.emit('ended');assert.equal(f.audio.plays.length,count);silent(f);
+ f.system.gesture();f.system.update(whisper());assert.equal(f.audio.plays.length,count+1);assert.equal(f.audio.muted,false);f.system.dispose();
+});
+test('hiding, freezing, focus loss and leaving synchronously mute and clear audio even without another render frame',async()=>{
+ for(const type of ['visibilitychange','freeze','blur','beforeunload']){
+  const doc=new LifecycleTarget(),win=new LifecycleTarget();let hidden=false;const f=fixture({hidden:()=>hidden,lifecycleDocument:doc,lifecycleWindow:win});await audible(f);
+  if(type==='visibilitychange')hidden=true;(type==='freeze'||type==='visibilitychange'?doc:win).fire(type);silent(f);const count=f.audio.plays.length;f.system.update(whisper());if(hidden){f.system.gesture();assert.equal(f.audio.plays.length,count);}
+  hidden=false;f.system.update(whisper());assert.equal(f.audio.plays.length,count,'update alone cannot restart muted speech');f.system.dispose();
+ }
+});
+test('aborted catalog responses and stale play promises cannot resurrect audio after closing',async()=>{
+ const win=new LifecycleTarget();let finish,signal;const f=fixture({lifecycleWindow:win,fetcher:(u,o)=>{signal=o.signal;return new Promise(r=>finish=r);}});f.system.update(whisper());win.fire('pagehide',{persisted:false});assert.ok(signal.aborted);finish({ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',voices:pool,lines:{}})});await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);silent(f);
+ const w=new LifecycleTarget(),late=fixture({lifecycleWindow:w});let resolve;late.audio.play=function(){this.paused=false;this.plays.push(this.src);return new Promise(r=>resolve=r);};late.system.update(whisper());await settle();late.system.update(whisper());w.fire('pagehide',{persisted:false});silent(late);late.audio.paused=false;resolve();await settle();silent(late);assert.equal(late.system.snapshot.status,'disposed');
 });

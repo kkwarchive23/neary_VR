@@ -37,6 +37,12 @@ AAC-LC 모노 24kHz/48kbps 음원을 공통 -23LUFS 목표로 정규화한다. �
 
 [Qwen3-TTS 코드](https://github.com/QwenLM/Qwen3-TTS)와 [원본 VoiceDesign 가중치](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)는 Apache-2.0이다. [MLX VoiceDesign](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit) 및 [Base](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-4bit)의 모델 카드도 Apache-2.0이며 정확한 리비전은 catalog에 보관한다. [MLX Audio](https://github.com/Neywa-Labs/mlx-audio)는 MIT이고 로컬 생성 도구에만 사용한다. 라이선스 원문/출처는 `public/audio/npcs/`에 있다. 모든 기준 음성은 가상의 합성 화자이며 타인의 실제 녹음을 복제하지 않는다.
 
+## 페이지 종료와 음성 정리
+
+음성 시스템이 직접 `beforeunload`, `pagehide`, 페이지 숨김, 포커스 상실, `freeze`를 감시한다. 렌더 프레임이나 자막 정리보다 먼저 오디오를 음소거·정지하고 src를 제거해 로딩/출력을 해제한다. 대기 대사·재시도·문맥·남은 목록 요청도 취소한다. 일반 페이지 종료는 리스너까지 영구 해제하며 종료된 인스턴스는 재생할 수 없다.
+
+브라우저가 페이지를 BFCache에 보관하거나 복원해도 무음 차단 상태를 유지한다. 다시 보이는 페이지에서 사용자가 클릭/키 입력을 하고 유효한 대화 조건이 남아 있어야 재개한다. 늦게 끝나는 목록 요청·play promise·playing 이벤트는 이전 음성을 복구하지 못한다. `node scripts/check-browser-voice-lifecycle.mjs`는 실제 음원 재생 중 페이지 이동/탭 종료와 복원 차단을 검사한다. 합성한 BFCache 이벤트 검사와 실제 탭 닫기는 결과에서 구분한다.
+
 ## 로컬 재생성
 
 Apple Silicon/Python 3.11 이상에서 분리된 가상환경을 사용한다.

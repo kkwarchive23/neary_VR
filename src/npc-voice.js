@@ -2,22 +2,36 @@ import {createNpcVoiceAssignments,createNpcSpeechCues,allowedVoiceContext} from 
 
 // One local output channel, no microphone, speechSynthesis or remote TTS calls.
 // Model weights/inference never share the VR rendering thread.
-export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFactory=()=>new Audio(),onCaption=()=>{},isHidden=()=>document.hidden,random=Math.random}={}){
+export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFactory=()=>new Audio(),onCaption=()=>{},isHidden=()=>document.hidden,random=Math.random,lifecycleDocument=globalThis.document,lifecycleWindow=globalThis.window}={}){
  let catalog=null,assignments=null,catalogPromise=null,context=null,contextKey=null,generation=0,playing=null,queue=[],pendingRetry=null,playRetryAt=0,disposed=false,retryAt=0,clock=0,status='idle',failure=null,loadController=null;
  const cues=createNpcSpeechCues(),audio=audioFactory();audio.preload='none';audio.volume=.8;
- const history=[];let started=0,stopped=0;
- function current(){return !disposed&&!isHidden()&&allowedVoiceContext(context);}
+ const history=[];let started=0,stopped=0,blocked=isHidden(),blockedReason=blocked?'hidden':null,loadGeneration=0,loadTimer=null;
+ const listeners=[];
+ function current(){return !disposed&&!blocked&&!isHidden()&&allowedVoiceContext(context);}
+ function silence(){audio.muted=true;audio.pause();audio.removeAttribute('src');audio.load();}
  function cancel(){
-  generation++;queue=[];playing=null;pendingRetry=null;onCaption(null);audio.pause();audio.removeAttribute('src');audio.load();stopped++;status=disposed?'disposed':'idle';
+  generation++;queue=[];playing=null;pendingRetry=null;silence();stopped++;status=disposed?'disposed':'idle';onCaption(null);
+ }
+ function abortLoading(){
+  loadGeneration++;clearTimeout(loadTimer);loadTimer=null;loadController?.abort();loadController=null;catalogPromise=null;
+ }
+ function suspend(){context=contextKey=null;cues.update(null);cancel();}
+ function block(reason){blocked=true;blockedReason=reason;abortLoading();suspend();}
+ function listen(target,type,handler){if(target?.addEventListener){target.addEventListener(type,handler);listeners.push(()=>target.removeEventListener(type,handler));}}
+ function dispose(){
+  if(disposed)return;disposed=true;blocked=true;blockedReason='disposed';abortLoading();suspend();
+  for(const remove of listeners.splice(0))remove();
+  audio.removeEventListener('play',onPlay);audio.removeEventListener('playing',onPlaying);audio.removeEventListener('ended',onEnded);audio.removeEventListener('error',onError);
  }
  function loadCatalog(){
-  if(catalogPromise||clock<retryAt)return catalogPromise;
-  const controller=loadController=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  if(catalogPromise||clock<retryAt||blocked||disposed)return catalogPromise;
+  const token=++loadGeneration,controller=loadController=new AbortController();
+  const timer=loadTimer=setTimeout(()=>controller.abort(),10000);
   catalogPromise=fetcher(new URL('audio/npcs/catalog.json',baseUrl),{signal:controller.signal,cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('음성 목록을 불러오지 못했어요.');return r.json();}).then(data=>{
-   if(disposed)return;
+   if(disposed||blocked||token!==loadGeneration)return;
    if(data.version!==1||data.privateSpeechMode!=='normal-conversation'||!Array.isArray(data.voices)||!data.voices.length||!data.lines)throw Error('사용 가능한 음성 파일이 없어요.');
    catalog=data;assignments=createNpcVoiceAssignments(catalog.voices,{storage,random});failure=null;
-  }).catch(e=>{if(!disposed){failure=e.name==='AbortError'?'음성 로딩 시간 초과':e.message;status='unavailable';retryAt=clock+15000;}catalogPromise=null;}).finally(()=>{clearTimeout(timer);if(loadController===controller)loadController=null;});
+  }).catch(e=>{if(!disposed&&!blocked&&token===loadGeneration){failure=e.name==='AbortError'?'음성 로딩 시간 초과':e.message;status='unavailable';retryAt=clock+15000;}}).finally(()=>{clearTimeout(timer);if(token===loadGeneration){loadController=null;loadTimer=null;catalogPromise=null;}});
   return catalogPromise;
  }
  function clipUrl(file,hash){
@@ -30,18 +44,19 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   const url=clipUrl(clip.file,clip.sha256);if(!url)return;
   const item={...cue,voiceId:voice.id,text:meta.text,url,expires:clock+(cue.line==='fishing-bite'?1800:6500),generation};
   // Timely bite cues preempt slow dialogue; other progress replaces pending chatter.
-  if(cue.line==='fishing-bite'&&playing){audio.pause();onCaption(null);playing=null;audio.removeAttribute('src');audio.load();}
+  if(cue.line==='fishing-bite'&&playing){silence();onCaption(null);playing=null;}
   queue=[...queue.filter(q=>q.line.endsWith('-hello')).slice(-1),item].slice(-2);pump();
  }
  function pump(){
   if(!current()||playing)return;
   let next;while(queue.length){const q=queue.shift();if(q.generation===generation&&q.expires>=clock){next=q;break;}}
   if(!next)return;playing=next;status='loading';const token=generation;
-  audio.src=next.url;
-  Promise.resolve(audio.play()).catch(e=>{if(token!==generation||playing!==next)return;failure=e.name==='NotAllowedError'?'브라우저의 음성 재생이 차단됐어요.':'음성을 재생하지 못했어요.';status='unavailable';pendingRetry=next;playRetryAt=clock+(e.name==='NotAllowedError'?0:5000);playing=null;onCaption(null);queue=[];});
+  audio.src=next.url;audio.muted=false;
+  Promise.resolve(audio.play()).then(()=>{if(!current()||!playing||playing.generation!==generation)silence();}).catch(e=>{if(token!==generation||playing!==next)return;failure=e.name==='NotAllowedError'?'브라우저의 음성 재생이 차단됐어요.':'음성을 재생하지 못했어요.';status='unavailable';pendingRetry=next;playRetryAt=clock+(e.name==='NotAllowedError'?0:5000);playing=null;onCaption(null);queue=[];});
  }
+ const onPlay=()=>{if(!current()||!playing||playing.generation!==generation)silence();};
  const onPlaying=()=>{
-  if(!playing)return;
+  if(!current()||!playing){silence();return;}
   if(audio.currentSrc&&audio.currentSrc!==playing.url)return;
   if(!current()||playing.generation!==generation||playing.expires<clock){cancel();return;}
   if(status==='playing')return;
@@ -51,12 +66,18 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
  };
  const onEnded=()=>{if(!playing||audio.ended===false||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;status='idle';onCaption(null);pump();};
  const onError=()=>{if(!playing||audio.error===null||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;queue=[];pendingRetry=null;playRetryAt=clock+5000;status='unavailable';failure='음성 파일을 재생하지 못했어요.';onCaption(null);};
- audio.addEventListener('playing',onPlaying);audio.addEventListener('ended',onEnded);audio.addEventListener('error',onError);
- function gesture(){if(disposed||!current()||playing||clock<playRetryAt)return;if(status==='unavailable'){failure=null;status='idle';if(pendingRetry&&pendingRetry.generation===generation&&pendingRetry.expires>=clock){queue=[pendingRetry];pendingRetry=null;pump();}else if(catalog)cues.update(null);}}
+ audio.addEventListener('play',onPlay);audio.addEventListener('playing',onPlaying);audio.addEventListener('ended',onEnded);audio.addEventListener('error',onError);
+ function gesture(){if(disposed||isHidden())return;blocked=false;blockedReason=null;if(!current()||playing||clock<playRetryAt)return;if(status==='unavailable'){failure=null;status='idle';if(pendingRetry&&pendingRetry.generation===generation&&pendingRetry.expires>=clock){queue=[pendingRetry];pendingRetry=null;pump();}else if(catalog)cues.update(null);}}
+ listen(lifecycleDocument,'visibilitychange',()=>{if(isHidden())block('hidden');});
+ listen(lifecycleDocument,'freeze',()=>block('frozen'));
+ listen(lifecycleWindow,'blur',()=>block('blur'));
+ listen(lifecycleWindow,'beforeunload',()=>block('leaving'));
+ listen(lifecycleWindow,'pagehide',event=>{if(event.persisted)block('pagehide');else dispose();});
+ listen(lifecycleWindow,'pageshow',event=>{if(event.persisted)block('restored');});
  return {
   update(next,delta=0){
    if(disposed)return;clock+=Math.max(0,Math.min(delta,1000));
-   const valid=!isHidden()&&allowedVoiceContext(next),key=valid?`${next.kind}:${next.id}`:null;
+   const valid=!blocked&&!isHidden()&&allowedVoiceContext(next),key=valid?`${next.kind}:${next.id}`:null;
    if(key!==contextKey){cancel();contextKey=key;context=valid?next:null;cues.update(null);}else context=valid?next:null;
    if(!valid)return;
    if(!catalog){loadCatalog();return;}
@@ -65,9 +86,9 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
    for(const cue of fresh)enqueue(cue);
    if(playing&&status==='loading'&&playing.expires<clock)cancel();else pump();
   },
-  suspend(){context=contextKey=null;cues.update(null);cancel();},
+  suspend,
   gesture,
-  get snapshot(){return {status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
-  dispose(){if(disposed)return;disposed=true;loadController?.abort();cancel();audio.removeEventListener('playing',onPlaying);audio.removeEventListener('ended',onEnded);audio.removeEventListener('error',onError);},
+  get snapshot(){return {lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
+  dispose,
  };
 }
