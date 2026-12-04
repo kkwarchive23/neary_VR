@@ -15,7 +15,7 @@
     }
   },
   "ageVerification": "Target age and timbre are prompted, not verified human age. Listening review is required.",
-  "whisperVerification": "Only acoustic-check-passing whispered files are enabled. Not all demographics support whispering; no ordinary-voice fallback. Speaker continuity and listening quality are not guaranteed.",
+  "privateSpeechMode": "normal-conversation",
   "voices": [
     {
       "id": "ko-female-20-1",
@@ -25,99 +25,85 @@
       "seed": 477,
       "description": "Native Korean female voice, a young adult in their mid twenties, clear and light resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": true,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
         "whisper-hello": {
           "file": "audio/npcs/ko-female-20-1/whisper-hello.m4a",
-          "sha256": "51f28463bbc8b584f1a1f0f06174d04f16f2bcbc760cd34686d6a2a0b1a6ff0d",
-          "bytes": 31403,
-          "duration": 4.96,
-          "voicedFraction": 0.0339
+          "sha256": "1d77d80a616998b128adc2b8a8a1d093b14cf61a2a3e0a7c2220fded63069d9b",
+          "bytes": 23018,
+          "duration": 3.92
         },
         "whisper-chat": {
           "file": "audio/npcs/ko-female-20-1/whisper-chat.m4a",
-          "sha256": "c6db45db57b52dc19658ce37481685014dddc458368e7727bef8b4f5f193bcc6",
-          "bytes": 13834,
-          "duration": 1.76,
-          "voicedFraction": 0.1875
+          "sha256": "7647895c584b40b1f435518000389adcbf1b7e2b30bfe68599194b638b745e0c",
+          "bytes": 16700,
+          "duration": 2.56
         },
         "cards-hello": {
           "file": "audio/npcs/ko-female-20-1/cards-hello.m4a",
           "sha256": "5308fe8349da2b66b21ca9fa46ef3fb101bef5d3d7411428c02b9604c690df4f",
           "bytes": 13264,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-20-1/cards-win.m4a",
           "sha256": "63aa5e7f09a47d10461274c109ec1b691102d23ebf912ee8035e44f08684ff66",
           "bytes": 22090,
-          "duration": 3.44,
-          "voicedFraction": null
+          "duration": 3.44
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-20-1/cards-lose.m4a",
           "sha256": "61d68311ed4911e665534445def8a995bedfa74acb34083a1475de6b1514bbe6",
           "bytes": 21685,
-          "duration": 3.76,
-          "voicedFraction": null
+          "duration": 3.76
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-20-1/cards-draw.m4a",
           "sha256": "46732022c4629253a321b2ca03d25f991153ab93f709bc6de4eeefd11a657d71",
           "bytes": 13446,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-20-1/fishing-hello.m4a",
           "sha256": "33befcbaeb0eb43e86566188023b7ff4ab33848b6295ad5a987467faa41c6082",
           "bytes": 16584,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-20-1/fishing-bite.m4a",
           "sha256": "1426d9e34f49d80790678b1865f8275aef1ec7643ea29c60e8333fadf75671f8",
           "bytes": 14383,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-20-1/fishing-caught.m4a",
           "sha256": "7a425b49f51828e94112a9dafc38742ef7d9f7467be81ced34697391c31b45c2",
           "bytes": 19551,
-          "duration": 4.0,
-          "voicedFraction": null
+          "duration": 4.0
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-20-1/fishing-missed.m4a",
           "sha256": "f1343791abf82fdab044455da624bb1fd8960d6ebcf4fb1eb5ee3294bdd429e6",
           "bytes": 19551,
-          "duration": 3.6,
-          "voicedFraction": null
+          "duration": 3.6
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-20-1/campfire-hello.m4a",
           "sha256": "d79b2e6d079f9db9239e2cc01d72efc0ce4cf2f267951800a29ec79d798fdc6e",
           "bytes": 16662,
-          "duration": 3.2,
-          "voicedFraction": null
+          "duration": 3.2
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-20-1/campfire-warm.m4a",
           "sha256": "74333e8f72a4fbc20850eb2707d25477716375e8b6826d4ee21ad9d6c9f00029",
           "bytes": 13732,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-20-1/campfire-calm.m4a",
           "sha256": "d1716e322e25238af781b7bf20c17b651a1b18b782bba6f58d9e886bfbec948a",
           "bytes": 13615,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         }
       }
     },
@@ -129,99 +115,85 @@
       "seed": 578,
       "description": "Native Korean female voice, a young adult in their mid twenties, clear and light resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": true,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
         "whisper-hello": {
           "file": "audio/npcs/ko-female-20-2/whisper-hello.m4a",
-          "sha256": "62c13fc0a633d1d07280d52223df1af84bd54ed178567d5e86bfb2134efd271f",
-          "bytes": 36145,
-          "duration": 5.76,
-          "voicedFraction": 0.3226
+          "sha256": "6e64508356d6e2880d1f25253a77d96c8de916ec2da25f9e05eb7f50f6bd3ffe",
+          "bytes": 21926,
+          "duration": 3.44
         },
         "whisper-chat": {
           "file": "audio/npcs/ko-female-20-2/whisper-chat.m4a",
-          "sha256": "3100de8c0230d16925406da29818dde4adc372ac235fc7752cfce910536fad1d",
-          "bytes": 22454,
-          "duration": 3.36,
-          "voicedFraction": 0.2712
+          "sha256": "12672e877b78be99edfd68b4b68438f974552239792b578082dfdabcd5607f30",
+          "bytes": 16875,
+          "duration": 2.56
         },
         "cards-hello": {
           "file": "audio/npcs/ko-female-20-2/cards-hello.m4a",
           "sha256": "f8272bcd7484ae9f6c5a73210727c8bbb9601b8f23fa709e299ad1950558fff0",
           "bytes": 12956,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-20-2/cards-win.m4a",
           "sha256": "a29617047155ffdd3552d54268892e45d1cfcd027966579623b0d3c1f9aa2db0",
           "bytes": 26103,
-          "duration": 3.52,
-          "voicedFraction": null
+          "duration": 3.52
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-20-2/cards-lose.m4a",
           "sha256": "a88b2ad40ac50a4f4ae529c24f91f36969dd39e749e3b80d453b6aa6ae6980ef",
           "bytes": 21977,
-          "duration": 3.44,
-          "voicedFraction": null
+          "duration": 3.44
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-20-2/cards-draw.m4a",
           "sha256": "ea248147e44fc1d71d85422a31ac9ceda3af97948bb8aa099bfea8230a0e270d",
           "bytes": 10817,
-          "duration": 1.68,
-          "voicedFraction": null
+          "duration": 1.68
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-20-2/fishing-hello.m4a",
           "sha256": "af22f4d9ee1d132379a10bd1bf743b705c2b07dcd752a6e67a2b7c4778b8845c",
           "bytes": 16559,
-          "duration": 2.48,
-          "voicedFraction": null
+          "duration": 2.48
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-20-2/fishing-bite.m4a",
           "sha256": "bca9cbfad704f99c194dc3b1106c7283c6efde690d3bb8125be8e406eeb2e683",
           "bytes": 16684,
-          "duration": 2.96,
-          "voicedFraction": null
+          "duration": 2.96
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-20-2/fishing-caught.m4a",
           "sha256": "1d533069ac31ad3b92481d1eabf8d0114841f25c30686afe3bb3b19ca89992a4",
           "bytes": 15858,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-20-2/fishing-missed.m4a",
           "sha256": "b96246df786930c8ca195c2d6a1ae3ea44ec8cce6d8899f41237d9cc20fc1b98",
           "bytes": 17152,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-20-2/campfire-hello.m4a",
           "sha256": "dfdf094e603966cc4b6eef2ab4c22b4c7cccff94febb267c5becc1824d380714",
           "bytes": 16199,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-20-2/campfire-warm.m4a",
           "sha256": "02a44ed023966f9d54443be24c8947cdca3a7e282ea5c67e8d9e1e3bcdc15e6d",
           "bytes": 13128,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-20-2/campfire-calm.m4a",
           "sha256": "11cd766b7bee9e63c4e559ab48d3c8cf23d1203062a5be31763dc0102df86607",
           "bytes": 12496,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         }
       }
     },
@@ -233,85 +205,85 @@
       "seed": 647,
       "description": "Native Korean female voice, an adult in their mid thirties, settled, clear resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-30-1/whisper-hello.m4a",
+          "sha256": "ee7d9169df45c75ee2f0287b7b51d0f6679fbd6b2ed3b8fa90d0f352c888d614",
+          "bytes": 21600,
+          "duration": 3.36
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-30-1/whisper-chat.m4a",
+          "sha256": "4d7b900989a5f28046b7a0dc7cd04681354523ca56b815d743c99dc5b7ecfce4",
+          "bytes": 18126,
+          "duration": 2.64
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-30-1/cards-hello.m4a",
           "sha256": "7faa1b1054944a154a6c5221d2bfc136705e1c91add14ca2cdea56d5b5272938",
           "bytes": 12793,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-30-1/cards-win.m4a",
           "sha256": "33b2148f49e1c0c6f95b3d86f2e1550ea57c41503d7ec2d6ec7ace9bd8cd7afc",
           "bytes": 12021,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-30-1/cards-lose.m4a",
           "sha256": "7485efc93ac2b436cbe6d87ca6f68f79919f9dcc7bb130ff2ebd1a9c7420d8a5",
           "bytes": 22458,
-          "duration": 3.2,
-          "voicedFraction": null
+          "duration": 3.2
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-30-1/cards-draw.m4a",
           "sha256": "d9158efa77ef9c1480077f72e49e8376fd6a88ad5be81d9d0a92e58a6bd0bed2",
           "bytes": 19686,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-30-1/fishing-hello.m4a",
           "sha256": "405562536ca343ef79e6379bdc24b1c3cc75d80c7c93dfa03abc9ee18c72220c",
           "bytes": 14555,
-          "duration": 2.48,
-          "voicedFraction": null
+          "duration": 2.48
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-30-1/fishing-bite.m4a",
           "sha256": "f043f5511ba0e38da3553e9193621b28b9290e89886ec0218849faca6493884c",
           "bytes": 19974,
-          "duration": 3.04,
-          "voicedFraction": null
+          "duration": 3.04
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-30-1/fishing-caught.m4a",
           "sha256": "cd63bb00d9bfb107df8a063fb0f4c463bb7f4fa929e1225dbbc56110ae6d336a",
           "bytes": 18015,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-30-1/fishing-missed.m4a",
           "sha256": "7f3cce590a978b042792c6611e659e2bd4c3238d17baa0424e7792304b85daae",
           "bytes": 19788,
-          "duration": 2.96,
-          "voicedFraction": null
+          "duration": 2.96
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-30-1/campfire-hello.m4a",
           "sha256": "7e155b6dd0cd09f0b9990afdaef0668d3ddbb3e67aa95bcef161c8baf87f9955",
           "bytes": 21027,
-          "duration": 3.12,
-          "voicedFraction": null
+          "duration": 3.12
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-30-1/campfire-warm.m4a",
           "sha256": "258491b215d26a48e387a40d204ac36923e5db7564004d85186f765df380c553",
           "bytes": 11543,
-          "duration": 1.68,
-          "voicedFraction": null
+          "duration": 1.68
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-30-1/campfire-calm.m4a",
           "sha256": "984626bbd1b83b6a084a54448e671695d900371a5b2d73a6ff2d686500255ee7",
           "bytes": 10386,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         }
       }
     },
@@ -323,85 +295,85 @@
       "seed": 748,
       "description": "Native Korean female voice, an adult in their mid thirties, settled, clear resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-30-2/whisper-hello.m4a",
+          "sha256": "2c887e1b575fb44ccd87e3aa4483755403d13d512535e50b728955e849deb586",
+          "bytes": 22195,
+          "duration": 4.08
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-30-2/whisper-chat.m4a",
+          "sha256": "fe36dce86a9c22095889bf646bd78a45f9b927b89e11d86af565079e601c26d2",
+          "bytes": 15168,
+          "duration": 2.72
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-30-2/cards-hello.m4a",
           "sha256": "da111ed7064d6b2291b99253820abe4a51cde023a13c8ef3031aa28eb4ab61d9",
           "bytes": 12057,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-30-2/cards-win.m4a",
           "sha256": "a025c5353fddc6618a0cfc53a5373a3dbf4e671cd297976f8913ec7055153e64",
           "bytes": 15355,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-30-2/cards-lose.m4a",
           "sha256": "0276615e2b8fbfd04d204844e52582bac7053006ee76098c0e29d9f578a86d78",
           "bytes": 21810,
-          "duration": 3.84,
-          "voicedFraction": null
+          "duration": 3.84
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-30-2/cards-draw.m4a",
           "sha256": "cf75a5dd5fbe66988272bbe0237b0c416a58080be850d82fb866a23b2f22a73f",
           "bytes": 11085,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-30-2/fishing-hello.m4a",
           "sha256": "9b135b5b6885c4dad6c59d56b9a0ad11d9ccbbc59dc94413408c2f62bdabbeab",
           "bytes": 14781,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-30-2/fishing-bite.m4a",
           "sha256": "6c90fcec81470d09160f6066e4ee4caa50cb385d0ddfe5e9c0f801a9091dd266",
           "bytes": 19419,
-          "duration": 3.44,
-          "voicedFraction": null
+          "duration": 3.44
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-30-2/fishing-caught.m4a",
           "sha256": "72563bbaeaad5122055ee1bcaaa773f0fed5680eec47dc5b9988ca5e928cb877",
           "bytes": 19025,
-          "duration": 3.28,
-          "voicedFraction": null
+          "duration": 3.28
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-30-2/fishing-missed.m4a",
           "sha256": "b65f6114f9af77161c9636197f0aa2a57eba878e302321dc4983884d643afe0e",
           "bytes": 17665,
-          "duration": 3.44,
-          "voicedFraction": null
+          "duration": 3.44
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-30-2/campfire-hello.m4a",
           "sha256": "06d782a00406de27f41ccd869324348c4eb1099f20d31d863f7c2f2eaf133da9",
           "bytes": 15655,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-30-2/campfire-warm.m4a",
           "sha256": "40a48f5f8e11e2e78dd101b370f13dd0bf55c10fb522db9080d4aea4e3ec80de",
           "bytes": 14008,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-30-2/campfire-calm.m4a",
           "sha256": "d1c3483203a4ad2d954ec997abb28dbc3f45d894f34658154ebe77383780b806",
           "bytes": 11382,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         }
       }
     },
@@ -413,99 +385,85 @@
       "seed": 817,
       "description": "Native Korean female voice, an adult in their mid forties, mature, grounded resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": true,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
         "whisper-hello": {
           "file": "audio/npcs/ko-female-40-1/whisper-hello.m4a",
-          "sha256": "b6fc586c3a443d8654641b47f8d697a3499c0efbd768dcbeefe3c56ea32cfa12",
-          "bytes": 30158,
-          "duration": 4.72,
-          "voicedFraction": 0.011
+          "sha256": "bd43b6de42a01217bef0ad546cc83411b2136a4c940da595a6cc0112ac0c04a0",
+          "bytes": 24100,
+          "duration": 3.68
         },
         "whisper-chat": {
           "file": "audio/npcs/ko-female-40-1/whisper-chat.m4a",
-          "sha256": "827a8c809cdb488a43fba611831a31834fbeec26846e161d219e74ba7cfa7dc4",
-          "bytes": 20274,
-          "duration": 3.12,
-          "voicedFraction": 0.1509
+          "sha256": "fa5ffbd7d9dc4260fe9dfcbe73a04dfe673e1509ad22f59cfe04e2dd526d9e87",
+          "bytes": 19732,
+          "duration": 2.96
         },
         "cards-hello": {
           "file": "audio/npcs/ko-female-40-1/cards-hello.m4a",
           "sha256": "a91cb90ffa9fe48364b505418e511f1704b9aa637a3b631332dab846cffbdfbf",
           "bytes": 13835,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-40-1/cards-win.m4a",
           "sha256": "c138428a086c6b6f0cc8d98a231a5772d82ad91bd10e7f31685e89481cb15c5b",
           "bytes": 16520,
-          "duration": 2.48,
-          "voicedFraction": null
+          "duration": 2.48
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-40-1/cards-lose.m4a",
           "sha256": "d57301ea7452107952bd04312e1e15300c86c48d1151e284a555201dd3bdab7f",
           "bytes": 21984,
-          "duration": 3.36,
-          "voicedFraction": null
+          "duration": 3.36
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-40-1/cards-draw.m4a",
           "sha256": "ede2f8bb7dd272014f3a5e7bbb2df242248fe3ce62349d36af2a9be6ccede7f4",
           "bytes": 15257,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-40-1/fishing-hello.m4a",
           "sha256": "840bda1d96a6cbdce849636c4a7279be7c26cbef30bd3a78b633912cbb6a2982",
           "bytes": 19688,
-          "duration": 3.28,
-          "voicedFraction": null
+          "duration": 3.28
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-40-1/fishing-bite.m4a",
           "sha256": "efd8c4bed838edd7e8c24f4a9d860939f86bdad773057ec65e71ee9fe09d8a6e",
           "bytes": 20889,
-          "duration": 3.12,
-          "voicedFraction": null
+          "duration": 3.12
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-40-1/fishing-caught.m4a",
           "sha256": "a3ff4ab7e78be905c065f75f7d213a8da136a9b85428bac4a62a0ef476106232",
           "bytes": 16160,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-40-1/fishing-missed.m4a",
           "sha256": "7546f60730bac6a4cd465ebb6c975c4fde9ec6e4f7d33362ea33749c5da06ded",
           "bytes": 16510,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-40-1/campfire-hello.m4a",
           "sha256": "576d8c1167405df544d1f410cb202afbda0cb4f37234a886e3d6bbab9c8f1e0b",
           "bytes": 18636,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-40-1/campfire-warm.m4a",
           "sha256": "472003486b331755132f992d8f17ef263530080e3949ec67c950e07736ac6b5b",
           "bytes": 16213,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-40-1/campfire-calm.m4a",
           "sha256": "915c760c5b95ecb2f0d029a4dfb00782d230a6791480f7d351f1529fa5f83df0",
           "bytes": 13729,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         }
       }
     },
@@ -517,85 +475,85 @@
       "seed": 918,
       "description": "Native Korean female voice, an adult in their mid forties, mature, grounded resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-40-2/whisper-hello.m4a",
+          "sha256": "17a021cf22eb172029a8f33b83a01025f15854b175d4520dff134530fb07522c",
+          "bytes": 21146,
+          "duration": 3.28
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-40-2/whisper-chat.m4a",
+          "sha256": "965a4f5f2427e705809ee99980e622f15df8f18ae72eeab107ff871910d1b41b",
+          "bytes": 17878,
+          "duration": 2.72
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-40-2/cards-hello.m4a",
           "sha256": "d96a7191d25c11263020dc4e33d9492a217a45e2044488ef91dfa4c29c309974",
           "bytes": 15027,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-40-2/cards-win.m4a",
           "sha256": "c0b8d728c5d5a880d8b586ce629d307fdcbd0fad7c0401e535258bca78ff5733",
           "bytes": 19953,
-          "duration": 3.04,
-          "voicedFraction": null
+          "duration": 3.04
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-40-2/cards-lose.m4a",
           "sha256": "f043d86742f7b5d0bfe5dc29bac01d38b5423231abdeea65a40bdf78661239c2",
           "bytes": 28210,
-          "duration": 4.48,
-          "voicedFraction": null
+          "duration": 4.48
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-40-2/cards-draw.m4a",
           "sha256": "c9c67ce732cd3468f19b9b9f64a935d31ea6703e686049971df634c373c52d7c",
           "bytes": 9958,
-          "duration": 1.44,
-          "voicedFraction": null
+          "duration": 1.44
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-40-2/fishing-hello.m4a",
           "sha256": "bab5221e5efe94591bde5c57184cf7f79746f337897fe1ae556e3e0db7de7779",
           "bytes": 30263,
-          "duration": 4.64,
-          "voicedFraction": null
+          "duration": 4.64
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-40-2/fishing-bite.m4a",
           "sha256": "09ada37dd97dca4ce965e425baf3fd3f7d09d25fe502a1d918ed8ee9d88c8dbc",
           "bytes": 23898,
-          "duration": 3.68,
-          "voicedFraction": null
+          "duration": 3.68
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-40-2/fishing-caught.m4a",
           "sha256": "539a863005d18aa9961bf5b75f4f55b38b403869b8de6107485f8ed97ef7670a",
           "bytes": 12541,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-40-2/fishing-missed.m4a",
           "sha256": "6535ec7789e7da96abf8706ef62bbc928388992d001093939e49901cb7f9f5b1",
           "bytes": 14003,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-40-2/campfire-hello.m4a",
           "sha256": "7403da20e5ab635bcb3db48821e3f95f43f5d18eb801d5282ac1a96282ab9e18",
           "bytes": 26789,
-          "duration": 4.16,
-          "voicedFraction": null
+          "duration": 4.16
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-40-2/campfire-warm.m4a",
           "sha256": "da4728bb3c2904c947c4a8fb11c259c4ac0eeb5429b96bd73b983368c492b366",
           "bytes": 22063,
-          "duration": 3.44,
-          "voicedFraction": null
+          "duration": 3.44
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-40-2/campfire-calm.m4a",
           "sha256": "141912ddff371dc178d05ffd5c86a3039130878a3f85c86b1641a4248c3a7f12",
           "bytes": 12486,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         }
       }
     },
@@ -607,85 +565,85 @@
       "seed": 987,
       "description": "Native Korean female voice, an adult in their mid fifties, warm, gently textured resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-50-1/whisper-hello.m4a",
+          "sha256": "deebd5f8b452fb60f64bc7dbdbf5c8bfea0c7d67c8aabb4f3c2df6cdd13f38c0",
+          "bytes": 20854,
+          "duration": 3.68
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-50-1/whisper-chat.m4a",
+          "sha256": "d62e575296d9cd35de699edf05b611aae4b7844b7caf71dec12fc63b6d70dff6",
+          "bytes": 12522,
+          "duration": 2.24
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-50-1/cards-hello.m4a",
           "sha256": "af51231f900200b88c51e64c4f229ccf674d395638cb1811a93980a3e0c73648",
           "bytes": 12592,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-50-1/cards-win.m4a",
           "sha256": "11deba6fb26b4b13d45dfd31daffcdcd77e74f4424830990ea284af9bca5865d",
           "bytes": 14190,
-          "duration": 2.48,
-          "voicedFraction": null
+          "duration": 2.48
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-50-1/cards-lose.m4a",
           "sha256": "7ee5d91ad008f6a812cb443d8eff7eb8030299e96a7a487e8615d1be5880eb1d",
           "bytes": 19914,
-          "duration": 3.28,
-          "voicedFraction": null
+          "duration": 3.28
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-50-1/cards-draw.m4a",
           "sha256": "3aeffffe7cb824ce9677b926ed4d306aed7e42007070535ed611e985c44fdda4",
           "bytes": 9398,
-          "duration": 1.6,
-          "voicedFraction": null
+          "duration": 1.6
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-50-1/fishing-hello.m4a",
           "sha256": "2151b7111afafd64c4046df3dd52eb0ecd3f10bc23b99989e65cf17c356501f5",
           "bytes": 13479,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-50-1/fishing-bite.m4a",
           "sha256": "4276ac345f3e1f4c1b887e1e0fa4df8bd289b444d650bc5948233a0e6521c7e8",
           "bytes": 13742,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-50-1/fishing-caught.m4a",
           "sha256": "9f574251dd63cb72ed5d5455da07a1210fdad5f8fc201f54bdb75aadea0def7b",
           "bytes": 17820,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-50-1/fishing-missed.m4a",
           "sha256": "c7b9f87e4316f2e6214c4d5a58878bf4e4d1bc972b78d923cd2af3bf0aecd414",
           "bytes": 15506,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-50-1/campfire-hello.m4a",
           "sha256": "6fbe6dfb8ef482342bddefa244cd4aef7274f726e58a53d3c6ba8554708b43fe",
           "bytes": 14352,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-50-1/campfire-warm.m4a",
           "sha256": "ae7da9af62553dbc06677eb9b12e7988f2a8e08de77732716062964a22be289a",
           "bytes": 13083,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-50-1/campfire-calm.m4a",
           "sha256": "fcede142c6c2cf3e8d5e9d6ea823aee7dfa2060151addb18251559b50be53b58",
           "bytes": 11691,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         }
       }
     },
@@ -697,85 +655,85 @@
       "seed": 1088,
       "description": "Native Korean female voice, an adult in their mid fifties, warm, gently textured resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-50-2/whisper-hello.m4a",
+          "sha256": "6137bcb541451bd36e8111becba7e193aa8c1f5b4c166023268e2dd05a91730f",
+          "bytes": 26446,
+          "duration": 4.16
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-50-2/whisper-chat.m4a",
+          "sha256": "3b9e69c40a9c11a5df7d81e25bc36d2c3664286af92e4d826ea7d1e800b0a8e0",
+          "bytes": 18243,
+          "duration": 2.56
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-50-2/cards-hello.m4a",
           "sha256": "2a2e02a34428991760d2fe9bdbd6ea8687287a6e789c51ce7ec84f4054d6a91d",
           "bytes": 14901,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-50-2/cards-win.m4a",
           "sha256": "b75e00c3126602be6211987a7ec08a9677f3cf8e4b2bc9db4eab736754a29962",
           "bytes": 15772,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-50-2/cards-lose.m4a",
           "sha256": "f18a5fc6f9451608006eeae103ec80e75d601c07f4f899cfc575a38323787f58",
           "bytes": 20940,
-          "duration": 2.96,
-          "voicedFraction": null
+          "duration": 2.96
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-50-2/cards-draw.m4a",
           "sha256": "7c3780dc45ddcb4b23286d2bce035d59de76b522521c66969033f0ce212f8753",
           "bytes": 14929,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-50-2/fishing-hello.m4a",
           "sha256": "644b1c1c74f386114b110d96b5f5cd21f713884dc5b87dd43bc7a358eeb1be31",
           "bytes": 17707,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-50-2/fishing-bite.m4a",
           "sha256": "77d79251386a6cc0a19ce9ee45ae1a2a0aee969e9a2dbee74c185ed06f9dbbdf",
           "bytes": 16629,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-50-2/fishing-caught.m4a",
           "sha256": "3d4b411e11f4383136d511fde8159d5664d3459f20a282109bd43d8a9b47c271",
           "bytes": 16965,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-50-2/fishing-missed.m4a",
           "sha256": "e28af43d2783aa3f3f55e04ca7c294ba9b6d5d692217d01cef80a61c0ef2fb5c",
           "bytes": 17685,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-50-2/campfire-hello.m4a",
           "sha256": "2bdb896754e37a35277dd3998f2a645fc09fa12a123b6131e0a7ea6eca473090",
           "bytes": 17568,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-50-2/campfire-warm.m4a",
           "sha256": "0639132ccad484e69f6c996aa55ade26f31eaafdd6881856274c8bbf5ffa385e",
           "bytes": 13532,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-50-2/campfire-calm.m4a",
           "sha256": "6e61255ec3679795284fce3b52f41f5f919e037bb99428031f171089283bf4c4",
           "bytes": 16693,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         }
       }
     },
@@ -787,85 +745,85 @@
       "seed": 1157,
       "description": "Native Korean female voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-60-1/whisper-hello.m4a",
+          "sha256": "d0e0a21d172b060fd20e34299e5dd59bc2f9fe6272357fc307708be43a177516",
+          "bytes": 19964,
+          "duration": 3.36
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-60-1/whisper-chat.m4a",
+          "sha256": "09591c955d671d03d547e340a8ad125520610e9fa9f603ec6117636d05503999",
+          "bytes": 14511,
+          "duration": 2.72
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-60-1/cards-hello.m4a",
           "sha256": "79c73435931d9bc836f2838d524856c8d72620ed1decadcb75a46d0774bd490e",
           "bytes": 12791,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-60-1/cards-win.m4a",
           "sha256": "9ef0d664e9716a9f1815e9e0d13c8d35017aec8965f0d4fa5636b2e2364c7d16",
           "bytes": 19427,
-          "duration": 2.96,
-          "voicedFraction": null
+          "duration": 2.96
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-60-1/cards-lose.m4a",
           "sha256": "4087d2649d9e18d6e41d1312cb7f6da3a0c61e3302b831c8444b5e55b68fac86",
           "bytes": 21563,
-          "duration": 4.0,
-          "voicedFraction": null
+          "duration": 4.0
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-60-1/cards-draw.m4a",
           "sha256": "8e6039c0ac0af962b0a35d4dd30d04768da6acc823effac784522323b1f889cb",
           "bytes": 11589,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-60-1/fishing-hello.m4a",
           "sha256": "cecda1b5e40125f3b69767068a44fe947a7c83102235195abff8889200445edf",
           "bytes": 15223,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-60-1/fishing-bite.m4a",
           "sha256": "ba3bbacc59a56cdbd83efc2396bc804da6e475078049c0f19e409c3b198c4510",
           "bytes": 17562,
-          "duration": 3.12,
-          "voicedFraction": null
+          "duration": 3.12
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-60-1/fishing-caught.m4a",
           "sha256": "26e69a1b3b6ad6d4f5d944286ccc122300b6e3de468107621a2d664ab66d04da",
           "bytes": 14497,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-60-1/fishing-missed.m4a",
           "sha256": "efabcf0ad860f5794303e1fecf92b5af50bd5c91b8e2ec3a6f0ad31d7aca6e5b",
           "bytes": 18200,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-60-1/campfire-hello.m4a",
           "sha256": "ca13498ec752f4f37283dbf752594bf2aecd9944c80af06ba8dfb8b0685cf3e7",
           "bytes": 16599,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-60-1/campfire-warm.m4a",
           "sha256": "662805d68b7e507f322c4c43f8e94193855c5ba231071f7494899cb617eedb8e",
           "bytes": 12918,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-60-1/campfire-calm.m4a",
           "sha256": "1be2bfb141e4fe524268e3106bb27e92445bff87acb25b6fbac15762db188c10",
           "bytes": 11269,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         }
       }
     },
@@ -877,85 +835,85 @@
       "seed": 1258,
       "description": "Native Korean female voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-female-60-2/whisper-hello.m4a",
+          "sha256": "cf18bef5106ecce85aeba8402c17dd60384f5e961d2382af3e3ff3eafe800a96",
+          "bytes": 25287,
+          "duration": 4.08
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-female-60-2/whisper-chat.m4a",
+          "sha256": "712228fe91289abd2dff6404ce786dffebead470420f77694b62a2e47de2edf6",
+          "bytes": 17426,
+          "duration": 2.88
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-female-60-2/cards-hello.m4a",
           "sha256": "3a941211c98b20780704ffd00274449716ed5e855cdd61af01916b81c3e09532",
           "bytes": 12267,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "cards-win": {
           "file": "audio/npcs/ko-female-60-2/cards-win.m4a",
           "sha256": "0d0588f0694daab73879f7bd0a3c74e455d99c28a47bdf58d45865a57c72057b",
           "bytes": 15044,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-lose": {
           "file": "audio/npcs/ko-female-60-2/cards-lose.m4a",
           "sha256": "2cd3aeff018bf2f83498093432feec0716c1513fdb0f1c19a6669e24f39deafa",
           "bytes": 20614,
-          "duration": 3.12,
-          "voicedFraction": null
+          "duration": 3.12
         },
         "cards-draw": {
           "file": "audio/npcs/ko-female-60-2/cards-draw.m4a",
           "sha256": "ce621396e3fd130c22476242fd1e00f121140467a60ff732e597b0e0c17ae841",
           "bytes": 10084,
-          "duration": 1.52,
-          "voicedFraction": null
+          "duration": 1.52
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-female-60-2/fishing-hello.m4a",
           "sha256": "e21fa1c37a3f58b349f94186a18de1b1181ef1fcead8e20a514bb4b56af420d1",
           "bytes": 20116,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-female-60-2/fishing-bite.m4a",
           "sha256": "9be7bcece39f631a629a7ad3cac440c7e55279609bf72c452e8ad5d6c191cdb2",
           "bytes": 18952,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-female-60-2/fishing-caught.m4a",
           "sha256": "51b1298f1d4f87ae400a0aa84a50c22f4bd8e201105d93e3c45b083c77dbe249",
           "bytes": 19089,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-female-60-2/fishing-missed.m4a",
           "sha256": "fffecba85b56969de1e13561d5ff667408913d442292427c86ef5934e2f563ea",
           "bytes": 19943,
-          "duration": 3.04,
-          "voicedFraction": null
+          "duration": 3.04
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-female-60-2/campfire-hello.m4a",
           "sha256": "64de385514494d09d8a0144fbcde161faefe577a00a847ee9dc9eecd8b96838e",
           "bytes": 20725,
-          "duration": 3.28,
-          "voicedFraction": null
+          "duration": 3.28
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-female-60-2/campfire-warm.m4a",
           "sha256": "adbb5edeac5315b8c3f4711b17a9111928db8534014a1a70aa2a5b32a1e4e17c",
           "bytes": 14211,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-female-60-2/campfire-calm.m4a",
           "sha256": "785ee01126014942b2c1daf88b25686bd428d57fe7fa93a8b89d918c94ea2819",
           "bytes": 14735,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         }
       }
     },
@@ -967,85 +925,85 @@
       "seed": 1177,
       "description": "Native Korean male voice, a young adult in their mid twenties, clear and light resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-20-1/whisper-hello.m4a",
+          "sha256": "ab02f4ef3a6b129be0cb3856cc22f0f8405bd976a22578851c9de378c4534cf6",
+          "bytes": 19698,
+          "duration": 2.72
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-20-1/whisper-chat.m4a",
+          "sha256": "cf1d31122bb970f4ef4802e644652ec3cdc035b2fe9aa0a14c8ee1a63f0765d1",
+          "bytes": 14015,
+          "duration": 2.0
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-20-1/cards-hello.m4a",
           "sha256": "19ea56aa30e35b03436927cbfc86b0f6430eb320b65ae780c380a7265b98cf65",
           "bytes": 10803,
-          "duration": 1.36,
-          "voicedFraction": null
+          "duration": 1.36
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-20-1/cards-win.m4a",
           "sha256": "55c8b6312c574f94da101a8d389774234802a6d1a03f9627c8c83a3eac516530",
           "bytes": 13187,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-20-1/cards-lose.m4a",
           "sha256": "c0403612cc010d59e6c83dfc721c75e4cabefc47cd86096c623e9735222eae90",
           "bytes": 17429,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-20-1/cards-draw.m4a",
           "sha256": "6e72a379976178ecabf4c6e9fbfae94f3a8c24e685adb1697bb7e436e75b1fac",
           "bytes": 9578,
-          "duration": 1.36,
-          "voicedFraction": null
+          "duration": 1.36
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-20-1/fishing-hello.m4a",
           "sha256": "fa567c215acdd76aafbceff6b4e0a804b8fc10ba7ef228af99ae5dd2ec5c1c44",
           "bytes": 14407,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-20-1/fishing-bite.m4a",
           "sha256": "7f7ef4ca5c09cc71b72a032bd109cf1699a10ec1eee548be43a0bcdd64a1d814",
           "bytes": 14775,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-20-1/fishing-caught.m4a",
           "sha256": "572ac839b13504bf4b036d9bea6ef130429ffe655eda3f4b9c7751dead3fce82",
           "bytes": 15992,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-20-1/fishing-missed.m4a",
           "sha256": "8084c07069f4310c37141f7999c313898e37182d413b88ec8fa493726abccc98",
           "bytes": 18287,
-          "duration": 2.88,
-          "voicedFraction": null
+          "duration": 2.88
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-20-1/campfire-hello.m4a",
           "sha256": "1901b2079bbc6e87535db2cd2c08b937f2592f6728721c4b859c0a7be47f769f",
           "bytes": 14968,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-20-1/campfire-warm.m4a",
           "sha256": "d724c85472db7620c47c43de0bf9bea381d1b5f095980ac434f4d809be170665",
           "bytes": 11919,
-          "duration": 1.52,
-          "voicedFraction": null
+          "duration": 1.52
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-20-1/campfire-calm.m4a",
           "sha256": "7c68f1e4b8007b84d823bdb08454b5cc8eb063c5c7e30dd78e63190961e542ea",
           "bytes": 9963,
-          "duration": 1.36,
-          "voicedFraction": null
+          "duration": 1.36
         }
       }
     },
@@ -1057,85 +1015,85 @@
       "seed": 1278,
       "description": "Native Korean male voice, a young adult in their mid twenties, clear and light resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-20-2/whisper-hello.m4a",
+          "sha256": "666458c9493815eb2aae9c6d61dedb06652a9b305030d498855086c508480391",
+          "bytes": 24043,
+          "duration": 3.68
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-20-2/whisper-chat.m4a",
+          "sha256": "bebe125b97b969ac5969adaed314dd2f321b1c7b2f76913b0217760746976951",
+          "bytes": 18536,
+          "duration": 2.88
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-20-2/cards-hello.m4a",
           "sha256": "f73438e64f7eb6f32f5f50e7e8baafc55165ac1a33a3d5e946d333a2f7942197",
           "bytes": 14727,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-20-2/cards-win.m4a",
           "sha256": "89f4f8f69006bd3b81a05300b62987ecb92f0c31069238f3d7fd064b36d68d1c",
           "bytes": 16701,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-20-2/cards-lose.m4a",
           "sha256": "ff28cbeb7e789ecbd7247fa7405b553eb2d944f28aafb58586d490554207f93d",
           "bytes": 18531,
-          "duration": 3.2,
-          "voicedFraction": null
+          "duration": 3.2
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-20-2/cards-draw.m4a",
           "sha256": "cde38d1396503a00928d9f6da50e7804a85148581ab8b5107bf3262317aabe68",
           "bytes": 11173,
-          "duration": 1.68,
-          "voicedFraction": null
+          "duration": 1.68
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-20-2/fishing-hello.m4a",
           "sha256": "40c779b6248e66026b72bb05a1549718357f843bdae91e284990058c7a5bb12c",
           "bytes": 22022,
-          "duration": 3.04,
-          "voicedFraction": null
+          "duration": 3.04
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-20-2/fishing-bite.m4a",
           "sha256": "d9efb88a5422e29484229ed8eee349d0857e07e6ba3f4befa6b24db385c2ea8b",
           "bytes": 16226,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-20-2/fishing-caught.m4a",
           "sha256": "6d2d629a14d9acec63189d1746f01109989750b3e530011c4e32df28a4752fe6",
           "bytes": 13582,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-20-2/fishing-missed.m4a",
           "sha256": "de0054cfedc12388538fa86b7cc41e5de7141761e9d652fbbee2aeace6de476d",
           "bytes": 17641,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-20-2/campfire-hello.m4a",
           "sha256": "2af0abfb830eec193975fbb666d3391fda4bfbe5ed346784077113896b00519b",
           "bytes": 15407,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-20-2/campfire-warm.m4a",
           "sha256": "f528d250045c03d2289d071f6efbc3ee68b4f22b81f1a8f9b53bd3c0bff26284",
           "bytes": 13864,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-20-2/campfire-calm.m4a",
           "sha256": "1ae490a27330b76badc35b7691f45011fdd7d1a37fbc49de08d7dcc868ab82c3",
           "bytes": 12516,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         }
       }
     },
@@ -1147,85 +1105,85 @@
       "seed": 1347,
       "description": "Native Korean male voice, an adult in their mid thirties, settled, clear resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-30-1/whisper-hello.m4a",
+          "sha256": "489c188ff8d7c117247043a30b57902011fdf3af358e98b117785c70fd9a433f",
+          "bytes": 21116,
+          "duration": 3.28
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-30-1/whisper-chat.m4a",
+          "sha256": "0be9d4782252eb1e97f0a89787e149855caec41a1fafcd49991ebb0b525270ff",
+          "bytes": 17957,
+          "duration": 2.72
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-30-1/cards-hello.m4a",
           "sha256": "d40090c9fee09680238b72f4fa895f8e26656b007ca5a314ef31fcb5189fd89e",
           "bytes": 10017,
-          "duration": 1.44,
-          "voicedFraction": null
+          "duration": 1.44
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-30-1/cards-win.m4a",
           "sha256": "a0372e060434198e4fb6712c74490fe8f5d8069b9fa47311d35f829aa4bdd479",
           "bytes": 18189,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-30-1/cards-lose.m4a",
           "sha256": "42964fa3b276b909d7c7e57e011b3f0fc2dd386944389aa90375d4ed2adbf636",
           "bytes": 16717,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-30-1/cards-draw.m4a",
           "sha256": "c41e34c1ede240addfadb3fa49a068b4b1c107ef7a67ba8291501843391f1307",
           "bytes": 9549,
-          "duration": 1.44,
-          "voicedFraction": null
+          "duration": 1.44
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-30-1/fishing-hello.m4a",
           "sha256": "86113571eb860893a9284857424d3f0af450a72bab995d6f3f3b50b3c52a00d4",
           "bytes": 12005,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-30-1/fishing-bite.m4a",
           "sha256": "d431e44be29115b438ae56c291f7d8f31f5e50858063bc873b6dbbfbed658431",
           "bytes": 14218,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-30-1/fishing-caught.m4a",
           "sha256": "c00f68de0be829e47f7204875a1fff60b062a54d9d9859f337bf7140e8509faf",
           "bytes": 19776,
-          "duration": 3.04,
-          "voicedFraction": null
+          "duration": 3.04
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-30-1/fishing-missed.m4a",
           "sha256": "42c658a9c97449007b1ac0b6c9d5b1c1338ecbc7692989ffadef278ff307416f",
           "bytes": 12172,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-30-1/campfire-hello.m4a",
           "sha256": "c3a80458fa9ff6f84a5479d000805de0706b20a664f5c0bd77bfe172075789d8",
           "bytes": 12974,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-30-1/campfire-warm.m4a",
           "sha256": "0464420b3168bc66f12adb27365c7c2e7b0c4e2f92530be69cddb93e13997599",
           "bytes": 14374,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-30-1/campfire-calm.m4a",
           "sha256": "80c6a986ee1b9ba827517b4e08c7375053dbb69271c8a2633aab68c15b42f78f",
           "bytes": 9525,
-          "duration": 1.36,
-          "voicedFraction": null
+          "duration": 1.36
         }
       }
     },
@@ -1237,85 +1195,85 @@
       "seed": 1448,
       "description": "Native Korean male voice, an adult in their mid thirties, settled, clear resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-30-2/whisper-hello.m4a",
+          "sha256": "c81901d97f0f0ba1d67119aca8709c505abf1c8cd90e047e0e3f9f9c231edf1e",
+          "bytes": 20552,
+          "duration": 2.88
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-30-2/whisper-chat.m4a",
+          "sha256": "7fe03e6bdbe4e5b92258de8c549bc342fcc8cd0b96f6c4cdc67053a41f118102",
+          "bytes": 13615,
+          "duration": 2.0
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-30-2/cards-hello.m4a",
           "sha256": "06aef4fa5caae0d2245bf01ff40b74f916fe1b7d17775a4e427cc4972df82db7",
           "bytes": 12159,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-30-2/cards-win.m4a",
           "sha256": "735d0a45f83b9e3c6a2098c29395fb0e190e576622625dc509aadfce6811d709",
           "bytes": 15658,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-30-2/cards-lose.m4a",
           "sha256": "d6b225915dff49662ba4deb8ed005258bccd5515ed54a1208d5d367a8c223069",
           "bytes": 18524,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-30-2/cards-draw.m4a",
           "sha256": "63d3fbf7de587fb454751fff854f881362e47cdf849ad238b7a5df93845cb137",
           "bytes": 9713,
-          "duration": 1.6,
-          "voicedFraction": null
+          "duration": 1.6
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-30-2/fishing-hello.m4a",
           "sha256": "63d2e7083bb96123e8fb21c7335dc1db9db6ab8055a3ad1e45fa26e55ac4bceb",
           "bytes": 17602,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-30-2/fishing-bite.m4a",
           "sha256": "239496f0450ea24b462a8d57657f5a48e80dbb13f4dd31501a1db7e39d677f4c",
           "bytes": 14305,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-30-2/fishing-caught.m4a",
           "sha256": "45356291eb72d23a3607751872546e7b9ef5bbeaf8e9f5851a3fc0a85effbd46",
           "bytes": 17839,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-30-2/fishing-missed.m4a",
           "sha256": "da1036e0f82028f46c1bd8808043e48e3de3f4f1812f30ca23c54c2ee8c90820",
           "bytes": 12723,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-30-2/campfire-hello.m4a",
           "sha256": "ba3efd35eb9b9e315717afe270752c73b9ee85825430395a53b9ca04dc2f2500",
           "bytes": 15974,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-30-2/campfire-warm.m4a",
           "sha256": "af97223a7dd260330b2605396c87409d7acefaefdaaec80c2465de9d28e313d5",
           "bytes": 14407,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-30-2/campfire-calm.m4a",
           "sha256": "f4339d9e9194e5c7f811738736c885e46c7060ef3fb973abc62baf60bfdfd46d",
           "bytes": 10978,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         }
       }
     },
@@ -1327,85 +1285,85 @@
       "seed": 1517,
       "description": "Native Korean male voice, an adult in their mid forties, mature, grounded resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-40-1/whisper-hello.m4a",
+          "sha256": "727a5c5b194c63b4af0328d3caa99b90242a70e12ff71b55ec2dd03f978ab45e",
+          "bytes": 17816,
+          "duration": 2.48
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-40-1/whisper-chat.m4a",
+          "sha256": "f14a3f19c1d85e73a46f1e0fac1daadcf075edb600d0f20915a1bb0677be1de4",
+          "bytes": 18089,
+          "duration": 2.8
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-40-1/cards-hello.m4a",
           "sha256": "1f52980570f0456370f18a0915e4c5c72fdca0d1bae1ef9345874b8156127fd5",
           "bytes": 11345,
-          "duration": 1.52,
-          "voicedFraction": null
+          "duration": 1.52
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-40-1/cards-win.m4a",
           "sha256": "98b8df9184c86d8b81f71b0085c69aa11354985e9ac34ec82dd58a05fb01e3dd",
           "bytes": 13064,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-40-1/cards-lose.m4a",
           "sha256": "4035187777ee542d2e3fa573ba42f5de8ebcadbdbf11ceb1b9d5b1146a091069",
           "bytes": 20158,
-          "duration": 3.12,
-          "voicedFraction": null
+          "duration": 3.12
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-40-1/cards-draw.m4a",
           "sha256": "9b6534046dcb238175ce8fa3754c8b0729a4cf5068727934241389259d5ba544",
           "bytes": 11123,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-40-1/fishing-hello.m4a",
           "sha256": "461552bbad734cb4515509216a90f15f62bc45cbc3344e9ba01a67eed0ee65ab",
           "bytes": 15023,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-40-1/fishing-bite.m4a",
           "sha256": "fa42b6982b9ef0309a227597c07a51ff5a047e829d94b25b8be0b88f63070e63",
           "bytes": 19044,
-          "duration": 2.48,
-          "voicedFraction": null
+          "duration": 2.48
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-40-1/fishing-caught.m4a",
           "sha256": "974e6a3909607c2b51fee765fee9f3fc0a2423a0de2a99c91c83a916b2d8ecd3",
           "bytes": 15180,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-40-1/fishing-missed.m4a",
           "sha256": "1a92fcb7c7207a2a589b957a7fdce48a1c5804cbadbe94b3a9b0fc04d967b893",
           "bytes": 15170,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-40-1/campfire-hello.m4a",
           "sha256": "81eb95ad0d66410b70f3ae03f4c9fda502c88cafd3e1b8287606b25d32f7be0d",
           "bytes": 13607,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-40-1/campfire-warm.m4a",
           "sha256": "045aca031af647607f029d2a13422f7d7c63f9919d9770ca521c638b0607bfe9",
           "bytes": 13440,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-40-1/campfire-calm.m4a",
           "sha256": "0c567fefd9efd4314ce7b0efe662d19235c591b10b58ef9246fe1c78b2480f69",
           "bytes": 13607,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         }
       }
     },
@@ -1417,85 +1375,85 @@
       "seed": 1618,
       "description": "Native Korean male voice, an adult in their mid forties, mature, grounded resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-40-2/whisper-hello.m4a",
+          "sha256": "5a15976e04e8afb0a7f8f8fce7a8952aa821792d589e48ec8fcff0d02b89c8e3",
+          "bytes": 17361,
+          "duration": 2.72
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-40-2/whisper-chat.m4a",
+          "sha256": "3cce02210b6a21dce39095a8966cb67ba738651ddbde47854d89e28a350481bd",
+          "bytes": 14489,
+          "duration": 2.0
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-40-2/cards-hello.m4a",
           "sha256": "4b07893c4cad7e3609014c3eba1b0320f77bf8037d913845ed7d792185815f1c",
           "bytes": 12560,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-40-2/cards-win.m4a",
           "sha256": "980b371eb8824175c53ac93bdaf4fba21b8fd03f1d58dd8a9d3511f0d0751c06",
           "bytes": 15068,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-40-2/cards-lose.m4a",
           "sha256": "20f8024bf502187b5f91f57f79f3f977c40acdacf0796e717183cd836c55e478",
           "bytes": 17911,
-          "duration": 2.8,
-          "voicedFraction": null
+          "duration": 2.8
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-40-2/cards-draw.m4a",
           "sha256": "eb61cc1f599c991c2c6a6696135522e9259909b435928006fdbc612b780befff",
           "bytes": 10084,
-          "duration": 1.44,
-          "voicedFraction": null
+          "duration": 1.44
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-40-2/fishing-hello.m4a",
           "sha256": "cb16299de87e3fc609dd45ad332c4bdc2ca3fcdd982bd3b332e8799f661e88f2",
           "bytes": 15794,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-40-2/fishing-bite.m4a",
           "sha256": "49d4b2b54b124e73181691f61585112e09461d7ca903b5f0f4fb8ed1bc993ab6",
           "bytes": 13979,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-40-2/fishing-caught.m4a",
           "sha256": "8755303f3304e9d739d9d3d506634776bd0c2f4807de2699aa321f622e286643",
           "bytes": 15500,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-40-2/fishing-missed.m4a",
           "sha256": "ce235ec194626d49a5012c78ec9c79951c6d692c9c3dc50b40172039dee27db6",
           "bytes": 15416,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-40-2/campfire-hello.m4a",
           "sha256": "16bcf917dabd13e78933ada4b87677b2c0a1114c67b5988b508d3215403e2cc1",
           "bytes": 12795,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-40-2/campfire-warm.m4a",
           "sha256": "9f59c70b212b377470dee3d772a0892e5a086c482a22fe02c90bd29c6360e490",
           "bytes": 9609,
-          "duration": 1.44,
-          "voicedFraction": null
+          "duration": 1.44
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-40-2/campfire-calm.m4a",
           "sha256": "c12a46b2bf74afa488aa280a920307316c4d4adbc0fc45af3c54f25d1afef32c",
           "bytes": 11783,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         }
       }
     },
@@ -1507,85 +1465,85 @@
       "seed": 1687,
       "description": "Native Korean male voice, an adult in their mid fifties, warm, gently textured resonance. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-50-1/whisper-hello.m4a",
+          "sha256": "ee8e8451a2949c43a0750840a0b6ce8eac2d080e074262f54f148f7d2d251bf1",
+          "bytes": 17969,
+          "duration": 2.8
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-50-1/whisper-chat.m4a",
+          "sha256": "b0b38f84d327d88ba0d67cbb172879abdbeaf081dc2d37a5ea40b41fcaa0f782",
+          "bytes": 11376,
+          "duration": 1.68
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-50-1/cards-hello.m4a",
           "sha256": "53f21d97140d7a6285e84dc4d45f1b5ed4a36171d825d02592594ae61d2da4b2",
           "bytes": 11399,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-50-1/cards-win.m4a",
           "sha256": "d2b89d22107e0e20671c1c65403d7cdd1b3c6df7322fd1beddc9762ce58e2ef3",
           "bytes": 9197,
-          "duration": 1.28,
-          "voicedFraction": null
+          "duration": 1.28
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-50-1/cards-lose.m4a",
           "sha256": "9a380461dce6356175d156c3aca0aa96d6772d80bbf3a1d8ac4fa219b8b92edd",
           "bytes": 16669,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-50-1/cards-draw.m4a",
           "sha256": "579d902e49386d0fb819f5529f2470bb32d9c5436e196fbc90ebcbed4946241a",
           "bytes": 8559,
-          "duration": 1.2,
-          "voicedFraction": null
+          "duration": 1.2
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-50-1/fishing-hello.m4a",
           "sha256": "76148849ae223277d2c6519d04c89cb800761a90faae0a49ff780940fdd673ff",
           "bytes": 13674,
-          "duration": 2.057,
-          "voicedFraction": null
+          "duration": 2.057
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-50-1/fishing-bite.m4a",
           "sha256": "e1725bdd880a09a37b993bcecb38f138abc8148215060b29891a8328101ebd3a",
           "bytes": 14071,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-50-1/fishing-caught.m4a",
           "sha256": "07dcebeb4e06b134dada4bbc0823a4d0ef146c89c0e8e35ed4c4209f8f6e2e3a",
           "bytes": 17822,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-50-1/fishing-missed.m4a",
           "sha256": "d18d720cad79811af4aab56e859f6f295809e45be27b9ebdbfe29234c523d044",
           "bytes": 16896,
-          "duration": 2.72,
-          "voicedFraction": null
+          "duration": 2.72
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-50-1/campfire-hello.m4a",
           "sha256": "a92b56816b87f157178fe3c32f17c75062a4028f88200faceb28bfe62ae40410",
           "bytes": 14353,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-50-1/campfire-warm.m4a",
           "sha256": "9d68a9036852e5a82a7399d3071a4c1cdbefff9e389afe7058a9f0a5590fd5f7",
           "bytes": 11742,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-50-1/campfire-calm.m4a",
           "sha256": "64ecde5636a53e778ce85c9a1b3f018e7cad4e15281b2d28916260207e975253",
           "bytes": 10330,
-          "duration": 1.52,
-          "voicedFraction": null
+          "duration": 1.52
         }
       }
     },
@@ -1597,85 +1555,85 @@
       "seed": 1788,
       "description": "Native Korean male voice, an adult in their mid fifties, warm, gently textured resonance. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-50-2/whisper-hello.m4a",
+          "sha256": "90adc8376144f4c28da668a1d37a996309d16575c0c07eb5a62d10369563c6a5",
+          "bytes": 15738,
+          "duration": 2.56
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-50-2/whisper-chat.m4a",
+          "sha256": "c71c4767eecfffcb8f5ff4434357b5c3301481b8947494bdf6a2e3064642c6f1",
+          "bytes": 12937,
+          "duration": 2.16
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-50-2/cards-hello.m4a",
           "sha256": "0db7868e138e299209aff8d0a556f75e700cb0f8208ada317d497f82de446498",
           "bytes": 9981,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-50-2/cards-win.m4a",
           "sha256": "a338b4debd4e65aa9abe643fb41f6de6148d4186ced947889c3f9037db2bbd77",
           "bytes": 13735,
-          "duration": 2.24,
-          "voicedFraction": null
+          "duration": 2.24
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-50-2/cards-lose.m4a",
           "sha256": "9325eabc8e01360ade3ee96a74d851bbbcde6350e23f36894fa0afef14a5c8c0",
           "bytes": 15022,
-          "duration": 2.56,
-          "voicedFraction": null
+          "duration": 2.56
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-50-2/cards-draw.m4a",
           "sha256": "0d31a77707ef59b7b2609b44d18cd64f0bbe4b9a2fb80b0125e0b7f687ec19bb",
           "bytes": 11030,
-          "duration": 1.68,
-          "voicedFraction": null
+          "duration": 1.68
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-50-2/fishing-hello.m4a",
           "sha256": "4bc1ff2ac24d64c97d763ef21610a3edfa1b7fc21a83708b8e12fe37af266809",
           "bytes": 12831,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-50-2/fishing-bite.m4a",
           "sha256": "d09a28591ad321f7a02e9efdfc0a22cf98c5e4b2ec3441c19caacfaf9d9f6a60",
           "bytes": 13033,
-          "duration": 2.64,
-          "voicedFraction": null
+          "duration": 2.64
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-50-2/fishing-caught.m4a",
           "sha256": "b75d41bc730ecc0154e17182df387fb4d984a61a2b7b24dc02232fb249edbcaf",
           "bytes": 13113,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-50-2/fishing-missed.m4a",
           "sha256": "f5c7db230fbcc79a5701fb6f9ab59c904a7b309ad5684b665939ab1e21fda8c8",
           "bytes": 15519,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-50-2/campfire-hello.m4a",
           "sha256": "3f4363801596a20c88583e09517a05a4c79ad2003e48ab16fa936cec3f35e9fc",
           "bytes": 12691,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-50-2/campfire-warm.m4a",
           "sha256": "e62552345993c2600ae52cc3b9ba52b7aeaefdb554007e6b68c5e184b173429a",
           "bytes": 12330,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-50-2/campfire-calm.m4a",
           "sha256": "9bb652d06bea2fe4a9e3db1056a8589c55a63ca1188460dadca5fe6ff9992ece",
           "bytes": 11086,
-          "duration": 1.92,
-          "voicedFraction": null
+          "duration": 1.92
         }
       }
     },
@@ -1687,104 +1645,85 @@
       "seed": 1857,
       "description": "Native Korean male voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "referenceTrim": {
-        "start": 2.51,
-        "end": 8.95,
-        "note": "audited word times 2.86-8.60; retain 350ms margins; only for overlong reference"
-      },
-      "whisperSupported": true,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
         "whisper-hello": {
           "file": "audio/npcs/ko-male-60-1/whisper-hello.m4a",
-          "sha256": "dca5e4afcde184b8e5c2e3583b1b648aae0fcb69689360241aac789ff14f659e",
-          "bytes": 40565,
-          "duration": 6.44,
-          "voicedFraction": 0.2432
+          "sha256": "770d93cd9aa816782544c0d3b8898908709655df328df7e6e0240c92e915f6e3",
+          "bytes": 18471,
+          "duration": 2.8
         },
         "whisper-chat": {
           "file": "audio/npcs/ko-male-60-1/whisper-chat.m4a",
-          "sha256": "227efabe78cc15f164cceeebc2e7c6bc267745b5d89122df781cd1cdba7e40bc",
-          "bytes": 20477,
-          "duration": 3.12,
-          "voicedFraction": 0.1923
+          "sha256": "05b2b5f48d00fb661353eb3d1c3c071ad31250ad578bc8c2ff5fe84936cdad15",
+          "bytes": 11937,
+          "duration": 1.76
         },
         "cards-hello": {
           "file": "audio/npcs/ko-male-60-1/cards-hello.m4a",
           "sha256": "385f63d1714000bb2c6ba35c40530151613b8778c06ed0ea93aa795dcd9dc833",
           "bytes": 15455,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-60-1/cards-win.m4a",
           "sha256": "d0cdc7247c6cec31c1f3e9082af9b2577e34ae857e2d9138d4de9d453980beb1",
           "bytes": 13252,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-60-1/cards-lose.m4a",
           "sha256": "af8682d10897bdc181f7555193a75a8299566e5a2bbcff158fcdbfe2f66e9b75",
           "bytes": 15970,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-60-1/cards-draw.m4a",
           "sha256": "3dd3a64a992932e75254f2901325219c156277b44bbc822b443960736193628a",
           "bytes": 11174,
-          "duration": 1.6,
-          "voicedFraction": null
+          "duration": 1.6
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-60-1/fishing-hello.m4a",
           "sha256": "2d88b9bca7c15d4fb9c0ac3002e2974e05098164db022341ff1580fec7f98360",
           "bytes": 14119,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-60-1/fishing-bite.m4a",
           "sha256": "fc34b56d983a9e7f58b5a16fa44bf5908a68c32257e3d22b5978fccc862e1241",
           "bytes": 29933,
-          "duration": 4.72,
-          "voicedFraction": null
+          "duration": 4.72
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-60-1/fishing-caught.m4a",
           "sha256": "65c594affb45b4fd74aefcd1ab09b29025e017595e0b6168ed3ce561427392cd",
           "bytes": 11745,
-          "duration": 1.76,
-          "voicedFraction": null
+          "duration": 1.76
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-60-1/fishing-missed.m4a",
           "sha256": "08a33a4a0122413ba39720621928c2dc8b04cdada602719e78d4508a9a3726c3",
           "bytes": 20288,
-          "duration": 3.12,
-          "voicedFraction": null
+          "duration": 3.12
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-60-1/campfire-hello.m4a",
           "sha256": "abfa71d0d892d9e320cce352ed9d7c9f1f9a10e4511c2d3861643658196dd27e",
           "bytes": 12300,
-          "duration": 1.84,
-          "voicedFraction": null
+          "duration": 1.84
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-60-1/campfire-warm.m4a",
           "sha256": "c5079ec60a983a45e9c9454274fca5125ce84e2b45af9a197c6f9a7794d58c22",
           "bytes": 13528,
-          "duration": 2.0,
-          "voicedFraction": null
+          "duration": 2.0
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-60-1/campfire-calm.m4a",
           "sha256": "1450d612829991e2e4e4bd7d1aa0cb5be99f34cad5e14c28b5032adccc7bd175",
           "bytes": 42953,
-          "duration": 6.48,
-          "voicedFraction": null
+          "duration": 6.48
         }
       }
     },
@@ -1796,99 +1735,99 @@
       "seed": 1958,
       "description": "Native Korean male voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. slightly husky, rounded resonance, measured phrasing and understated falling intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
       "ageVerified": false,
-      "whisperSupported": false,
-      "whisperIdentityVerified": false,
+      "privateConversationSupported": true,
       "clips": {
+        "whisper-hello": {
+          "file": "audio/npcs/ko-male-60-2/whisper-hello.m4a",
+          "sha256": "a9d25bf866937a5f067486710ccf31cc847f81e89d2a5f90816e5912907ba0db",
+          "bytes": 18911,
+          "duration": 2.88
+        },
+        "whisper-chat": {
+          "file": "audio/npcs/ko-male-60-2/whisper-chat.m4a",
+          "sha256": "3b4f7fd5bec6bac96b4cfbbc3eb349e18f152c6dc7db58819a4e7f47e1598c46",
+          "bytes": 12847,
+          "duration": 1.92
+        },
         "cards-hello": {
           "file": "audio/npcs/ko-male-60-2/cards-hello.m4a",
           "sha256": "0e2d7db8d11880facaf8de82bf0e4aab17c5c5c838bbf496572561991ad9566f",
           "bytes": 15112,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "cards-win": {
           "file": "audio/npcs/ko-male-60-2/cards-win.m4a",
           "sha256": "7c0840e03a6d03366e87c876467ff42790d6ceef86b41300dbad0a3f6f8fecf1",
           "bytes": 14010,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "cards-lose": {
           "file": "audio/npcs/ko-male-60-2/cards-lose.m4a",
           "sha256": "ec685111775d64db37b13e94c7fe60238d2e81bc6aed311474ee20d6f94ae81e",
           "bytes": 15310,
-          "duration": 2.32,
-          "voicedFraction": null
+          "duration": 2.32
         },
         "cards-draw": {
           "file": "audio/npcs/ko-male-60-2/cards-draw.m4a",
           "sha256": "f60485c450158777baa69587cdec74334725060707c2714547c61856268f9137",
           "bytes": 10129,
-          "duration": 1.44,
-          "voicedFraction": null
+          "duration": 1.44
         },
         "fishing-hello": {
           "file": "audio/npcs/ko-male-60-2/fishing-hello.m4a",
           "sha256": "ebd10d1484df463947b448cb800a4fc97410dd531b5b6ebfa72bbd441b41883e",
           "bytes": 14157,
-          "duration": 2.16,
-          "voicedFraction": null
+          "duration": 2.16
         },
         "fishing-bite": {
           "file": "audio/npcs/ko-male-60-2/fishing-bite.m4a",
           "sha256": "6bef42812e486035e80facf77a131c76912dfb182ff158554f61e9724c3e6f92",
           "bytes": 45098,
-          "duration": 7.2,
-          "voicedFraction": null
+          "duration": 7.2
         },
         "fishing-caught": {
           "file": "audio/npcs/ko-male-60-2/fishing-caught.m4a",
           "sha256": "3491277b6b2881098d26c56a520edd460cd4de254a806691d537a7b955941601",
           "bytes": 14010,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "fishing-missed": {
           "file": "audio/npcs/ko-male-60-2/fishing-missed.m4a",
           "sha256": "0391f03c5fcc53d5a5689297e354ef2b1699d40193f76bcca3f403cfa582995f",
           "bytes": 13911,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "campfire-hello": {
           "file": "audio/npcs/ko-male-60-2/campfire-hello.m4a",
           "sha256": "ef3cc74d12db2ea1abcf36fba63bcf8f85d5d97bba2d4531bc09eee7ec2b8311",
           "bytes": 10508,
-          "duration": 1.52,
-          "voicedFraction": null
+          "duration": 1.52
         },
         "campfire-warm": {
           "file": "audio/npcs/ko-male-60-2/campfire-warm.m4a",
           "sha256": "79bb2f8a40d6f82f60e6db0d8e63a258ceb951e1bbe1ea49b767657dcb17d7d7",
           "bytes": 13782,
-          "duration": 2.08,
-          "voicedFraction": null
+          "duration": 2.08
         },
         "campfire-calm": {
           "file": "audio/npcs/ko-male-60-2/campfire-calm.m4a",
           "sha256": "e085b487d97e4972bf8836375b60c07e248bc282324a29a85c9e0c82812c66ec",
           "bytes": 15849,
-          "duration": 2.4,
-          "voicedFraction": null
+          "duration": 2.4
         }
       }
     }
   ],
   "lines": {
     "whisper-hello": {
-      "mode": "whisper",
+      "mode": "normal",
       "text": "반가워요. 우리 편하게 이야기해요.",
-      "emotion": "friendly, intimate and relaxed"
+      "emotion": "friendly, clear normal conversational delivery, like a phone call"
     },
     "whisper-chat": {
-      "mode": "whisper",
+      "mode": "normal",
       "text": "오늘은 어떻게 지내셨어요?",
-      "emotion": "warm curiosity, with a small natural pause"
+      "emotion": "warm curiosity at normal conversational volume"
     },
     "cards-hello": {
       "mode": "normal",

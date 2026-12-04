@@ -11,8 +11,8 @@ Exact model revisions, target voice descriptions, transcripts, supported whisper
 lengths, file hashes and acoustic checks are recorded in catalog.json.
 The model weights and inference libraries are NOT distributed with this website.
 
-Age groups are synthetic design targets, not certified ages. All ageVerified and
-whisperIdentityVerified fields are false. Not every gender/age candidate supports
-actual unvoiced whispering. No missing whisper is replaced with quiet normal speech.
-Naturalness and same-speaker continuity still need listening review.
-See docs/npc-voice.md for supported behaviour and reproducible local generation.
+Age groups are synthetic design targets, not certified ages (ageVerified:false).
+All private-call and room lines use the same normal conversational speaker reference.
+"Whisper" is the private-call feature name, not a whispered/ASMR vocal style.
+Naturalness and precise demographic/emotional delivery still need listening review.
+See docs/npc-voice.md for behaviour and reproducible local generation.

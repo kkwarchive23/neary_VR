@@ -17,9 +17,9 @@ class FakeAudio{
 }
 function fixture({fetcher,hidden=()=>false}={}){
  const audio=new FakeAudio(),captions=[];let requests=0;
- const lines={};for(const id of ['whisper-hello','whisper-chat','cards-hello','cards-win','cards-lose','cards-draw','fishing-hello','fishing-bite','fishing-caught','fishing-missed','campfire-hello','campfire-warm','campfire-calm'])lines[id]={mode:id.startsWith('whisper-')?'whisper':'normal',text:`대사 ${id}`};
+ const lines={};for(const id of ['whisper-hello','whisper-chat','cards-hello','cards-win','cards-lose','cards-draw','fishing-hello','fishing-bite','fishing-caught','fishing-missed','campfire-hello','campfire-warm','campfire-calm'])lines[id]={mode:'normal',text:`대사 ${id}`};
  const voices=pool.map(v=>({...v,clips:Object.fromEntries(Object.keys(lines).map(id=>[id,{file:`audio/npcs/${v.id}/${id}.m4a`}] ))}));
- const system=createNpcVoiceSystem({baseUrl:'https://example.test/neary_VR/',storage:memory(),audioFactory:()=>audio,isHidden:hidden,onCaption:c=>captions.push(c),random:()=>0,fetcher:fetcher??(async()=>{requests++;return {ok:true,json:async()=>({version:1,lines,voices})};})});
+ const system=createNpcVoiceSystem({baseUrl:'https://example.test/neary_VR/',storage:memory(),audioFactory:()=>audio,isHidden:hidden,onCaption:c=>captions.push(c),random:()=>0,fetcher:fetcher??(async()=>{requests++;return {ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',lines,voices})};})});
  return {system,audio,captions,get requests(){return requests;}};
 }
 test('voice assignments match explicit demographics, balance twenty real candidates and survive reload',()=>{
@@ -34,7 +34,7 @@ test('voice assignments match explicit demographics, balance twenty real candida
 test('corrupt/unavailable storage degrades to sticky session assignment without inventing voice candidates',()=>{
  const storage={getItem:()=>'{broken',setItem(){throw Error('quota');}},assign=createNpcVoiceAssignments(pool,{storage});const v=assign.assign(npc);assert.equal(assign.assign(npc).id,v.id);assert.equal(assign.snapshot.persisted,false);
  assert.equal(createNpcVoiceAssignments([]).assign(npc),null);
- const m=memory();m.setItem(VOICE_STORAGE_KEY,JSON.stringify({version:1,entries:[['npc-1','missing']]}));assert.ok(createNpcVoiceAssignments(pool,{storage:m}).assign(npc));
+ const m=memory();m.setItem(VOICE_STORAGE_KEY,JSON.stringify({version:1,privateSpeechMode:'normal-conversation',entries:[['npc-1','missing']]}));assert.ok(createNpcVoiceAssignments(pool,{storage:m}).assign(npc));
 });
 test('only joined NPC rooms and accepted private conversations create contextual cues, without idle chatter',()=>{
  const cues=createNpcSpeechCues();for(const context of [null,{kind:'preview',active:true},room({active:false}),room({participants:[{id:'me',user:true}]})]){assert.equal(allowedVoiceContext(context),false);assert.deepEqual(cues.update(context),[]);}
@@ -63,24 +63,28 @@ test('bite cues preempt stale chatter and stopping clears the caption before ano
  f.system.update({...ctx,progress:{phase:'bite',caught:0}},100);assert.equal(f.audio.plays.length,2);f.audio.emit('playing');assert.equal(f.captions.at(-1).text,'대사 fishing-bite');f.system.suspend();assert.equal(f.audio.paused,true);assert.equal(f.captions.at(-1),null);f.system.dispose();
 });
 test('metadata arriving after departure cannot resurrect audio; disposal aborts requests',async()=>{
- let finish,signal;const f=fixture({fetcher:(url,options)=>{signal=options.signal;return new Promise(r=>finish=r);}});f.system.update(room());f.system.update(null);f.system.dispose();assert.equal(signal.aborted,true);finish({ok:true,json:async()=>({version:1,voices:pool,lines:{}})});await settle();f.audio.emit('playing');assert.equal(f.audio.plays.length,0);assert.equal(f.system.snapshot.status,'disposed');
+ let finish,signal;const f=fixture({fetcher:(url,options)=>{signal=options.signal;return new Promise(r=>finish=r);}});f.system.update(room());f.system.update(null);f.system.dispose();assert.equal(signal.aborted,true);finish({ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',voices:pool,lines:{}})});await settle();f.audio.emit('playing');assert.equal(f.audio.plays.length,0);assert.equal(f.system.snapshot.status,'disposed');
 });
 test('expired queued dialogue is dropped and cannot play after its situation has passed',async()=>{
  const f=fixture();f.system.update(room());await settle();f.system.update(room());f.audio.emit('playing');
  f.system.update(room({progress:{rounds:1,result:-1}}));for(let i=0;i<8;i++)f.system.update(room({progress:{rounds:1,result:-1}}),1000);
  f.audio.emit('ended');assert.equal(f.audio.plays.length,1);assert.equal(f.captions.at(-1),null);f.system.dispose();
 });
-test('catalog paths cannot send voices to external hosts or substitute ordinary speech for whisper',async()=>{
+test('catalog paths cannot send voices to external hosts or play old ASMR recordings',async()=>{
  for(const file of ['https://external.invalid/x.m4a','../secret.m4a','audio/npcs/voice/../../x.m4a']){
-  const f=fixture({fetcher:async()=>({ok:true,json:async()=>({version:1,voices:[{...pool[0],clips:{'whisper-hello':{file}}}],lines:{'whisper-hello':{mode:'whisper',text:'안녕하세요'}}})})});f.system.update(whisper());await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);f.system.dispose();
+  const f=fixture({fetcher:async()=>({ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',voices:[{...pool[0],clips:{'whisper-hello':{file}}}],lines:{'whisper-hello':{mode:'normal',text:'안녕하세요'}}})})});f.system.update(whisper());await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);f.system.dispose();
  }
- const f=fixture({fetcher:async()=>({ok:true,json:async()=>({version:1,voices:[{...pool[0],clips:{'whisper-hello':{file:`audio/npcs/${pool[0].id}/whisper-hello.m4a`}}}],lines:{'whisper-hello':{mode:'normal',text:'일반 발성'}}})})});f.system.update(whisper());await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);f.system.dispose();
+ const f=fixture({fetcher:async()=>({ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',voices:[{...pool[0],clips:{'whisper-hello':{file:`audio/npcs/${pool[0].id}/whisper-hello.m4a`}}}],lines:{'whisper-hello':{mode:'whisper',text:'예전 속삭임'}}})})});f.system.update(whisper());await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);f.system.dispose();
 });
-test('unsupported whispered demographics never switch a persistent NPC voice or masquerade as ordinary low-volume speech',()=>{
- const pool=[{id:'normal-30',gender:'female',ageGroup:30,whisperSupported:false},{id:'whisper-20',gender:'female',ageGroup:20,whisperSupported:true}],voices=createNpcVoiceAssignments(pool,{storage:memory(),random:()=>0});
- const adult={id:'adult',gender:'female',age:34};assert.equal(voices.assign(adult).id,'normal-30');assert.equal(voices.assign(adult,{mode:'whisper'}),null);assert.equal(voices.assign(adult).id,'normal-30');
- const unknown={id:'unknown'};assert.equal(voices.assign(unknown,{mode:'whisper'}).id,'whisper-20');assert.equal(voices.assign(unknown).id,'whisper-20');
+test('private calls use all demographic candidates and retain voices previously assigned in rooms',()=>{
+ const storage=memory(),voices=createNpcVoiceAssignments(pool,{storage,random:()=>.6});
+ for(const gender of ['male','female'])for(const age of [20,30,40,50,60]){const p={id:`call-${gender}-${age}`,gender,age},first=voices.assign(p);assert.equal(first.gender,gender);assert.equal(first.ageGroup,age);assert.equal(createNpcVoiceAssignments(pool,{storage}).assign(p).id,first.id);}
+ const f=createNpcVoiceAssignments(pool,{storage,random:()=>0});assert.ok(f.assign(npc));
 });
 test('autoplay rejection retries the same valid clip on a later user gesture, never after leaving',async()=>{
  const f=fixture();f.system.update(whisper());await settle();f.audio.rejected=Object.assign(Error(),{name:'NotAllowedError'});f.system.update(whisper());await settle();assert.equal(f.system.snapshot.status,'unavailable');f.audio.rejected=null;f.system.gesture();assert.equal(f.audio.plays.length,2);f.audio.emit('playing');assert.equal(f.captions.at(-1).line,'whisper-hello');f.system.update(null);f.system.gesture();assert.equal(f.audio.plays.length,2);f.system.dispose();
+});
+
+test('old cached whisper catalogue is rejected so a reload cannot replay ASMR speech',async()=>{
+ const f=fixture({fetcher:async()=>({ok:true,json:async()=>({version:1,voices:pool,lines:{}})})});f.system.update(whisper());await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);assert.equal(f.system.snapshot.status,'unavailable');f.system.dispose();
 });

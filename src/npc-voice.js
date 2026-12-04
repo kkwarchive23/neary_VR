@@ -13,22 +13,21 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
  function loadCatalog(){
   if(catalogPromise||clock<retryAt)return catalogPromise;
   const controller=loadController=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-  catalogPromise=fetcher(new URL('audio/npcs/catalog.json',baseUrl),{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('음성 목록을 불러오지 못했어요.');return r.json();}).then(data=>{
+  catalogPromise=fetcher(new URL('audio/npcs/catalog.json',baseUrl),{signal:controller.signal,cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('음성 목록을 불러오지 못했어요.');return r.json();}).then(data=>{
    if(disposed)return;
-   if(data.version!==1||!Array.isArray(data.voices)||!data.voices.length||!data.lines)throw Error('사용 가능한 음성 파일이 없어요.');
+   if(data.version!==1||data.privateSpeechMode!=='normal-conversation'||!Array.isArray(data.voices)||!data.voices.length||!data.lines)throw Error('사용 가능한 음성 파일이 없어요.');
    catalog=data;assignments=createNpcVoiceAssignments(catalog.voices,{storage,random});failure=null;
   }).catch(e=>{if(!disposed){failure=e.name==='AbortError'?'음성 로딩 시간 초과':e.message;status='unavailable';retryAt=clock+15000;}catalogPromise=null;}).finally(()=>{clearTimeout(timer);if(loadController===controller)loadController=null;});
   return catalogPromise;
  }
- function clipUrl(file){
+ function clipUrl(file,hash){
   if(typeof file!=='string'||!/^audio\/npcs\/[a-z0-9-]+\/[a-z0-9-]+\.m4a$/.test(file))return null;
-  const result=new URL(file,baseUrl);return result.origin===new URL(baseUrl).origin?result.href:null;
+  const result=new URL(file,baseUrl);if(typeof hash==='string'&&/^[a-f0-9]{64}$/.test(hash))result.searchParams.set('v',hash.slice(0,16));return result.origin===new URL(baseUrl).origin?result.href:null;
  }
  function enqueue(cue){
-  const meta=catalog?.lines[cue.line],voice=assignments?.assign(cue.speaker,{mode:context.kind==='whisper'?'whisper':'normal'}),clip=voice?.clips?.[cue.line];
-  if(!voice){status='unsupported';failure='해당 성별·연령/고정 음색의 실제 속삭임은 검증되지 않았어요.';return;}
-  if(!meta||!clip||meta.mode!==(context.kind==='whisper'?'whisper':'normal'))return;
-  const url=clipUrl(clip.file);if(!url)return;
+  const meta=catalog?.lines[cue.line],voice=assignments?.assign(cue.speaker),clip=voice?.clips?.[cue.line];
+  if(!voice||!meta||!clip||meta.mode!=='normal'){status='unavailable';failure='일반 대화 음성을 불러올 수 없어요.';return;}
+  const url=clipUrl(clip.file,clip.sha256);if(!url)return;
   const item={...cue,voiceId:voice.id,text:meta.text,url,expires:clock+(cue.line==='fishing-bite'?1800:6500),generation};
   // Timely bite cues preempt slow dialogue; other progress replaces pending chatter.
   if(cue.line==='fishing-bite'&&playing){audio.pause();onCaption(null);playing=null;audio.removeAttribute('src');audio.load();}
@@ -68,7 +67,7 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   },
   suspend(){context=contextKey=null;cues.update(null);cancel();},
   gesture,
-  get snapshot(){return {status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true};},
+  get snapshot(){return {status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
   dispose(){if(disposed)return;disposed=true;loadController?.abort();cancel();audio.removeEventListener('playing',onPlaying);audio.removeEventListener('ended',onEnded);audio.removeEventListener('error',onError);},
  };
 }

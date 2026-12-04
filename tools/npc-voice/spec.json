@@ -171,12 +171,7 @@
       "variant": 1,
       "seed": 1857,
       "description": "Native Korean male voice, an adult in their mid sixties, mature, gently airy resonance without caricature or frailty. clear, smooth resonance, flowing phrasing and subtle rising intonation. Natural conversational standard Korean, human breath pauses, no announcer delivery.",
-      "ageVerified": false,
-      "referenceTrim": {
-        "start": 2.51,
-        "end": 8.95,
-        "note": "audited word times 2.86-8.60; retain 350ms margins; only for overlong reference"
-      }
+      "ageVerified": false
     },
     {
       "id": "ko-male-60-2",
@@ -190,14 +185,14 @@
   ],
   "lines": {
     "whisper-hello": {
-      "mode": "whisper",
+      "mode": "normal",
       "text": "반가워요. 우리 편하게 이야기해요.",
-      "emotion": "friendly, intimate and relaxed"
+      "emotion": "friendly, clear normal conversational delivery, like a phone call"
     },
     "whisper-chat": {
-      "mode": "whisper",
+      "mode": "normal",
       "text": "오늘은 어떻게 지내셨어요?",
-      "emotion": "warm curiosity, with a small natural pause"
+      "emotion": "warm curiosity at normal conversational volume"
     },
     "cards-hello": {
       "mode": "normal",
@@ -254,6 +249,5 @@
       "text": "잔잔해서 좋네요.",
       "emotion": "softly appreciative"
     }
-  },
-  "whisperReferenceText": "반가워요. 우리 편하게 이야기해요."
+  }
 }

@@ -12,13 +12,12 @@ export function createNpcVoiceAssignments(voices,{storage=null,random=Math.rando
  try{const data=JSON.parse(storage?.getItem(VOICE_STORAGE_KEY)??'null');if(data?.version===1&&Array.isArray(data.entries))for(const [id,voice]of data.entries.slice(0,1000))if(typeof id==='string'&&id.length<=180&&pool.some(v=>v.id===voice))assignments.set(id,voice);}catch{persisted=false;}
  function save(){try{if(!storage){persisted=false;return;}storage.setItem(VOICE_STORAGE_KEY,JSON.stringify({version:1,entries:[...assignments].slice(-1000)}));}catch{persisted=false;}}
  return {
-  assign(npc,{mode=null}={}){
+  assign(npc){
    if(!npc||typeof npc.id!=='string'||!npc.id||npc.id.length>180)return null;
    const {gender,ageGroup}=voiceCriteria(npc),candidates=pool.filter(v=>(!gender||v.gender===gender)&&(!ageGroup||v.ageGroup===ageGroup));
    if(!candidates.length)return null;
-   const supports=v=>mode!=='whisper'||v.whisperSupported===true||Boolean(v.clips?.['whisper-hello']);
-   const old=candidates.find(v=>v.id===assignments.get(npc.id));if(old)return supports(old)?old:null;
-   const usable=candidates.filter(supports);if(!usable.length)return null;
+   const old=candidates.find(v=>v.id===assignments.get(npc.id));if(old)return old;
+   const usable=candidates;
    const count=new Map(pool.map(v=>[v.id,0]));for(const id of assignments.values())count.set(id,(count.get(id)??0)+1);
    const least=Math.min(...usable.map(v=>count.get(v.id))),available=usable.filter(v=>count.get(v.id)===least);
    const sample=Math.max(0,Math.min(.999999,Number(random())||0)),voice=available[Math.floor(sample*available.length)];
