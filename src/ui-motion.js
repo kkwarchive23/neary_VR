@@ -15,6 +15,8 @@ export function enterUI(root,{step=false,distance=UI_MOTION.distance}={}){
  if(!root)return;clearGhost(root);const panel=surface(root)??root;
  animate(panel,[{opacity:0,translate:`0 ${distance}px`},{opacity:1,translate:'0 0'}],step?UI_MOTION.step:UI_MOTION.enter);
 }
+// Settle an existing surface before changing only its inner content.
+export function settleUI(root){if(root){clearGhost(root);cancel(surface(root)??root);}}
 // The real UI hides/removes immediately: focus, reading timers and clicks keep
 // their original semantics. Only a noninteractive visual copy fades out. Its
 // closed shadow tree prevents copied IDs/buttons from matching application

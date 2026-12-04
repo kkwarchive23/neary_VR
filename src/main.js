@@ -344,7 +344,6 @@ whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace:
 const voiceCaption=createNpcVoiceCaption({scene,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});
 let voiceStorage=null;try{voiceStorage=window.localStorage;}catch{}
 const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage,onCaption(caption){
-  centralMeetings.setSpeechCaption(caption?.kind==='meeting'?caption:null);
   voiceCaption.show(caption);
 }});
 const voiceGesture=()=>npcVoice.gesture();

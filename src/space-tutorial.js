@@ -1,5 +1,5 @@
 import './space-tutorial.css';
-import {enterUI,removeUI} from './ui-motion.js';
+import {enterUI,removeUI,settleUI} from './ui-motion.js';
 import {createPlazaTutorialState} from './plaza-tutorial-state.js';
 import {createSpatialNoticeState} from './spatial-notice-state.js';
 
@@ -42,7 +42,9 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
   }
   function focusTitle(){const title=root.querySelector('h1');title?.setAttribute('tabindex','-1');title?.focus({preventScroll:true});}
   function render(){
-    ensureModalRoot();root.dataset.tutorialStep=state.phase;
+    ensureModalRoot();
+    const retained=state.phase==='gathering'&&root.dataset.tutorialStep==='plaza';
+    root.dataset.tutorialStep=state.phase;
     if(state.phase==='calendar'){
       root.removeAttribute('aria-describedby');
       root.innerHTML=`<div class="entry-card entry-notice"><h1 id="space-tutorial-title" tabindex="-1">캘린더 기능은 준비 중이에요.</h1><div class="entry-actions">${button('알겠어요','close')}</div></div>`;
@@ -51,9 +53,16 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
       const title=plaza?'이곳은 광장입니다!':'[작당모의]를 알려드릴게요.';
       const body=plaza?'자유롭게 돌아다니고, 원하는 사람과 대화해 보세요.<br>잘 맞는 사람과는 [작당모의]를 할 수도 있어요.':'실제로 만남을 이어갈 수 있도록 돕는 기능이에요.<br>이후 캘린더에서 확인할 수도 있어요.';
       const actions=plaza?button('작당모의가 뭐예요?','next'):button('캘린더 보기','calendar',true)+button('알겠어요','close');
-      root.innerHTML=`<div class="entry-card space-tutorial-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">${title}</h1><p id="space-tutorial-body" class="space-tutorial-body">${body}</p></div><div class="entry-actions space-tutorial-actions">${actions}</div></div>`;
+      if(retained){
+        // Keep the actual backdrop/card in place, including on very fast clicks.
+        settleUI(root);
+        root.querySelector('h1').textContent=title;
+        root.querySelector('.space-tutorial-body').innerHTML=body;
+        root.querySelector('.space-tutorial-actions').innerHTML=actions;
+        for(const content of root.querySelectorAll('.space-tutorial-copy,.space-tutorial-actions'))enterUI(content,{step:true,distance:3});
+      }else root.innerHTML=`<div class="entry-card space-tutorial-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">${title}</h1><p id="space-tutorial-body" class="space-tutorial-body">${body}</p></div><div class="entry-actions space-tutorial-actions">${actions}</div></div>`;
     }
-    focusTitle();enterUI(root,{step:true});
+    focusTitle();if(!retained)enterUI(root,{step:true});
   }
   function showRelationshipDetails(){
     if(disposed)return;

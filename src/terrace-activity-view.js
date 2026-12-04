@@ -5,7 +5,6 @@ import './terrace-activity.css';
 
 const COPY={
   sit:{title:'의자를 누르면 앉을 수 있어요.',body:null,width:423,height:116},
-  content:{title:'원하는 것을 골라보세요',body:'관심있는 콘텐츠를 즐겨보세요. 타인과 대화도 할수있어요.',width:594,height:154},
 };
 
 export function createTerraceActivityView({scene,camera,getViewer=()=>camera,canvas}){
@@ -25,7 +24,7 @@ export function createTerraceActivityView({scene,camera,getViewer=()=>camera,can
     ctx.font='600 28px "Wanted Sans"';ctx.fillText(copy.title,copy.width/2,58);
     if(copy.body){ctx.font='400 18px "Wanted Sans"';ctx.fillText(copy.body,copy.width/2,101);}
     texture.needsUpdate=true;
-    const width=kind==='sit'?.8:.95;panel.scale.set(width,width*copy.height/copy.width,1);
+    const width=.8;panel.scale.set(width,width*copy.height/copy.width,1);
   }
   document.fonts.ready.then(()=>{if(!disposed)paint();});
   function set(next){
@@ -34,9 +33,9 @@ export function createTerraceActivityView({scene,camera,getViewer=()=>camera,can
     if(!next)return;
     const copy=COPY[next];root=document.createElement('section');
     root.className='entry-overlay space-tutorial-overlay timed-tutorial-overlay terrace-activity-overlay';
-    root.dataset.tutorialStep=next==='sit'?'sit-hint':'crossroads-content';
+    root.dataset.tutorialStep='sit-hint';
     root.setAttribute('role','status');root.setAttribute('aria-live','polite');root.setAttribute('aria-atomic','true');
-    root.innerHTML=`<div class="entry-card space-tutorial-card timed-tutorial-card ${next==='sit'?'terrace-sit-card':'terrace-desk-card'}"><div class="space-tutorial-copy"><h1>${copy.title}</h1>${copy.body?`<p class="space-tutorial-body">${copy.body}</p>`:''}</div></div>`;
+    root.innerHTML=`<div class="entry-card space-tutorial-card timed-tutorial-card terrace-sit-card"><div class="space-tutorial-copy"><h1>${copy.title}</h1>${copy.body?`<p class="space-tutorial-body">${copy.body}</p>`:''}</div></div>`;
     document.body.append(root);enterUI(root);paint();
   }
   return {

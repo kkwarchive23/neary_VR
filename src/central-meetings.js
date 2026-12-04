@@ -124,7 +124,6 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       const server=state.servers.get(joined.serverId);
       return {kind:'meeting',id:joined.serverId,active:true,activity:server.activityType,participants:server.participants.filter(p=>!p.user),progress};
     },
-    setSpeechCaption:caption=>workbench.setSpeechCaption(caption),
     get actorLibrary(){return library;},
     get modalActive(){return creation.active||participationOpen;},
     get seated(){return Boolean(state?.joined);},

@@ -17,7 +17,7 @@ export function nearestTerraceSeat(seats,position){
 const clock=()=>{const timer=createTimedRegionTutorialState(()=>true);timer.start();return timer;};
 
 export function createTerraceActivityState(){
-  let phase='standing',nearSeat=null,seat=null,hint=null,guide=null,hintSeen=false,guideSeen=false,disposed=false;
+  let phase='standing',nearSeat=null,seat=null,hint=null,hintSeen=false,disposed=false;
   const choices=new Map();
   return {
     get phase(){return phase;},
@@ -38,15 +38,11 @@ export function createTerraceActivityState(){
     },
     settle(){
       if(disposed||phase!=='seating')return false;
-      if(!guideSeen){guideSeen=true;guide=clock();phase='guide';}
-      else phase=choices.has(seat.id)?'selected':'choices';
+      phase=choices.has(seat.id)?'selected':'choices';
       return true;
     },
     tick(now,visible=true){
       hint?.tick(now,visible);
-      if(phase==='guide'&&guide.tick(now,visible)){
-        phase=choices.has(seat.id)?'selected':'choices';guide=null;return true;
-      }
       return false;
     },
     choose(id){
@@ -56,8 +52,8 @@ export function createTerraceActivityState(){
     rechoose(){if(disposed||phase!=='selected')return false;choices.delete(seat.id);phase='choices';return true;},
     stand(){
       if(disposed||phase==='standing')return false;
-      guide?.dispose();guide=null;seat=null;nearSeat=null;phase='standing';return true;
+      seat=null;nearSeat=null;phase='standing';return true;
     },
-    dispose(){disposed=true;hint?.dispose();guide?.dispose();hint=guide=null;seat=nearSeat=null;phase='standing';},
+    dispose(){disposed=true;hint?.dispose();hint=null;seat=nearSeat=null;phase='standing';},
   };
 }
