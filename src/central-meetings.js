@@ -10,7 +10,7 @@ import {meetingThumbnail} from './meeting-thumbnail.js';
 import {createModuleSwipe} from './module-swipe.js';
 import {createPlayableWorkbench} from './playable-activity.js';
 const MOVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onPoseChange,getProfile,onModalChange,onLook=()=>{}}){
+export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onPoseChange,getProfile,onModalChange,onLook=()=>{},onVoiceStop=()=>{}}){
   const canvas=renderer.domElement,root=new THREE.Group();root.name='Central_meeting_previews';root.visible=false;scene.add(root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),direction=new THREE.Vector3(),point=new THREE.Vector3(),worldQ=new THREE.Quaternion();ray.firstHitOnly=true;
   const warmth=new Map(),previews=new Map(),proxies=[],groups=new Map();
@@ -21,7 +21,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const creation=createMeetingCreationView({scene,camera,getViewer,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
   const dirty=()=>{renderer.shadowMap.needsUpdate=true;};
-  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting});
+  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting,onComplete:onVoiceStop});
   const pose=()=>({rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()});
   function sync(){
     if(!state||!library)return;
@@ -47,7 +47,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   function leave(){
     if(state?.joined)meetup.dismissCompletion(state.joined.serverId);
     if(creation.active)creation.close();closeParticipation();if(!state?.leave())return false;
-    workbench.hide();restoreExploring();sync();dirty();return true;
+    onVoiceStop();workbench.hide();restoreExploring();sync();dirty();return true;
   }
   function openCreation(id){
     const slot=state?.slots.find(s=>s.slotId===id);if(!slot||!near(slot)||state.joined||creation.active)return false;
@@ -59,7 +59,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   }
   function activate(action,id=viewSlot){
     if(!state||!canInteract()||creation.active)return false;
-    if(action==='meetup'){if(!state.joined)return false;const opened=meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});if(opened){uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}return opened;}
+    if(action==='meetup'){if(!state.joined)return false;const opened=meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});if(opened){onVoiceStop();uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}return opened;}
     if(action==='cancel')return closeParticipation();
     if(action==='leave')return leave();
     if(action==='create')return openCreation(id);

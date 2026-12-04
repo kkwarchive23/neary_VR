@@ -4,7 +4,7 @@ import {createWhisperView} from './whisper-view.js';
 import {createMeetingPlaceView} from './meeting-place-view.js';
 import {tableWhisperAnchor,wallWhisperAnchor} from './whisper-anchor.js';
 
-export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInteract,onModalChange,onPoseChange}){
+export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInteract,onModalChange,onPoseChange,onVoiceStop=()=>{}}){
   const state=createWhisperState(),canvas=renderer.domElement,ray=new THREE.Raycaster(),eye=new THREE.Vector3(),direction=new THREE.Vector3();ray.firstHitOnly=true;
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const view=createWhisperView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,onAction:act});
@@ -23,7 +23,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
   }
   function stop(){
     if(!state.end())return false;
-    meetup.close(state.sessionId);npcs.greet(state.partner);remoteView={kind:'greeting',partner:state.partner};setModal(false);view.update(null);onPoseChange();return true;
+    onVoiceStop();meetup.close(state.sessionId);npcs.greet(state.partner);remoteView={kind:'greeting',partner:state.partner};setModal(false);view.update(null);onPoseChange();return true;
   }
   function lookToward(target,amount=1){
     if(renderer.xr.isPresenting)return;
@@ -50,7 +50,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         if(!terrace.seat||!adjacentSeats(terrace.seat,p.seat,terrace.seats))return false;
         anchor=tableWhisperAnchor(terrace.seat,p.seat);boardHost='table';
       }
-      const opened=meetup.open({group:{id:state.sessionId},serverId:state.sessionId,anchor});if(opened){lookToward(anchor.position);view.update(null);canvas.focus({preventScroll:true});}return opened;
+      const opened=meetup.open({group:{id:state.sessionId},serverId:state.sessionId,anchor});if(opened){onVoiceStop();lookToward(anchor.position);view.update(null);canvas.focus({preventScroll:true});}return opened;
     }return false;
   }
   return {

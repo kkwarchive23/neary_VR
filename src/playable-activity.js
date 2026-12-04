@@ -6,7 +6,7 @@ import {createActivityInput,activityHints} from './activity-input.js';
 import './playable-activity.css';
 
 const SUITS=['♠','♥','♦','♣'],NAMES=['파랑','코랄','노랑','초록','보라'];
-export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInteract=()=>{},onSwitch=null,getImmersive=()=>false}){
+export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInteract=()=>{},onSwitch=null,getImmersive=()=>false,onComplete=()=>{}}){
  const root=new THREE.Group();root.name='User_playable_activity';root.visible=false;root.matrixAutoUpdate=false;scene.add(root);
  const ui=document.createElement('section');ui.className='playable-activity';ui.hidden=true;ui.setAttribute('aria-label','콘텐츠 단축키 안내');document.body.append(ui);
  const games=new Map(),materials=PLAY_COLORS.map(color=>new THREE.MeshPhysicalMaterial({color,roughness:.72,metalness:0,clearcoat:.06}));
@@ -111,7 +111,7 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
    if(disposed)return;const wasChoosing=choosing;choosing=false;surfaces=hitSurfaces;root.matrix.copy(matrix);root.updateMatrixWorld(true);
    if(current===key&&game?.snapshot.kind===kind){if(wasChoosing)render();return;}
    current=key;const id=`${key}:${kind}`;
-   if(!games.has(id)){const activity=createPlayableActivity(kind,{opponent,seed:[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),137)}),controls=createActivityInput(activity,{onSwitch,onChange(){if(game===activity)render();}});games.set(id,{game:activity,input:controls});}
+   if(!games.has(id)){const activity=createPlayableActivity(kind,{opponent,seed:[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),137)}),controls=createActivityInput(activity,{onSwitch,onChange(){if(game===activity){if(activity.phase==='complete')onComplete();render();}}});games.set(id,{game:activity,input:controls});}
    ({game,input}=games.get(id));rendered=-1;render();
   },
   choose(){choosing=true;enabled=false;root.visible=false;ui.dataset.mode='choices';ui.innerHTML='<div class="play-shortcuts"><span class="play-key-hint"><kbd>1</kbd>뜨개질</span><span class="play-key-hint"><kbd>2</kbd>블록쌓기</span><span class="play-key-hint"><kbd>3</kbd>비즈공예</span><span class="play-key-hint"><kbd>Esc</kbd>나가기</span></div>';},
