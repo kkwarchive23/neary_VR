@@ -21,7 +21,7 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
  function dispose(){
   if(disposed)return;disposed=true;blocked=true;blockedReason='disposed';abortLoading();suspend();
   for(const remove of listeners.splice(0))remove();
-  audio.removeEventListener('play',onPlay);audio.removeEventListener('playing',onPlaying);audio.removeEventListener('ended',onEnded);audio.removeEventListener('error',onError);
+  audio.removeEventListener('pause',onPause);audio.removeEventListener('play',onPlay);audio.removeEventListener('playing',onPlaying);audio.removeEventListener('ended',onEnded);audio.removeEventListener('error',onError);
  }
  function loadCatalog(){
   if(catalogPromise||clock<retryAt||blocked||disposed)return catalogPromise;
@@ -59,15 +59,17 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   if(!current()||!playing){silence();return;}
   if(audio.currentSrc&&audio.currentSrc!==playing.url)return;
   if(!current()||playing.generation!==generation||playing.expires<clock){cancel();return;}
+  audio.muted=false;audio.volume=.8;
   if(status==='playing')return;
   started++;status='playing';failure=null;
   const caption={npcId:playing.speaker.id,name:playing.speaker.name??'NPC',text:playing.text,line:playing.line,voiceId:playing.voiceId,kind:context.kind,contextId:context.id};
   onCaption(caption);history.push(caption);if(history.length>30)history.shift();
  };
  const onEnded=()=>{if(!playing||audio.ended===false||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;status='idle';onCaption(null);pump();};
+ const onPause=()=>{if(playing&&audio.paused&&status==='playing'){status='paused';onCaption(null);}};
  const onError=()=>{if(!playing||audio.error===null||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;queue=[];pendingRetry=null;playRetryAt=clock+5000;status='unavailable';failure='음성 파일을 재생하지 못했어요.';onCaption(null);};
- audio.addEventListener('play',onPlay);audio.addEventListener('playing',onPlaying);audio.addEventListener('ended',onEnded);audio.addEventListener('error',onError);
- function gesture(){if(disposed||isHidden())return;blocked=false;blockedReason=null;if(!current()||playing||clock<playRetryAt)return;if(status==='unavailable'){failure=null;status='idle';if(pendingRetry&&pendingRetry.generation===generation&&pendingRetry.expires>=clock){queue=[pendingRetry];pendingRetry=null;pump();}else if(catalog)cues.update(null);}}
+ audio.addEventListener('pause',onPause);audio.addEventListener('play',onPlay);audio.addEventListener('playing',onPlaying);audio.addEventListener('ended',onEnded);audio.addEventListener('error',onError);
+ function gesture(){if(disposed||isHidden())return;blocked=false;blockedReason=null;if(!current())return;if(playing){audio.muted=false;audio.volume=.8;if(audio.paused&&status==='paused'){status='loading';const token=generation;Promise.resolve(audio.play()).catch(()=>{if(token===generation&&playing){status='paused';onCaption(null);}});}return;}if(clock<playRetryAt)return;if(status==='unavailable'){failure=null;status='idle';if(pendingRetry&&pendingRetry.generation===generation&&pendingRetry.expires>=clock){queue=[pendingRetry];pendingRetry=null;pump();}else if(catalog)cues.update(null);}}
  listen(lifecycleDocument,'visibilitychange',()=>{if(isHidden())block('hidden');});
  listen(lifecycleDocument,'freeze',()=>block('frozen'));
  listen(lifecycleWindow,'blur',()=>block('blur'));
@@ -88,7 +90,7 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   },
   suspend,
   gesture,
-  get snapshot(){return {lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
+  get snapshot(){return {output:{volume:audio.volume,muted:audio.muted,paused:audio.paused,currentTime:audio.currentTime??0,readyState:audio.readyState??0,error:audio.error?.code??null},lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
   dispose,
  };
 }

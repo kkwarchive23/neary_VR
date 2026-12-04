@@ -114,3 +114,9 @@ test('NPC 그림자는 임의 평면 대신 실제 블루레일·좁은 계단·
     if(p.z===16.9)assert.ok(heights.size>3,'그림자가 단차 위에 떠 있는 사각 평면으로 보이지 않음');receiver.dispose();
   }
 });
+
+test('광장 신청 NPC는 검사된 짧은 경로로 접근하고 원래 통행 그래프에 다시 합류한다',async()=>{
+ const {plazaApproachGoal}=await import('../src/plaza-invitations.js');const actor=createNpcWalker(navigation,3,{random:()=>.2}),p=actor.position.clone(),a=Math.atan2(p.z,p.x)-.12,r=Math.hypot(p.x,p.z),player=new Vector3(Math.cos(a)*r,p.y+.025,Math.sin(a)*r),goal=plazaApproachGoal(player,p);assert.ok(goal);assert.ok(navigation.clearSegment(p,goal));const before=actor.distance;
+ for(let i=0;i<140;i++){actor.update(.05,{player,approachTarget:goal});assert.ok(Math.hypot(actor.position.x-player.x,actor.position.z-player.z)>=.95);assert.ok(Math.abs(actor.position.y-navigation.floorAt(actor.position.x,actor.position.z))<.01);}
+ assert.ok(actor.distance>before+1);assert.ok(Math.hypot(actor.position.x-goal.x,actor.position.z-goal.z)<.03);assert.ok(actor.rejoin());for(let i=0;i<300;i++){actor.update(.05);assert.ok(Math.hypot(actor.position.x,actor.position.z)>13.3);}assert.ok(actor.route.length||!actor.moving);
+});

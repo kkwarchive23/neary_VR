@@ -119,3 +119,10 @@ test('aborted catalog responses and stale play promises cannot resurrect audio a
  const win=new LifecycleTarget();let finish,signal;const f=fixture({lifecycleWindow:win,fetcher:(u,o)=>{signal=o.signal;return new Promise(r=>finish=r);}});f.system.update(whisper());win.fire('pagehide',{persisted:false});assert.ok(signal.aborted);finish({ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',voices:pool,lines:{}})});await settle();f.system.update(whisper());assert.equal(f.audio.plays.length,0);silent(f);
  const w=new LifecycleTarget(),late=fixture({lifecycleWindow:w});let resolve;late.audio.play=function(){this.paused=false;this.plays.push(this.src);return new Promise(r=>resolve=r);};late.system.update(whisper());await settle();late.system.update(whisper());w.fire('pagehide',{persisted:false});silent(late);late.audio.paused=false;resolve();await settle();silent(late);assert.equal(late.system.snapshot.status,'disposed');
 });
+
+
+test('accepted-call gestures restore app-level output and paused audio does not leave a caption-only conversation',async()=>{
+ const f=fixture();await audible(f);f.audio.paused=true;f.audio.emit('pause');assert.equal(f.captions.at(-1),null);assert.equal(f.system.snapshot.status,'paused');
+ f.audio.muted=true;f.audio.volume=0;const count=f.audio.plays.length;f.system.gesture();assert.equal(f.audio.muted,false);assert.equal(f.audio.volume,.8);assert.equal(f.audio.plays.length,count+1);f.audio.emit('playing');assert.equal(f.system.snapshot.status,'playing');assert.ok(f.captions.at(-1));
+ f.system.dispose();const after=f.audio.plays.length;f.system.gesture();assert.equal(f.audio.plays.length,after);assert.equal(f.audio.muted,true);
+});

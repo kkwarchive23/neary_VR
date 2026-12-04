@@ -341,15 +341,15 @@ const tutorial = createSpaceTutorial({
 terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated && !whisper?.modalActive, onPoseChange: clearInput, isOccupied: id => npcUsers?.occupied(id) ?? false, canPlay: () => !whisper?.sharedActive });
 npcUsers = createNpcUsers({ scene, camera, renderer });
 centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, onVoiceStop:()=>npcVoice.suspend(), onLook: look, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
-whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, onVoiceStop:()=>npcVoice.suspend(), canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
+whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, onVoiceStop:()=>npcVoice.suspend(), onVoiceStart:({userGesture})=>{if(userGesture)npcVoice.gesture();npcVoice.update(whisper.voiceContext);}, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 const voiceCaption=createNpcVoiceCaption({scene,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});
 let voiceStorage=null;try{voiceStorage=window.localStorage;}catch{}
 const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage,onCaption(caption){
   voiceCaption.show(caption);
 }});
 const voiceGesture=()=>npcVoice.gesture();
-document.addEventListener('pointerdown',voiceGesture,{passive:true});document.addEventListener('keydown',voiceGesture);
-window.addEventListener('pagehide', event => { npcVoice.suspend(); clearInput(); if (!event.persisted) { npcVoice.dispose();voiceCaption.dispose();document.removeEventListener('pointerdown',voiceGesture);document.removeEventListener('keydown',voiceGesture);scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
+document.addEventListener('pointerdown',voiceGesture,{passive:true,capture:true});document.addEventListener('keydown',voiceGesture,{capture:true});
+window.addEventListener('pagehide', event => { npcVoice.suspend(); clearInput(); if (!event.persisted) { npcVoice.dispose();voiceCaption.dispose();document.removeEventListener('pointerdown',voiceGesture,{capture:true});document.removeEventListener('keydown',voiceGesture,{capture:true});scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 document.addEventListener('pointerlockchange', clearInput);

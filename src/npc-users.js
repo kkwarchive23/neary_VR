@@ -6,6 +6,7 @@ import {prepareNpcAppearance} from './npc-appearance.js';
 import {createNpcShadow} from './npc-shadows.js';
 import {createTerraceNpcActivity,selectTerraceNpcSeats} from './terrace-npc-activity.js';
 import './npc-users.css';
+import {plazaApproachGoal} from './plaza-invitations.js';
 
 export function createNpcUsers({scene,camera,renderer}){
   const root=new THREE.Group();root.name='Terrace_NPC_users';scene.add(root);
@@ -54,9 +55,20 @@ export function createNpcUsers({scene,camera,renderer}){
     occupied(id){return sitters.some(a=>a.activity.seat.id===id);},
     get peers(){return [...actors.map(a=>({id:a.avatar.id,name:a.avatar.nickname,position:a.walker.position,kind:'walker',seat:null})),...sitters.map(a=>({id:a.activity.id,name:a.activity.name,position:a.activity.position,kind:'seated',seat:a.activity.seat}))];},
     hold(id){if(!this.peers.some(a=>a.id===id))return false;interactions.set(id,{greeting:0,talking:false});return true;},
-    setTalking(id,talking){const i=interactions.get(id);if(i)i.talking=Boolean(talking);},
-    greet(id){const i=interactions.get(id);if(i){i.talking=false;i.greeting=.001;}},
-    release(id){interactions.delete(id);},
+    pick(source){
+      let nearest=null;const point=new THREE.Vector3(),box=new THREE.Box3();
+      for(const a of actors){const p=a.walker.position,r=a.appearance.width/2;box.min.set(p.x-r,p.y,p.z-r);box.max.set(p.x+r,p.y+NPC_HEIGHT,p.z+r);if(!source.ray.intersectBox(box,point))continue;const distance=source.ray.origin.distanceTo(point);if(distance<source.near||distance>source.far||nearest&&distance>=nearest.distance)continue;nearest={id:a.avatar.id,distance,point:point.clone()};}
+      if(nearest&&collider){const hit=source.intersectObject(collider,false)[0];if(hit&&hit.distance<nearest.distance-.04)return null;}return nearest;
+    },
+    approach(id,player){
+      const a=actors.find(a=>a.avatar.id===id),goal=a&&plazaApproachGoal(player,a.walker.position);
+      if(!goal||!navigation.clearSegment(a.walker.position,goal))return false;
+      interactions.set(id,{greeting:0,talking:false,approach:new THREE.Vector3(goal.x,goal.y,goal.z),approachOrigin:player.clone(),returnToLane:true});return true;
+    },
+    tap(id,progress){const i=interactions.get(id);if(i){i.approach=null;i.tap=progress===null?null:Math.max(0,Math.min(1,progress));}},
+    setTalking(id,talking){const i=interactions.get(id);if(i){i.talking=Boolean(talking);if(talking){i.approach=null;i.tap=null;}}},
+    greet(id){const i=interactions.get(id);if(i){i.talking=false;i.approach=null;i.tap=null;i.greeting=.001;}},
+    release(id){const i=interactions.get(id);if(i?.returnToLane)actors.find(a=>a.avatar.id===id)?.walker.rejoin();interactions.delete(id);},
     wallPair(id,player){
       if(!actors.some(a=>a.avatar.id===id)||!navigation)return null;
       const ring=navigation.rings[3],angle=Math.atan2(player.z,player.x),order=ring.map((n,i)=>({n,i,d:Math.abs(Math.atan2(Math.sin(Math.atan2(n.z,n.x)-angle),Math.cos(Math.atan2(n.z,n.x)-angle)))})).sort((a,b)=>a.d-b.d);
@@ -73,9 +85,10 @@ export function createNpcUsers({scene,camera,renderer}){
       if(disposed||!actors.length)return;root.visible=active;overlay.hidden=!active||renderer.xr.isPresenting;if(!active){actors.forEach(a=>a.shadow.update(0,a.walker.position,false));return;}
       if(!document.hidden)time+=delta;camera.updateWorldMatrix(true,false);camera.getWorldPosition(eye);const rect=renderer.domElement.getBoundingClientRect();
       for(const actor of actors){
-        const {walker,appearance,name,label,shadow}=actor,i=interactions.get(actor.avatar.id);walker.update(delta,{player,others:actors.filter(a=>a!==actor).map(a=>a.walker.position),active:!document.hidden&&!i});
-        if(i){const target=Math.atan2(player.x-walker.position.x,player.z-walker.position.z);walker.yaw+=Math.atan2(Math.sin(target-walker.yaw),Math.cos(target-walker.yaw))*(1-Math.exp(-6*delta));}
+        const {walker,appearance,name,label,shadow}=actor,i=interactions.get(actor.avatar.id);walker.update(delta,{player,others:actors.filter(a=>a!==actor).map(a=>a.walker.position),active:!document.hidden&&(!i||Boolean(i.approach)),approachTarget:i?.approach});
+        if(i&&!i.approach){const target=Math.atan2(player.x-walker.position.x,player.z-walker.position.z);walker.yaw+=Math.atan2(Math.sin(target-walker.yaw),Math.cos(target-walker.yaw))*(1-Math.exp(-6*delta));}
         appearance.root.position.copy(walker.position);appearance.root.rotation.y=walker.yaw;appearance.update(walker.distance,walker.moving,delta);
+        if(i?.tap!==undefined&&i.tap!==null){const reach=Math.sin(i.tap*Math.PI),arm=appearance.rig.arms[1];arm.upper.rotation.set(0,-1.3*reach,-1.5+1.8*reach);arm.lower.rotation.set(0,-.2*reach,0);appearance.root.updateWorldMatrix(true,true);appearance.rig.skeleton.update();}
         if(i?.greeting){if(!document.hidden)i.greeting+=delta;const wave=Math.min(i.greeting/1.8,1),arm=appearance.rig.arms[1];arm.upper.rotation.z=.55+.16*Math.sin(wave*Math.PI*8);arm.lower.rotation.y=-.65;appearance.rig.bones.find(b=>b.name==='NPC_head').rotation.x=.12*Math.sin(wave*Math.PI);appearance.root.updateWorldMatrix(true,true);appearance.rig.skeleton.update();}
         shadow.update(delta,walker.position,eye.distanceTo(appearance.root.position)<22);
         updateLabel({root:appearance.root,name,label},rect);
@@ -83,7 +96,7 @@ export function createNpcUsers({scene,camera,renderer}){
       for(const a of sitters){const i=interactions.get(a.activity.id);if(i?.greeting&&!document.hidden)i.greeting+=delta;a.activity.update(time,{talking:Boolean(i?.talking),greeting:i?.greeting?Math.min(i.greeting/1.8,1):0});updateLabel(a,rect);}
     },
     blocksMove(x,z,y,nextX,nextZ){return [...actors.map(a=>a.walker.position),...sitters.map(a=>a.activity.position)].some(p=>Math.abs(y-p.y)<.65&&Math.hypot(nextX-p.x,nextZ-p.z)<NPC_RADIUS+.24&&Math.hypot(nextX-p.x,nextZ-p.z)<Math.hypot(x-p.x,z-p.z));},
-    get snapshot(){return {loaded:actors.length,seated:sitters.map(a=>a.activity.diagnostics),interactions:[...interactions.keys()],conversations:[...interactions].map(([id,i])=>({id,talking:i.talking,greeting:Boolean(i.greeting)})),characters:actors.map(({avatar,walker,appearance,name,shadow})=>({id:avatar.id,name:avatar.nickname,position:walker.position.toArray(),moving:walker.moving,distance:walker.distance,height:appearance.height,width:appearance.width,triangles:appearance.triangles,stride:appearance.stride,pose:{joints:appearance.rig.bones.length,knees:appearance.rig.legs.map(l=>l.knee.rotation.x),shoulderRoll:appearance.body.rotation.z},shadow:shadow.snapshot,routeLength:walker.route.length,labelVisible:!overlay.hidden&&!name.hidden})),bounds:{inner:navigation?Math.min(...navigation.rings.map(r=>Math.hypot(r[0].x,r[0].z))):0}};},
+    get snapshot(){return {loaded:actors.length,seated:sitters.map(a=>a.activity.diagnostics),interactions:[...interactions.keys()],conversations:[...interactions].map(([id,i])=>({id,talking:i.talking,greeting:Boolean(i.greeting),approaching:Boolean(i.approach),tap:i.tap??null})),characters:actors.map(({avatar,walker,appearance,name,shadow})=>({id:avatar.id,name:avatar.nickname,position:walker.position.toArray(),moving:walker.moving,distance:walker.distance,height:appearance.height,width:appearance.width,triangles:appearance.triangles,stride:appearance.stride,pose:{joints:appearance.rig.bones.length,knees:appearance.rig.legs.map(l=>l.knee.rotation.x),shoulderRoll:appearance.body.rotation.z},shadow:shadow.snapshot,routeLength:walker.route.length,labelVisible:!overlay.hidden&&!name.hidden})),bounds:{inner:navigation?Math.min(...navigation.rings.map(r=>Math.hypot(r[0].x,r[0].z))):0}};},
     dispose(){if(disposed)return;disposed=true;overlay.remove();sitters.forEach(a=>{a.label.material.map.dispose();a.label.material.dispose();a.activity.dispose();});sitters.length=0;interactions.clear();root.removeFromParent();actors.forEach(a=>{a.shadow.dispose();a.appearance.rig.skeleton.dispose();});disposeModel(root);actors.length=0;},
   };
 }

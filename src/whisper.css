@@ -10,3 +10,5 @@
 .whisper-buttons button:disabled{cursor:wait;opacity:.6;}
 .whisper-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
 @media(max-height:400px){.whisper-card{max-height:calc(100dvh - 24px);overflow:auto;}}
+
+.whisper-card h2:focus{outline:none;}

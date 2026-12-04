@@ -56,3 +56,8 @@ test('작당모의 종료는 모든 단계에서 패널을 닫고 완료는 3초
   const s=createMeetingPlaceState();s.open('w','blue');assert.ok(s.close('w'));assert.equal(s.get('w').open,false);s.open('w','blue');s.act('w','place-next');s.act('w','select-time','14:00');s.act('w','schedule-complete');
   assert.deepEqual(s.tick(2999,['w']),[]);assert.ok(s.get('w').open);assert.deepEqual(s.tick(10000,[]),[]);assert.deepEqual(s.tick(1,['w']),['w']);assert.equal(s.get('w').open,false);assert.equal(s.get('w').time,'14:00');
 });
+
+test('광장에서 NPC를 선택하면 신청 UI에서 시작하고 NPC 발신은 접근·터치·사용자 수락을 순서대로 기다린다',()=>{
+ const mine=createWhisperState();assert.ok(mine.begin('롤리','blue',{from:'user'}));assert.equal(mine.phase,'offer');assert.equal(mine.accept(),false);assert.ok(mine.request());assert.ok(mine.accept());mine.end();mine.tick(GREETING_SECONDS,{nearIds:['롤리']});assert.ok(mine.begin('롤리','blue',{from:'user'}),'명시적 선택은 자동 신청 쿨다운과 분리');
+ const other=createWhisperState();assert.ok(other.begin('마이','blue',{from:'npc',touch:true}));assert.equal(other.phase,'approaching');other.tick(5);assert.equal(other.accept(),false);assert.equal(other.phase,'approaching');assert.ok(other.touch());other.tick(.5);assert.equal(other.phase,'touching');assert.equal(other.accept(),false);other.tick(.6);assert.equal(other.phase,'incoming');other.tick(20);assert.equal(other.phase,'incoming');assert.ok(other.accept());assert.equal(other.phase,'active');
+});

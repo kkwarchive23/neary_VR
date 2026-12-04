@@ -76,10 +76,14 @@ export function createNpcWalker(navigation,index,{random=Math.random}={}){
   return {
     position,get current(){return current;},get route(){return route;},get distance(){return travelled;},moving:false,yaw:Math.atan2(-spawn.z,spawn.x),
     relocate(node){if(!navigation.nodes.includes(node))return false;current=node;position.set(node.x,node.y,node.z);route=[];pause=1;blocked=0;this.moving=false;return true;},
-    update(delta,{player,others=[],active=true}={}){
+    rejoin(){
+      const node=navigation.nodes.filter(n=>Math.abs(n.y-position.y)<.3).sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z)).find(n=>navigation.clearSegment(position,n));
+      if(!node)return false;route=[node];pause=0;blocked=0;return true;
+    },
+    update(delta,{player,others=[],active=true,approachTarget=null}={}){
       this.moving=false;if(!active)return;
-      if(!route.length){pause-=delta;if(pause<=0)choose(others);return;}
-      const next=route[0],dx=next.x-position.x,dz=next.z-position.z,length=Math.hypot(dx,dz),step=Math.min(speed*delta,length);
+      if(!route.length&&!approachTarget){pause-=delta;if(pause<=0)choose(others);return;}
+      const next=approachTarget??route[0],dx=next.x-position.x,dz=next.z-position.z,length=Math.hypot(dx,dz),step=Math.min(speed*delta,length);
       const candidate=v.copy(position);if(length>.000001){candidate.x+=dx/length*step;candidate.z+=dz/length*step;}
       const obstructs=p=>Math.abs(position.y-p.y)<.65&&Math.hypot(candidate.x-p.x,candidate.z-p.z)<(p===player ? .9 : NPC_RADIUS*2+.12)&&Math.hypot(candidate.x-p.x,candidate.z-p.z)<Math.hypot(position.x-p.x,position.z-p.z)+.00001;
       if((player&&obstructs(player))||others.some(obstructs)){blocked+=delta;if(blocked>3){route=[];pause=.4;blocked=0;}return;}
@@ -87,7 +91,7 @@ export function createNpcWalker(navigation,index,{random=Math.random}={}){
       const surface=navigation.floorAt(position.x,position.z);position.y+=(surface-position.y)*(1-Math.exp(-18*delta));
       travelled+=step;this.moving=step>.00001;
       if(length>.000001){const target=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(target-this.yaw),Math.cos(target-this.yaw));this.yaw+=diff*(1-Math.exp(-10*delta));}
-      if(length<.025){current=next;route.shift();if(!route.length)pause=1.8+random()*3;}
+      if(length<.025&&!approachTarget){current=next;route.shift();if(!route.length)pause=1.8+random()*3;}
     },
   };
 }

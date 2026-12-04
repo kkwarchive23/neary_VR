@@ -24,7 +24,7 @@ export function createWhisperView({scene,camera,getViewer,canvas,onAction}){
     const previousKind=current?.kind,wasHidden=root.hidden;current=next;if(!next){setUIVisible(root,false);motion.update(false);return;}
     const kind=next.kind==='requesting'?'offer':next.kind;current={...next,kind};const d=WHISPER_DESIGNS[kind],sig=`${kind}:${next.kind}:${next.partner}`;
     if(signature!==sig){signature=sig;root.replaceChildren();root.dataset.figmaNode=d.node;root.dataset.kind=next.kind;root.dataset.partner=next.partner;root.classList.toggle('whisper-card--top',kind!=='incoming');root.setAttribute('aria-busy',String(next.kind==='requesting'));
-      const title=document.createElement('h2');title.textContent=d.title;root.append(title);if(d.body){const p=document.createElement('p');p.textContent=d.body;root.append(p);}
+      const title=document.createElement('h2');title.tabIndex=-1;title.textContent=d.title;root.append(title);if(d.body){const p=document.createElement('p');p.textContent=d.body;root.append(p);}
       const buttons=document.createElement('div');buttons.className='whisper-buttons';d.buttons.forEach(([action,label],i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.whisperAction=action;b.className=d.buttons.length===2&&i===0?'whisper-secondary':'';b.disabled=next.kind==='requesting';b.addEventListener('click',()=>onAction(action));buttons.append(b);});root.append(buttons);
       const status=document.createElement('span');status.className='whisper-sr';status.setAttribute('aria-live','polite');status.textContent=next.kind==='requesting'?`${next.partner}에게 신청서를 보냈어요.`:'';root.append(status);paint();
     }
@@ -32,7 +32,7 @@ export function createWhisperView({scene,camera,getViewer,canvas,onAction}){
   }
   root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('keydown',e=>{if(e.code!=='Escape'&&e.code!=='Enter')e.stopPropagation();});
   document.fonts.ready.then(()=>{if(!disposed)paint();});
-  return {update,focus(){root.querySelector('button')?.focus({preventScroll:true});},
+  return {update,focus(){root.querySelector('h2')?.focus({preventScroll:true});},
     activateRay(ray){if(!current||!panel.visible)return false;const hit=ray.intersectObject(panel)[0];if(!hit)return false;const d=WHISPER_DESIGNS[current.kind],x=hit.uv.x*594,y=(1-hit.uv.y)*d.height,r=regions.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);if(r&&current.kind!=='requesting')onAction(r.action);return true;},
     get element(){return root;},dispose(){disposed=true;root.remove();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();texture.dispose();},
   };
