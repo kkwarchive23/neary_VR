@@ -50,7 +50,12 @@
 .entry-card[data-step='login'] .entry-field input:not(:placeholder-shown), .entry-card[data-step='nickname'] .entry-field input:not(:placeholder-shown) { padding-inline: 16px; background: transparent; border-color: rgba(255,255,255,.2); }
 .entry-field input:focus { border-color: rgba(255,255,255,.65); }
 .entry-card[data-step] .entry-field input[aria-invalid='true'] { border-color: #ff3636; }
-.entry-field:has(input[aria-invalid='true']) > span:first-child { color: #ff3636; }
+.entry-field:has(input[aria-invalid='true']) > :is(span,label):first-child { color: #ff3636; }
+.entry-phone-row { display: grid; grid-template-columns: minmax(0,1fr) max-content; align-items: start; gap: 12px; }
+.entry-phone-row input { min-width: 0; }
+.entry-phone-row .entry-button { width: auto; white-space: nowrap; }
+.entry-phone-status { font-size: 13px; line-height: 18px; }
+.entry-phone-status:empty { display: none; }
 .entry-field-error { color: #ff3636; font-size: 14px; line-height: 20px; text-align: left; }
 .entry-field-error[hidden] { display: none; }
 .entry-card.has-field-errors { height: auto; min-height: 601px; row-gap: 24px; }

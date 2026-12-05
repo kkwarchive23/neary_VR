@@ -2,7 +2,7 @@ import './entry.css';
 import './ui-centering.css';
 import {enterUI} from './ui-motion.js';
 import { AVATARS, entrySession as state } from './entry-state.js';
-import { formatBirthInput } from './entry-input.js';
+import { formatBirthInput, formatPhoneInput } from './entry-input.js';
 import { mountLocationView } from './location-view.js';
 import { validateEntryForm, validateField } from './entry-validation.js';
 import { LOCATION_MODE } from './location-mode.js';
@@ -56,6 +56,9 @@ function field(name, label, placeholder, attrs = '') {
 function button(label, action, secondary = false) {
   return `<button class="entry-button${secondary ? ' secondary' : ''}" ${action ? `type="button" data-action="${action}"` : 'type="submit"'}>${label}</button>`;
 }
+function phoneField() {
+  return `<div class="entry-field"><label for="entry-phone">전화번호</label><div class="entry-phone-row"><input id="entry-phone" data-entry-input name="phone" placeholder="010-1234-5678" type="tel" inputmode="tel" autocomplete="off" maxlength="20" required>${button('인증번호 받기', 'request-code', true)}</div><span class="entry-field-error" id="entry-error-phone" hidden></span><span class="entry-phone-status" role="status" aria-live="polite"></span></div>`;
+}
 function avatar(summary = false) {
   const chosen = AVATARS[state.avatar], file = summary && chosen.summary ? chosen.summary : chosen.file;
   return `<div class="entry-avatar" data-avatar="${chosen.id}" ${chosen.crop ? `data-crop="${chosen.crop}"` : ''} style="--avatar-ratio:${chosen.ratio}"><img src="${asset(file)}" alt="${chosen.label}" draggable="false"></div>`;
@@ -63,7 +66,7 @@ function avatar(summary = false) {
 function content() {
   switch (state.step) {
     case 'login': return `<div class="entry-fields">${field('email', '이메일', 'example@email.com', 'type="email" autocomplete="off"')}${field('password', '비밀번호', '비밀번호', 'type="password" autocomplete="off"')}</div><div class="entry-actions">${button('로그인')}${button('회원가입', 'signup', true)}</div>`;
-    case 'identity': return `<div class="entry-fields">${field('name', '이름', '홍길동', 'autocomplete="off" maxlength="40"')}${field('birth', '생년월일', '2000.01.01', 'inputmode="numeric" pattern="[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}" maxlength="10" autocomplete="off"')}${field('phone', '전화번호', '01012345678', 'type="tel" inputmode="tel" autocomplete="off" maxlength="20"')}${field('code', '인증번호', '숫자 6자리', 'inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"')}</div><div class="entry-actions">${button('다음')}${button('PASS로 인증하기', 'pass-preview', true)}</div>`;
+    case 'identity': return `<div class="entry-fields">${field('name', '이름', '홍길동', 'autocomplete="off" maxlength="40"')}${field('birth', '생년월일', '2000.01.01', 'inputmode="numeric" pattern="[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}" maxlength="10" autocomplete="off"')}${phoneField()}${field('code', '인증번호', '숫자 6자리', 'inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"')}</div><div class="entry-actions">${button('다음')}${button('PASS로 인증하기', 'pass-preview', true)}</div>`;
     case 'avatar': return `<div class="entry-avatar-picker"><div class="entry-carousel" role="group" tabindex="-1" aria-label="캐릭터 선택"><button class="entry-arrow" type="button" data-action="previous-avatar" aria-label="이전 캐릭터"><img src="${asset('caret-left.svg')}" alt="" width="40" height="40"></button><div class="entry-avatar-slot">${avatar()}</div><button class="entry-arrow" type="button" data-action="next-avatar" aria-label="다음 캐릭터"><img src="${asset('caret-right.svg')}" alt="" width="40" height="40"></button><span class="entry-sr" aria-live="polite">${state.avatar + 1} / ${AVATARS.length}</span></div><div class="entry-pagination" role="group" aria-label="아바타 페이지">${AVATARS.map((item, index) => `<button class="entry-dot" type="button" data-action="select-avatar" data-index="${index}" aria-label="${index + 1}번째 아바타 선택" aria-current="${index === state.avatar}"><span></span></button>`).join('')}</div></div><div class="entry-actions">${button('다음')}</div>`;
     case 'nickname': return `<div class="entry-nickname"><div class="entry-summary">${avatar(true)}</div>${field('nickname', '닉네임', '닉네임을 입력해 주세요.', 'maxlength="20" autocomplete="off"')}</div><div class="entry-actions">${button('생성')}</div>`;
     case 'location': return LOCATION_MODE === 'demo' ? demoLocationMarkup(asset) : `<div class="entry-map" role="group" aria-label="동네 지도"><div class="entry-google-map"></div><div class="entry-map-shade" aria-hidden="true"></div><img class="entry-map-marker" src="${asset('map-marker.svg')}" alt="선택한 위치" width="24" height="24" hidden><div class="entry-map-tools" hidden><div class="entry-map-search-field entry-field"><input data-entry-input name="location-search" aria-label="동네 주소 검색" placeholder="동·도로명·주소 검색" autocomplete="off" maxlength="200"><span class="entry-field-error" id="entry-error-location-search" hidden></span></div><button type="button" data-action="search-location" aria-label="주소 검색">검색</button><button type="button" data-action="current-location" aria-label="현재 위치 다시 찾기">현재 위치</button></div><div class="entry-map-state" role="status" aria-live="polite"><span class="entry-map-message">지도를 불러오고 있어요…</span><button type="button" data-action="retry-location" hidden>다시 시도</button></div><p class="entry-map-address" hidden></p></div><div class="entry-actions">${button('좋아요')}${button('위치 재설정', 'reset-location', true)}</div><p class="entry-map-policies"><a href="${import.meta.env.BASE_URL}location-privacy.html" target="_blank" rel="noopener">위치정보 안내</a> · <a href="${import.meta.env.BASE_URL}terms.html" target="_blank" rel="noopener">이용약관</a></p>`;
@@ -180,10 +183,12 @@ root.addEventListener('submit', event => {
 root.addEventListener('input', event => {
   if (!(event.target instanceof HTMLInputElement)) return;
   if (event.target.name === 'birth' && !event.isComposing) formatBirthInput(event.target);
+  if (event.target.name === 'phone' && !event.isComposing) { formatPhoneInput(event.target); root.querySelector('.entry-phone-status').textContent = ''; }
   if (!event.isComposing && event.target.getAttribute('aria-invalid') === 'true') validateField(event.target, { required: event.target.name === 'location-search' || event.target.required });
 });
 root.addEventListener('compositionend', event => {
   if (event.target.name === 'birth') formatBirthInput(event.target);
+  if (event.target.name === 'phone') formatPhoneInput(event.target);
   if (event.target.matches('[data-entry-input][aria-invalid="true"]')) validateField(event.target);
 });
 root.addEventListener('focusout', event => {
@@ -194,6 +199,12 @@ root.addEventListener('click', event => {
   if (action === 'signup') go('identity');
   else if (action === 'retry-space') location.reload();
   else if (action === 'pass-preview') go('avatar');
+  else if (action === 'request-code') {
+    const phone = root.querySelector('[name="phone"]'); formatPhoneInput(phone);
+    if (!validateField(phone)) { phone.focus({ preventScroll: true }); return; }
+    root.querySelector('.entry-phone-status').textContent = '데모 인증입니다. 인증번호 6자리를 입력해 주세요.';
+    root.querySelector('[name="code"]').focus({ preventScroll: true });
+  }
   else if (action === 'previous-avatar' || action === 'next-avatar') { void changeAvatar(action === 'next-avatar' ? 1 : -1); }
   else if (action === 'select-avatar') { void changeAvatar(Number(event.target.closest('[data-index]').dataset.index) - state.avatar); }
 });
