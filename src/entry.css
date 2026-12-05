@@ -22,6 +22,7 @@
   pointer-events: none;
 }
 .entry-overlay.is-leaving { opacity: 0; pointer-events: none; }
+html[data-entry='pending'] body > canvas { visibility: hidden; }
 .entry-card, .entry-card * { box-sizing: border-box; }
 .entry-card {
   width: 594px; height: 601px; flex: none;

@@ -5,6 +5,7 @@ import {prepareNpcAppearance} from './npc-appearance.js';
 import {meetingDistanceGeometry} from './meeting-distance-geometry.js';
 import {applyNpcBow} from './social-motion.js';
 import {firstPersonGeometry} from './first-person-geometry.js';
+import {runPreparationTask} from './preparation-idle.js';
 
 const NAMES=['롤리','마이','시론','뮤티'],CLOTH=['#a7b6c7','#c3ac98','#a5ad89','#d6b7a5','#8c9bb6'];
 const X=new THREE.Vector3(1,0,0);
@@ -12,33 +13,36 @@ const X=new THREE.Vector3(1,0,0);
 // person. Hidden servers are data only; no 18-scene animation army is retained.
 export async function loadMeetingActors(base,loader=new GLTFLoader()){
   const templates=await Promise.all(NAMES.map(async name=>{
-    const {scene}=await loader.loadAsync(`${base}models/npcs/${encodeURIComponent(name)}.glb`),appearance=prepareNpcAppearance(scene);
-    const lod=appearance.body.children.find(c=>c.isLOD),near=lod.levels[0].object,low=lod.levels[1].object;
-    lod.levels[1].distance=4.5;
-    const H=1.35/appearance.body.scale.x,minY=appearance.rig.legs[0].upper.position.y-H*.275;
-    const centerX=(appearance.rig.legs[0].upper.position.x+appearance.rig.legs[1].upper.position.x)/2;
-    let support=Infinity;
-    low.traverse(mesh=>{
-      if(!mesh.isMesh)return;const source=near.getObjectByName(mesh.name),previous=mesh.geometry;
-      mesh.geometry=meetingDistanceGeometry(source.geometry,H*.009);previous.dispose();
-    });
-    for(const level of [near,low])level.traverse(mesh=>{
-      if(!mesh.isMesh)return;
-      if(!/shorts|trousers/i.test(mesh.material.name))return;
-      const p=mesh.geometry.attributes.position,joints=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
-      for(let i=0;i<p.count;i++){
-        const y=(p.getY(i)-minY)/H;
-        // The original standing rig keeps a narrow crotch seam on the root.
-        // Below the crotch, long trouser vertices must follow the bent leg too.
-        if(/trousers/i.test(mesh.material.name)&&y<.215){
-          const leg=appearance.rig.legs[p.getX(i)<centerX?0:1],upper=THREE.MathUtils.smoothstep(y,.125,.17);
-          joints.setXYZW(i,leg.upperIndex,leg.kneeIndex,0,0);weights.setXYZW(i,upper,1-upper,0,0);
+    const {scene}=await loader.loadAsync(`${base}models/npcs/${encodeURIComponent(name)}.glb`);
+    return runPreparationTask(()=>{
+      const appearance=prepareNpcAppearance(scene);
+      const lod=appearance.body.children.find(c=>c.isLOD),near=lod.levels[0].object,low=lod.levels[1].object;
+      lod.levels[1].distance=4.5;
+      const H=1.35/appearance.body.scale.x,minY=appearance.rig.legs[0].upper.position.y-H*.275;
+      const centerX=(appearance.rig.legs[0].upper.position.x+appearance.rig.legs[1].upper.position.x)/2;
+      let support=Infinity;
+      low.traverse(mesh=>{
+        if(!mesh.isMesh)return;const source=near.getObjectByName(mesh.name),previous=mesh.geometry;
+        mesh.geometry=meetingDistanceGeometry(source.geometry,H*.009);previous.dispose();
+      });
+      for(const level of [near,low])level.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        if(!/shorts|trousers/i.test(mesh.material.name))return;
+        const p=mesh.geometry.attributes.position,joints=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
+        for(let i=0;i<p.count;i++){
+          const y=(p.getY(i)-minY)/H;
+          // The original standing rig keeps a narrow crotch seam on the root.
+          // Below the crotch, long trouser vertices must follow the bent leg too.
+          if(/trousers/i.test(mesh.material.name)&&y<.215){
+            const leg=appearance.rig.legs[p.getX(i)<centerX?0:1],upper=THREE.MathUtils.smoothstep(y,.125,.17);
+            joints.setXYZW(i,leg.upperIndex,leg.kneeIndex,0,0);weights.setXYZW(i,upper,1-upper,0,0);
+          }
+          if(joints.getX(i)===0&&weights.getX(i)>.8&&y>=.215)support=Math.min(support,(p.getY(i)-minY)*appearance.body.scale.x);
         }
-        if(joints.getX(i)===0&&weights.getX(i)>.8&&y>=.215)support=Math.min(support,(p.getY(i)-minY)*appearance.body.scale.x);
-      }
+      });
+      appearance.body.position.y=0;
+      return {root:appearance.root,scale:appearance.body.scale.x,height:1.35,support:Number.isFinite(support)?support:1.35*.225};
     });
-    appearance.body.position.y=0;
-    return {root:appearance.root,scale:appearance.body.scale.x,height:1.35,support:Number.isFinite(support)?support:1.35*.225};
   }));
   return {
     create(participant,seat,{firstPerson=false,size=1}={}){

@@ -8,6 +8,7 @@ import {createTerraceNpcActivity,selectTerraceNpcSeats} from './terrace-npc-acti
 import './npc-users.css';
 import {plazaApproachGoal} from './plaza-invitations.js';
 import {applyNpcBow} from './social-motion.js';
+import {runPreparationTask} from './preparation-idle.js';
 
 export function createNpcUsers({scene,camera,renderer}){
   const root=new THREE.Group();root.name='Terrace_NPC_users';scene.add(root);
@@ -35,7 +36,8 @@ export function createNpcUsers({scene,camera,renderer}){
       collider=body;navigation=createNpcNavigation({floor,collider});
       const loaded=await Promise.all(AVATARS.map(avatar=>loader.loadAsync(`${import.meta.env.BASE_URL}models/npcs/${encodeURIComponent(avatar.nickname)}.glb`)));
       if(disposed){loaded.forEach(g=>disposeModel(g.scene));return;}
-      loaded.forEach((gltf,index)=>{
+      for(const [index,gltf] of loaded.entries())await runPreparationTask(()=>{
+        if(disposed){disposeModel(gltf.scene);return;}
         const avatar=AVATARS[index],appearance=prepareNpcAppearance(gltf.scene),walker=createNpcWalker(navigation,index),name=document.createElement('div');
         name.className='npc-nameplate';name.textContent=avatar.nickname;name.dataset.avatar=avatar.id;name.dataset.nodeId='398:732';name.hidden=true;overlay.append(name);
         const label=xrLabel(avatar.nickname);appearance.root.add(label);label.position.y=appearance.height+.16;
@@ -54,6 +56,11 @@ export function createNpcUsers({scene,camera,renderer}){
       });renderer.shadowMap.needsUpdate=true;
     },
     occupied(id){return sitters.some(a=>a.activity.seat.id===id);},
+    async warmup(){
+      if(disposed)return;root.visible=true;
+      for(const {appearance,walker,shadow}of actors)await runPreparationTask(()=>{if(!disposed){appearance.update(0,false,0);shadow.update(0,walker.position,true);}});
+      for(const {activity}of sitters)activity.update(0);
+    },
     get peers(){return [...actors.map(a=>({id:a.avatar.id,name:a.avatar.nickname,position:a.walker.position,kind:'walker',seat:null})),...sitters.map(a=>({id:a.activity.id,name:a.activity.name,position:a.activity.position,kind:'seated',seat:a.activity.seat}))];},
     hold(id){if(!this.peers.some(a=>a.id===id))return false;interactions.set(id,{greeting:0,talking:false});return true;},
     pick(source){

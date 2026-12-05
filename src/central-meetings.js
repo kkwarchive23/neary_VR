@@ -9,6 +9,7 @@ import {createMeetingPlaceView} from './meeting-place-view.js';
 import {meetingThumbnail} from './meeting-thumbnail.js';
 import {createModuleSwipe} from './module-swipe.js';
 import {createPlayableWorkbench} from './playable-activity.js';
+import {runPreparationTask} from './preparation-idle.js';
 const MOVE=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onPoseChange,getProfile,onModalChange,onLook=()=>{},onVoiceStop=()=>{}}){
   const canvas=renderer.domElement,root=new THREE.Group();root.name='Central_meeting_previews';root.visible=false;scene.add(root);
@@ -124,6 +125,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       const server=state.servers.get(joined.serverId);
       return {kind:'meeting',id:joined.serverId,active:true,activity:server.activityType,participants:server.participants.filter(p=>!p.user),progress};
     },
+    async warmup(){root.visible=true;for(const preview of previews.values())await runPreparationTask(()=>{if(!disposed)preview.update(0);});},
     get actorLibrary(){return library;},
     get modalActive(){return creation.active||participationOpen;},
     get seated(){return Boolean(state?.joined);},

@@ -188,6 +188,9 @@ async function loadSpace() {
   const initialFloor = floorHeight(GATHERING_ENTRY.position[0], GATHERING_ENTRY.position[2], GATHERING_ENTRY.position[1], 2);
   if (initialFloor !== null) rig.position.y = initialFloor;
   await renderer.compileAsync(scene, camera);
+  await npcUsers.warmup();
+  await centralMeetings.warmup();
+  await renderer.compileAsync(scene, camera);
   studio.render();
   ready = true;
   document.documentElement.dataset.scene = 'ready';
@@ -195,10 +198,8 @@ async function loadSpace() {
   renderer.shadowMap.needsUpdate = true;
   window.dispatchEvent(new Event('space-ready'));
 }
-// Capture the original empty loading view, keeping it behind the entry cards
-// even after the full room has finished preparing in the background.
-studio.render();
-window.dispatchEvent(new CustomEvent('space-backdrop', { detail: renderer.domElement.toDataURL('image/png') }));
+// The entry UI keeps its static blurred backdrop while the real room warms up.
+// loadSpace renders once after compilation; there is no background frame loop.
 void loadSpace().catch(error => {
   document.documentElement.dataset.scene = 'error';
   console.error('공간 모델을 불러오지 못했습니다.', error);
@@ -410,6 +411,7 @@ window.spaceVR = Object.freeze({
 });
 
 renderer.setAnimationLoop(time => {
+  if (!entrySession.entered) { lastTime = 0; return; }
   const delta = Math.min((time - (lastTime || time)) / 1000, 0.04);
   lastTime = time;
   if (ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !whisper?.modalActive) {

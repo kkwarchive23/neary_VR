@@ -8,6 +8,7 @@ import { validateEntryForm, validateField } from './entry-validation.js';
 import { LOCATION_MODE } from './location-mode.js';
 import { demoLocationMarkup } from './demo-location-view.js';
 import { startSpacePreparation, preloadSpaceAssets } from './space-preparation.js';
+import { runPreparationTask } from './preparation-idle.js';
 
 const root = document.getElementById('entry-root');
 const backdrop = document.createElement('div');backdrop.className = 'entry-backdrop';backdrop.setAttribute('aria-hidden', 'true');
@@ -20,14 +21,14 @@ let locationView, loadingError = false;
 let avatarRevision = 0, avatarAnimations = [];
 let navigationRevision = 0;
 let sceneStarted = false;
-function prepareScene() {
+function prepareScene({background=false} = {}) {
   if (sceneStarted) return;
   sceneStarted = true;
-  root.setAttribute('aria-busy', 'true');
-  // Paint the waiting notice before attaching the prepared room and starting
-  // WebGL. Geometry/BVH and asset downloads already began during login.
+  if (!background) root.setAttribute('aria-busy', 'true');
+  // The same import runs once, whether setup finishes first or the background
+  // scene is already warming up. Give input and the notice a frame first.
   requestAnimationFrame(() => setTimeout(() => {
-    void import('./main.js').catch(() => { loadingError = true; showLoadingError(); });
+    void runPreparationTask(() => import('./main.js')).catch(() => { loadingError = true; if (state.step === 'connecting') showLoadingError(); });
   }, 0));
 }
 const avatarImages = new Map();
@@ -104,7 +105,6 @@ function render({ keepFocus = false } = {}) {
     } });
     if (focused) root.querySelector(`[data-action="${focused}"]`)?.focus({ preventScroll: true });
     else if (state.step !== 'login') root.querySelector('h1').focus({ preventScroll: true });
-    if (loadingError && state.step !== 'connecting') showLoadingError();
   });
 }
 async function go(step) {
@@ -169,11 +169,7 @@ function reveal() {
 }
 function showLoadingError() {
   root.removeAttribute('aria-busy');
-  if (state.step === 'connecting') { render(); return; }
-  root.querySelector('.entry-feedback').textContent = '공간을 불러오지 못했어요. 다시 시도해 주세요.';
-  if (state.step === 'location') {
-    const submit = root.querySelector('[type="submit"]'); submit.disabled = false; submit.textContent = '다시 시도';
-  }
+  if (state.step === 'connecting') render();
 }
 root.addEventListener('submit', event => {
   event.preventDefault();
@@ -186,7 +182,6 @@ root.addEventListener('submit', event => {
     if (!state.setNickname(form.elements.nickname.value)) return;
     go('location');
   } else if (state.step === 'location') {
-    if (loadingError) { location.reload(); return; }
     void locationView?.confirm();
   }
 });
@@ -226,7 +221,7 @@ root.addEventListener('keydown', event => {
 window.addEventListener('pagehide', () => locationView?.dispose());
 window.addEventListener('pageshow', event => { if (event.persisted && state.step === 'location' && !state.completed) render(); });
 window.addEventListener('space-ready', () => { if (state.ready()) reveal(); });
-window.addEventListener('space-error', () => { loadingError = true; showLoadingError(); });
+window.addEventListener('space-error', () => { loadingError = true; if (state.step === 'connecting') showLoadingError(); });
 window.addEventListener('space-backdrop', event => { root.style.setProperty('--entry-backdrop', `url("${event.detail}")`); });
 document.documentElement.dataset.entry = 'pending';
 render();
@@ -234,6 +229,9 @@ render();
 // the user completes every setup step. Keep the static blurred backdrop.
 void prepareAvatars().catch(() => {});
 requestAnimationFrame(() => setTimeout(() => {
-  void startSpacePreparation();
-  void preloadSpaceAssets(import.meta.env.BASE_URL);
+  void Promise.all([startSpacePreparation(),preloadSpaceAssets(import.meta.env.BASE_URL)]).then(([prepared]) => {
+    // A failed/blocked worker keeps the original confirmation-time fallback,
+    // rather than doing a full synchronous geometry rebuild during typing.
+    if (prepared && root.isConnected && !state.completed) prepareScene({background:true});
+  });
 }, 0));
