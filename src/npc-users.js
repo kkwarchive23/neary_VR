@@ -7,6 +7,7 @@ import {createNpcShadow} from './npc-shadows.js';
 import {createTerraceNpcActivity,selectTerraceNpcSeats} from './terrace-npc-activity.js';
 import './npc-users.css';
 import {plazaApproachGoal} from './plaza-invitations.js';
+import {applyNpcBow} from './social-motion.js';
 
 export function createNpcUsers({scene,camera,renderer}){
   const root=new THREE.Group();root.name='Terrace_NPC_users';scene.add(root);
@@ -81,7 +82,7 @@ export function createNpcUsers({scene,camera,renderer}){
       }return null;
     },
     relocate(id,node){const a=actors.find(a=>a.avatar.id===id);return a?.walker.relocate(node)??false;},
-    update(delta,{active,player}){
+    update(delta,{active,player,speakingId=null,listening=false}){
       if(disposed||!actors.length)return;root.visible=active;overlay.hidden=!active||renderer.xr.isPresenting;if(!active){actors.forEach(a=>a.shadow.update(0,a.walker.position,false));return;}
       if(!document.hidden)time+=delta;camera.updateWorldMatrix(true,false);camera.getWorldPosition(eye);const rect=renderer.domElement.getBoundingClientRect();
       for(const actor of actors){
@@ -89,11 +90,11 @@ export function createNpcUsers({scene,camera,renderer}){
         if(i&&!i.approach){const target=Math.atan2(player.x-walker.position.x,player.z-walker.position.z);walker.yaw+=Math.atan2(Math.sin(target-walker.yaw),Math.cos(target-walker.yaw))*(1-Math.exp(-6*delta));}
         appearance.root.position.copy(walker.position);appearance.root.rotation.y=walker.yaw;appearance.update(walker.distance,walker.moving,delta);
         if(i?.tap!==undefined&&i.tap!==null){const reach=Math.sin(i.tap*Math.PI),arm=appearance.rig.arms[1];arm.upper.rotation.set(0,-1.3*reach,-1.5+1.8*reach);arm.lower.rotation.set(0,-.2*reach,0);appearance.root.updateWorldMatrix(true,true);appearance.rig.skeleton.update();}
-        if(i?.greeting){if(!document.hidden)i.greeting+=delta;const wave=Math.min(i.greeting/1.8,1),arm=appearance.rig.arms[1];arm.upper.rotation.z=.55+.16*Math.sin(wave*Math.PI*8);arm.lower.rotation.y=-.65;appearance.rig.bones.find(b=>b.name==='NPC_head').rotation.x=.12*Math.sin(wave*Math.PI);appearance.root.updateWorldMatrix(true,true);appearance.rig.skeleton.update();}
+        if(i?.greeting){if(!document.hidden)i.greeting+=delta;applyNpcBow(appearance.rig.bones,Math.min(i.greeting/1.8,1));appearance.root.updateWorldMatrix(true,true);appearance.rig.skeleton.update();}
         shadow.update(delta,walker.position,eye.distanceTo(appearance.root.position)<22);
         updateLabel({root:appearance.root,name,label},rect);
       }
-      for(const a of sitters){const i=interactions.get(a.activity.id);if(i?.greeting&&!document.hidden)i.greeting+=delta;a.activity.update(time,{talking:Boolean(i?.talking),greeting:i?.greeting?Math.min(i.greeting/1.8,1):0});updateLabel(a,rect);}
+      for(const a of sitters){const i=interactions.get(a.activity.id);if(i?.greeting&&!document.hidden)i.greeting+=delta;a.activity.update(time,{talking:Boolean(i?.talking),greeting:i?.greeting?Math.min(i.greeting/1.8,1):0,listener:eye,speaking:speakingId===a.activity.id,listening:Boolean(i?.talking&&listening)});updateLabel(a,rect);}
     },
     blocksMove(x,z,y,nextX,nextZ){return [...actors.map(a=>a.walker.position),...sitters.map(a=>a.activity.position)].some(p=>Math.abs(y-p.y)<.65&&Math.hypot(nextX-p.x,nextZ-p.z)<NPC_RADIUS+.24&&Math.hypot(nextX-p.x,nextZ-p.z)<Math.hypot(x-p.x,z-p.z));},
     get snapshot(){return {loaded:actors.length,seated:sitters.map(a=>a.activity.diagnostics),interactions:[...interactions.keys()],conversations:[...interactions].map(([id,i])=>({id,talking:i.talking,greeting:Boolean(i.greeting),approaching:Boolean(i.approach),tap:i.tap??null})),characters:actors.map(({avatar,walker,appearance,name,shadow})=>({id:avatar.id,name:avatar.nickname,position:walker.position.toArray(),moving:walker.moving,distance:walker.distance,height:appearance.height,width:appearance.width,triangles:appearance.triangles,stride:appearance.stride,pose:{joints:appearance.rig.bones.length,knees:appearance.rig.legs.map(l=>l.knee.rotation.x),shoulderRoll:appearance.body.rotation.z},shadow:shadow.snapshot,routeLength:walker.route.length,labelVisible:!overlay.hidden&&!name.hidden})),bounds:{inner:navigation?Math.min(...navigation.rings.map(r=>Math.hypot(r[0].x,r[0].z))):0}};},

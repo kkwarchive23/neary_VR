@@ -49,7 +49,7 @@ export function createActivityInput(game,{onChange=()=>{},onSwitch=null}={}){
   }else if(['place','stitch','thread','play','cast','reel','log','lower','color','undo','reset'].includes(intent.type))changed=game.act(intent.type,intent);
   if(intent.type==='reset'){x=z=cardIndex=0;}
   cardIndex=clamp(cardIndex,0,Math.max(0,game.snapshot.hand.length-1));
-  if(game.revision!==before||old!==[x,z,cardIndex,expanded].join(',')){onChange();changed=true;}
+  if(game.revision!==before||old!==[x,z,cardIndex,expanded].join(',')){onChange(intent);changed=true;}
   return changed;
  }
  return {dispatch,

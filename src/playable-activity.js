@@ -10,6 +10,7 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
  const cream=new THREE.MeshPhysicalMaterial({color:'#FDE8DC',roughness:.78}),gold=new THREE.MeshPhysicalMaterial({color:'#D5AD62',roughness:.55});
  const ray=new THREE.Raycaster(),owned=[],targets=[];
  let current=null,game=null,input=null,rendered=-1,enabled=false,choosing=false,disposed=false,surfaces=[],time=0,lastTick=null;
+ let interaction=null;
  const dirty=()=>onInteract();
  function clear(){
   root.clear();targets.length=0;owned.splice(0).forEach(resource=>resource.dispose());
@@ -91,7 +92,7 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
    if(disposed)return;const wasChoosing=choosing;choosing=false;surfaces=hitSurfaces;root.matrix.copy(matrix);root.updateMatrixWorld(true);
    if(current===key&&game?.snapshot.kind===kind){if(wasChoosing)render();return;}
    current=key;const id=`${key}:${kind}`;
-   if(!games.has(id)){const activity=createPlayableActivity(kind,{opponent,seed:[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),137)}),controls=createActivityInput(activity,{onSwitch,onChange(){if(game===activity){if(activity.phase==='complete')onComplete();render();}}});games.set(id,{game:activity,input:controls});}
+   if(!games.has(id)){const activity=createPlayableActivity(kind,{opponent,seed:[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0),137)}),controls=createActivityInput(activity,{onSwitch,onChange(intent){if(game===activity){interaction={...intent,at:time};if(activity.phase==='complete')onComplete();render();}}});games.set(id,{game:activity,input:controls});}
    ({game,input}=games.get(id));rendered=-1;render();
   },
   // Content remains selectable as 3D objects; no selection or progress HUD.
@@ -107,6 +108,7 @@ export function createPlayableWorkbench({scene,camera,canvas,canInteract,onInter
   handleKey(event){if(!enabled||!canInteract()||document.hidden||getImmersive())return false;return input.key(event);},
   get voiceProgress(){if(!game||!enabled)return null;const s=game.snapshot;return {kind:s.kind,phase:s.phase,rounds:s.rounds.length,result:s.rounds.at(-1)?.result??0,caught:s.caught,heat:s.heat};},
   get kind(){return game?.kind;},get heat(){return game?.heat;},
+  get embodiment(){return {kind:game?.kind,active:enabled,matrix:root.matrix.clone(),hand:game?.kind==='cards'?game.snapshot.hand:[],selection:input?.selection??null,interaction:interaction?{...interaction,age:Math.max(0,time-interaction.at)}:null,revision:game?.revision??0};},
   get snapshot(){
    if(!game)return null;camera.updateMatrixWorld(true);const r=canvas.getBoundingClientRect();
    return {...game.snapshot,key:current,active:enabled,selection:input.selection,targets:targets.map(object=>{const p=object.getWorldPosition(new THREE.Vector3()).project(camera);return {...object.userData.play,screen:[r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]};})};

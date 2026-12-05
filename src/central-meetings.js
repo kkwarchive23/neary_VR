@@ -127,6 +127,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     get actorLibrary(){return library;},
     get modalActive(){return creation.active||participationOpen;},
     get seated(){return Boolean(state?.joined);},
+    get embodiment(){const joined=state?.joined;if(!joined||transition)return null;const g=groups.get(joined.slotId),seat=g.seats[joined.seat];return {id:joined.serverId,zone:'relationship',position:g.root.localToWorld(new THREE.Vector3(...seat.position)),facing:new THREE.Vector3(...seat.facing).transformDirection(g.root.matrixWorld),work:workbench.embodiment};},
     get suppressNotices(){return Boolean(state?.joined||participationOpen||creation.active);},
     leave,
     inspectNearest(){

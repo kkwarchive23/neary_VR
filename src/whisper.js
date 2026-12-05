@@ -19,11 +19,6 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
   }
   const incomingExpired=()=>state.incomingExpired||(state.phase==='incoming'&&incomingDeadline!==null&&performance.now()>=incomingDeadline);
   const resetClock=()=>{lastNow=null;};document.addEventListener('visibilitychange',resetClock);
-  const hand=new THREE.Group(),skin=new THREE.MeshPhysicalMaterial({color:'#f1ceaa',roughness:.8}),sleeve=new THREE.MeshPhysicalMaterial({color:'#FDE8DC',roughness:.9});hand.name='User_greeting_hand';hand.visible=false;scene.add(hand);
-  const palm=new THREE.Mesh(new THREE.SphereGeometry(.045,24,16),skin);palm.scale.set(.75,1,.35);hand.add(palm);
-  for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.CapsuleGeometry(.009,.035,5,12),skin);f.position.set((i-1.5)*.018,.046-Math.abs(i-1.5)*.007,0);hand.add(f);}
-  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.011,.027,5,12),skin);thumb.position.set(-.039,.012,0);thumb.rotation.z=.6;hand.add(thumb);
-  const cuff=new THREE.Mesh(new THREE.CapsuleGeometry(.032,.09,5,16),sleeve);cuff.position.y=-.095;hand.add(cuff);
   function setModal(next){if(next===modal)return;modal=next;onModalChange(next);if(next)view.focus();}
   function peer(){return npcs.peers.find(p=>p.id===state.partner);}
   function beginBlue(p,from){
@@ -136,14 +131,13 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       if(show&&state.phase==='incoming')armIncomingTimer();else if(state.phase!=='incoming')clearIncomingTimer();
       const uiPhase=state.phase;if(uiPhase!==lastPhase){renderer.shadowMap.needsUpdate=true;lastPhase=uiPhase;}
       meetup.update({active:running,immersive:renderer.xr.isPresenting,serverIds:state.sessionId?[state.sessionId]:[],collider,delta:elapsed*1000});
-      hand.visible=running&&state.phase==='greeting';if(hand.visible){
+      if(running&&state.phase==='greeting'){
         if(p&&state.mode==='blue'&&state.elapsed<.6)lookToward(p.position.clone().add(new THREE.Vector3(0,1.05,0)),1-Math.exp(-9*delta));
-        const viewer=renderer.xr.isPresenting?renderer.xr.getCamera():camera,t=Math.min(state.elapsed/GREETING_SECONDS,1);viewer.getWorldPosition(eye);const q=viewer.getWorldQuaternion(new THREE.Quaternion());
-        hand.position.copy(eye).add(new THREE.Vector3(.22,-.17+Math.sin(t*Math.PI)*.07,-.48).applyQuaternion(q));hand.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),.2*Math.sin(t*Math.PI*8)));hand.updateMatrixWorld(true);
       }
     },
     get voiceContext(){const p=peer();return state.phase==='active'&&!meetup.isOpen(state.sessionId)&&p?{kind:'whisper',id:state.sessionId,active:true,participants:[{id:p.id,name:p.name,gender:p.gender,age:p.age,ageGroup:p.ageGroup}]}:null;},
+    get bowProgress(){return state.phase==='greeting'?Math.min(1,state.elapsed/GREETING_SECONDS):0;},
     get snapshot(){return {...state.snapshot,incomingRemaining:incomingDeadline===null?null:Math.max(0,(incomingDeadline-performance.now())/1000),invitationIn:invitationClock.remaining,modal,boardHost,remoteView,boards:meetup.snapshot};},
-    dispose(){if(disposed)return;disposed=true;clearIncomingTimer();cancelPointer();for(const [type,fn]of pointerEvents)canvas.removeEventListener(type,fn);window.removeEventListener('blur',cancelPointer);document.removeEventListener('visibilitychange',resetClock);if(state.partner)npcs.release(state.partner);setModal(false);meetup.dispose();view.dispose();hand.removeFromParent();hand.traverse(m=>{if(m.isMesh)m.geometry.dispose();});skin.dispose();sleeve.dispose();},
+    dispose(){if(disposed)return;disposed=true;clearIncomingTimer();cancelPointer();for(const [type,fn]of pointerEvents)canvas.removeEventListener(type,fn);window.removeEventListener('blur',cancelPointer);document.removeEventListener('visibilitychange',resetClock);if(state.partner)npcs.release(state.partner);setModal(false);meetup.dispose();view.dispose();},
   };
 }

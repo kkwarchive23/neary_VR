@@ -1,5 +1,5 @@
-import {inBlueLane} from './whisper-state.js';
-export const PLAZA_PICK_RANGE=2.35;
+import {inBlueLane,WHISPER_RANGE} from './whisper-state.js';
+export const PLAZA_PICK_RANGE=WHISPER_RANGE;
 export const PLAZA_INVITE_RANGE=8;
 export const PLAZA_TOUCH_DISTANCE=1;
 export const PLAZA_TOUCH_SECONDS=1.1;

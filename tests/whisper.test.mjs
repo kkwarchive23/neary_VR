@@ -13,8 +13,8 @@ test('대화 상대는 같은 테이블의 바로 옆 좌석만 허용한다',()
   for(const other of [a[0],a[2],a[3],b[1],{...a[1],tier:1},{...a[1],id:'unknown'},null])assert.equal(adjacentSeats(a[0],other,seats),false);
 });
 test('블루레인에서 같은 높이·근접 거리인 NPC만 마주친다',()=>{
-  const p={x:23,y:3.875,z:0};assert.ok(blueEncounter(p,{x:23,y:3.85,z:1.7}));
-  for(const n of [{x:23,y:3.85,z:3},{x:19,y:3.85,z:0},{x:23,y:2.95,z:0}])assert.equal(blueEncounter(p,n),false);
+  const p={x:23,y:3.875,z:0};assert.ok(blueEncounter(p,{x:23,y:3.85,z:1.7}));assert.ok(blueEncounter(p,{x:23,y:3.85,z:3.5}));
+  for(const n of [{x:23,y:3.85,z:3.7},{x:19,y:3.85,z:0},{x:23,y:2.95,z:0}])assert.equal(blueEncounter(p,n),false);
 });
 test('수락·거절·인사·재접근의 순서를 지키고 다른 상대를 중간에 덮어쓰지 않는다',()=>{
   const s=createWhisperState();assert.ok(s.begin('롤리','blue'));assert.equal(s.phase,'incoming');assert.equal(s.begin('마이','blue'),false);

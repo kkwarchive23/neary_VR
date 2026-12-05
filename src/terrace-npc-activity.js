@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {createTerraceCrafts} from './terrace-crafts.js';
+import {conversationPose} from './social-motion.js';
 
 // One occupied chair per selected shared desk, leaving its immediate neighbour free.
 export function selectTerraceNpcSeats(seats){
@@ -24,7 +25,7 @@ export function createTerraceNpcActivity({library,seat,index}){
   crafts.root.matrix.copy(person.root.matrixWorld.clone().invert().multiply(workspace));
   const position=new THREE.Vector3(...seat.position);
   return {id:participant.id,name:participant.name,seat,position,root:person.root,craft,
-    update(time,{talking=false,greeting=0}={}){person.update(time,craft,{workspace,talking,greeting});crafts.animate(time,craft,!talking&&!greeting);},
+    update(time,{talking=false,greeting=0,listener=null,speaking=false,listening=false}={}){const social=talking?conversationPose(time,index,{speaking,listening}):null;person.update(time,craft,{workspace,talking,greeting,social,listener});crafts.animate(time,craft,!greeting&&(!talking||social.craftWeight>.35));},
     get diagnostics(){return {id:participant.id,name:participant.name,seatId:seat.id,setId:seat.setId,tier:seat.tier,craft,position:position.toArray(),workspace:at.toArray(),...person.diagnostics};},
     dispose(){crafts.dispose();person.dispose();},
   };

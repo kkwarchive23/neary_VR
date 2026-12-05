@@ -1,6 +1,6 @@
 import {GATHERING_LAYOUT as L} from './gathering-layout.js';
 
-export const WHISPER_RANGE=2.35;
+export const WHISPER_RANGE=3.6;
 export const GREETING_SECONDS=1.8;
 export const TERRACE_INVITE_SECONDS=12;
 export const INCOMING_TIMEOUT_SECONDS=15;

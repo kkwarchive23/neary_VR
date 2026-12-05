@@ -132,7 +132,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       state.tick(now,!document.hidden&&(!kind||visible));
       const signature=`${state.phase}:${state.choice}`;
       if(signature!==lastSignature){
-        if(state.phase==='selected'){crafts.hide();workbench.open({key:state.seat.id,kind:state.choice,matrix:state.seat.workMatrix});}
+        if(state.phase==='selected'){crafts.hide();const matrix=state.seat.workMatrix.clone(),at=new THREE.Vector3(...state.seat.position).addScaledVector(new THREE.Vector3(...state.seat.facing),.34);at.y=state.seat.position[1]+.79;matrix.setPosition(at);workbench.open({key:state.seat.id,kind:state.choice,matrix});}
         else{workbench.hide();if(state.phase==='choices'){crafts.show();workbench.choose();}else crafts.hide();}
         if(state.phase!=='guide'&&kind==='content')view.update(null);
         lastSignature=signature;dirty();
@@ -140,6 +140,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       workbench.update(delta,state.phase==='selected'&&!transition&&canPlay());
       if(pointer&&!gesture&&!renderer.xr.isPresenting){setRay(pointer.x,pointer.y);canvas.style.cursor=target()?'pointer':originalCursor;}
     },
+    get embodiment(){if(!state.seated||state.phase==='seating')return null;return {id:state.seat.id,zone:'terrace',position:new THREE.Vector3(...state.seat.position).add(new THREE.Vector3(0,.45,0)),facing:new THREE.Vector3(...state.seat.facing),work:workbench.embodiment};},
     get snapshot(){
       camera.updateWorldMatrix(true,false);
       const project=point=>{const p=point.clone().project(camera),r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2];};
