@@ -1,0 +1,5 @@
+{
+  "chat": {"id":"mlx-community/Qwen3-4B-Instruct-2507-4bit","revision":"50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b","license":"Apache-2.0","source":"https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/LICENSE"},
+  "stt": {"id":"mlx-community/whisper-small-mlx","revision":"45f3915923c7a79a5a5b5a7d909d39aeb0e5630e","license":"MIT (original Whisper and MLX conversion)","source":"https://github.com/openai/whisper/blob/main/LICENSE"},
+  "base": {"id":"mlx-community/Qwen3-TTS-12Hz-0.6B-Base-4bit","revision":"0d6bb6fe33f92d47a507e23b9148940e8366ab5b","license":"Apache-2.0","source":"https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base/blob/main/LICENSE"}
+}

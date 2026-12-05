@@ -1,21 +1,22 @@
 import {createNpcVoiceAssignments,createNpcSpeechCues,allowedVoiceContext} from './npc-voice-state.js';
 
-// One local output channel, no microphone, speechSynthesis or remote TTS calls.
+// One local output channel for authored cues and optional local-AI replies.
 // Model weights/inference never share the VR rendering thread.
 export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFactory=()=>new Audio(),onCaption=()=>{},isHidden=()=>document.hidden,random=Math.random,lifecycleDocument=globalThis.document,lifecycleWindow=globalThis.window}={}){
  let catalog=null,assignments=null,catalogPromise=null,context=null,contextKey=null,generation=0,playing=null,queue=[],pendingRetry=null,playRetryAt=0,disposed=false,retryAt=0,clock=0,status='idle',failure=null,loadController=null;
  const cues=createNpcSpeechCues(),audio=audioFactory();audio.preload='none';audio.volume=.8;
  const history=[];let started=0,stopped=0,blocked=isHidden(),blockedReason=blocked?'hidden':null,loadGeneration=0,loadTimer=null;
+ let liveConversation=false,replyUrl=null;
  const listeners=[];
  function current(){return !disposed&&!blocked&&!isHidden()&&allowedVoiceContext(context);}
- function silence(){audio.muted=true;audio.pause();audio.removeAttribute('src');audio.load();}
+ function silence(){audio.muted=true;audio.pause();audio.removeAttribute('src');audio.load();if(replyUrl){URL.revokeObjectURL(replyUrl);replyUrl=null;}}
  function cancel(){
   generation++;queue=[];playing=null;pendingRetry=null;silence();stopped++;status=disposed?'disposed':'idle';onCaption(null);
  }
  function abortLoading(){
   loadGeneration++;clearTimeout(loadTimer);loadTimer=null;loadController?.abort();loadController=null;catalogPromise=null;
  }
- function suspend(){context=contextKey=null;cues.update(null);cancel();}
+ function suspend(){liveConversation=false;context=contextKey=null;cues.update(null);cancel();}
  function block(reason){blocked=true;blockedReason=reason;abortLoading();suspend();}
  function listen(target,type,handler){if(target?.addEventListener){target.addEventListener(type,handler);listeners.push(()=>target.removeEventListener(type,handler));}}
  function dispose(){
@@ -65,9 +66,9 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   const caption={npcId:playing.speaker.id,name:playing.speaker.name??'NPC',text:playing.text,line:playing.line,voiceId:playing.voiceId,kind:context.kind,contextId:context.id};
   onCaption(caption);history.push(caption);if(history.length>30)history.shift();
  };
- const onEnded=()=>{if(!playing||audio.ended===false||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;status='idle';onCaption(null);pump();};
+ const onEnded=()=>{if(!playing||audio.ended===false||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;status='idle';if(replyUrl){URL.revokeObjectURL(replyUrl);replyUrl=null;}onCaption(null);pump();};
  const onPause=()=>{if(playing&&audio.paused&&status==='playing'){status='paused';onCaption(null);}};
- const onError=()=>{if(!playing||audio.error===null||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;queue=[];pendingRetry=null;playRetryAt=clock+5000;status='unavailable';failure='음성 파일을 재생하지 못했어요.';onCaption(null);};
+ const onError=()=>{if(!playing||audio.error===null||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;queue=[];pendingRetry=null;silence();playRetryAt=clock+5000;status='unavailable';failure='음성 파일을 재생하지 못했어요.';onCaption(null);};
  audio.addEventListener('pause',onPause);audio.addEventListener('play',onPlay);audio.addEventListener('playing',onPlaying);audio.addEventListener('ended',onEnded);audio.addEventListener('error',onError);
  function gesture(){if(disposed||isHidden())return;blocked=false;blockedReason=null;if(!current())return;if(playing){audio.muted=false;audio.volume=.8;if(audio.paused&&status==='paused'){status='loading';const token=generation;Promise.resolve(audio.play()).then(()=>{if(!current()||!playing||playing.generation!==generation)silence();}).catch(()=>{if(token===generation&&playing){status='paused';onCaption(null);}});}return;}if(clock<playRetryAt)return;if(status==='unavailable'){failure=null;status='idle';if(pendingRetry&&pendingRetry.generation===generation&&pendingRetry.expires>=clock){queue=[pendingRetry];pendingRetry=null;pump();}else if(catalog)cues.update(null);}}
  listen(lifecycleDocument,'visibilitychange',()=>{if(isHidden())block('hidden');});
@@ -80,15 +81,23 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   update(next,delta=0){
    if(disposed)return;clock+=Math.max(0,Math.min(delta,1000));
    const valid=!blocked&&!isHidden()&&allowedVoiceContext(next),key=valid?`${next.kind}:${next.id}`:null;
-   if(key!==contextKey){cancel();contextKey=key;context=valid?next:null;cues.update(null);}else context=valid?next:null;
+   if(key!==contextKey){liveConversation=false;cancel();contextKey=key;context=valid?next:null;cues.update(null);}else context=valid?next:null;
    if(!valid)return;
    if(!catalog){loadCatalog();return;}
+   if(liveConversation){pump();return;}
    if(playing?.line==='fishing-bite'&&context.progress?.phase!=='bite')cancel();
    const fresh=cues.update(context,delta);
    for(const cue of fresh)enqueue(cue);
    if(playing&&status==='loading'&&playing.expires<clock)cancel();else pump();
   },
   suspend,
+  voiceFor(speaker){return current()?assignments?.assign(speaker)?.id??null:null;},
+  setConversation(active){if(active&&!current())return false;cancel();liveConversation=Boolean(active);return true;},
+  speakReply({blob,speaker,text,contextId}){
+   if(!current()||!liveConversation||contextId!==contextKey||!speaker||!context.participants.some(p=>p.id===speaker.id&&!p.user)||!(blob instanceof Blob)||!blob.type.startsWith('audio/')||blob.size>2000000)return false;
+   cancel();replyUrl=URL.createObjectURL(blob);
+   queue=[{id:contextId+':reply',line:'conversation-reply',speaker,voiceId:assignments?.assign(speaker)?.id,text:String(text??'').slice(0,180),url:replyUrl,expires:clock+30000,generation}];pump();return true;
+  },
   gesture,
   get snapshot(){return {output:{volume:audio.volume,muted:audio.muted,paused:audio.paused,currentTime:audio.currentTime??0,readyState:audio.readyState??0,error:audio.error?.code??null},lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
   dispose,

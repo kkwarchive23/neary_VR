@@ -1,5 +1,5 @@
 import {createNpcVoiceSystem} from './npc-voice.js';
-import {createNpcVoiceCaption} from './npc-voice-caption.js';
+import {createNpcConversation,localConversationEndpoint} from './npc-conversation.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -249,6 +249,7 @@ controllers.forEach(controller => {
     ray.set(origin, direction);
     ray.near = 0.1;
     ray.far = 15;
+    if (npcConversation?.activateRay(ray)) return;
     if (whisper?.activateRay(ray)) return;
     if (centralMeetings?.activateRay(ray)) return;
     if (terraceActivity?.activateRay(ray)) return;
@@ -340,16 +341,14 @@ const tutorial = createSpaceTutorial({
 });
 terraceActivity = createTerraceActivity({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings?.modalActive && !centralMeetings?.seated && !whisper?.modalActive, onPoseChange: clearInput, isOccupied: id => npcUsers?.occupied(id) ?? false, canPlay: () => !whisper?.sharedActive });
 npcUsers = createNpcUsers({ scene, camera, renderer });
-centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, onVoiceStop:()=>npcVoice.suspend(), onLook: look, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
-whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, onVoiceStop:()=>npcVoice.suspend(), onVoiceStart:({userGesture})=>{if(userGesture)npcVoice.gesture();npcVoice.update(whisper.voiceContext);}, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
-const voiceCaption=createNpcVoiceCaption({scene,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});
+centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, onVoiceStop:()=>{npcConversation.stop();npcVoice.suspend();}, onLook: look, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
+whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, onVoiceStop:()=>{npcConversation.stop();npcVoice.suspend();}, onVoiceStart:({userGesture})=>{if(userGesture)npcVoice.gesture();npcVoice.update(whisper.voiceContext);}, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 let voiceStorage=null;try{voiceStorage=window.localStorage;}catch{}
-const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage,onCaption(caption){
-  voiceCaption.show(caption);
-}});
+const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage});
+const npcConversation=createNpcConversation({voice:npcVoice,scene,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,onFocus:()=>renderer.domElement.focus({preventScroll:true}),endpoint:localConversationEndpoint(import.meta.env.VITE_NPC_AI_URL,location.origin)});
 const voiceGesture=()=>npcVoice.gesture();
 document.addEventListener('pointerdown',voiceGesture,{passive:true,capture:true});document.addEventListener('keydown',voiceGesture,{capture:true});
-window.addEventListener('pagehide', event => { npcVoice.suspend(); clearInput(); if (!event.persisted) { npcVoice.dispose();voiceCaption.dispose();document.removeEventListener('pointerdown',voiceGesture,{capture:true});document.removeEventListener('keydown',voiceGesture,{capture:true});scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
+window.addEventListener('pagehide', event => { npcConversation.stop();npcVoice.suspend(); clearInput(); if (!event.persisted) { npcConversation.dispose();npcVoice.dispose();document.removeEventListener('pointerdown',voiceGesture,{capture:true});document.removeEventListener('keydown',voiceGesture,{capture:true});scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 document.addEventListener('pointerlockchange', clearInput);
@@ -402,6 +401,7 @@ window.spaceVR = Object.freeze({
   get npcs() { return npcUsers?.snapshot ?? null; },
   get whisper() { return whisper?.snapshot ?? null; },
   get npcVoice() { return npcVoice.snapshot; },
+  get npcConversation() { return npcConversation.snapshot; },
   get renderInfo() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
 });
 
@@ -422,8 +422,9 @@ renderer.setAnimationLoop(time => {
   if (ready) centralMeetings.update(time, delta, { active: entrySession.entered, controllers });
   if (ready) npcUsers.update(delta, { active: entrySession.entered, player: rig.position });
   if (ready) whisper.update(delta, { active: entrySession.entered });
-  npcVoice.update(ready&&entrySession.entered&&!tutorial.active&&!document.hidden&&(document.hasFocus()||renderer.xr.isPresenting)?(whisper.voiceContext??centralMeetings.voiceContext):null,delta*1000);
-  voiceCaption.update(renderer.xr.isPresenting);
+  const voiceContext=ready&&entrySession.entered&&!tutorial.active&&!document.hidden&&(document.hasFocus()||renderer.xr.isPresenting)?(whisper.voiceContext??centralMeetings.voiceContext):null;
+  npcVoice.update(voiceContext,delta*1000);
+  npcConversation.update(voiceContext,renderer.xr.isPresenting);
   if (ready && entrySession.entered && !renderer.xr.isPresenting) {
     camera.getWorldPosition(head);
     tutorial.observe({ x: head.x, y: rig.position.y, z: head.z }, { suppressed: terraceActivity.suppressNotices || centralMeetings.suppressNotices || whisper.suppressNotices });

@@ -8,6 +8,22 @@ const npc={id:'npc-1',name:'마이'};
 const room=(extra={})=>({kind:'meeting',id:'room-1',active:true,activity:'cards',participants:[npc],progress:{rounds:0,phase:'playing'},...extra});
 const whisper=(extra={})=>({kind:'whisper',id:'private-1',active:true,participants:[npc],...extra});
 const settle=()=>new Promise(r=>setTimeout(r,0));
+test('live local replies share the single output, keep NPC voice IDs and never run outside accepted context',async()=>{
+ const f=fixture(),blob=new Blob([new Uint8Array(64)],{type:'audio/mp4'});
+ assert.equal(f.system.setConversation(true),false);
+ assert.equal(f.system.speakReply({blob,speaker:npc,contextId:'whisper:private-1',text:'안녕하세요.'}),false);
+ f.system.update(whisper());await settle();f.system.update(whisper());f.audio.emit('playing');
+ const assigned=f.system.voiceFor(npc);assert.ok(assigned);
+ assert.equal(f.system.setConversation(true),true);assert.equal(f.audio.paused,true);
+ assert.equal(f.system.speakReply({blob,speaker:{id:'outsider'},contextId:'whisper:private-1'}),false);
+ assert.equal(f.system.speakReply({blob,speaker:npc,contextId:'whisper:old-session'}),false);
+ assert.equal(f.system.speakReply({blob,speaker:npc,contextId:'whisper:private-1',text:'발표를 잘 마치셨다니 축하해요.'}),true);
+ f.audio.emit('playing');assert.equal(f.system.snapshot.playing.line,'conversation-reply');assert.equal(f.system.snapshot.playing.voiceId,assigned);
+ const plays=f.audio.plays.length;for(let i=0;i<40;i++)f.system.update(whisper(),1000);assert.equal(f.audio.plays.length,plays,'authored chatter cannot interrupt a live conversation');
+ f.system.suspend();assert.equal(f.audio.src,'');assert.equal(f.audio.muted,true);assert.equal(f.audio.paused,true);
+ assert.equal(f.system.speakReply({blob,speaker:npc,contextId:'whisper:private-1'}),false,'late AI response after leaving cannot play');
+ f.system.dispose();
+});
 class FakeAudio{
  events=new Map();paused=true;src='';plays=[];preload='auto';
  addEventListener(k,fn){this.events.set(k,fn);}removeEventListener(k){this.events.delete(k);}

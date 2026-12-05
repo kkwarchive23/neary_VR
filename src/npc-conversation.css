@@ -1,0 +1,8 @@
+.npc-conversation{position:fixed;z-index:28;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:8px 12px;border-radius:12px;background:rgba(23,24,26,.6);backdrop-filter:blur(25px);color:#efeeec;font:400 13px/19px 'Wanted Sans',sans-serif;}
+.npc-conversation[hidden],.npc-conversation [hidden]{display:none!important;}
+.npc-conversation button{border:0;border-radius:6px;padding:7px 10px;background:rgba(255,255,255,.2);color:inherit;font:inherit;white-space:nowrap;cursor:pointer;}
+.npc-conversation button:focus-visible,.npc-conversation a:focus-visible{outline:2px solid #efeeec;outline-offset:3px;}
+.npc-conversation button:disabled{opacity:.6;cursor:wait;}
+.npc-conversation a{color:inherit;white-space:nowrap;}
+.npc-conversation span:empty{display:none;}
+@media(max-width:560px){.npc-conversation{flex-wrap:wrap;justify-content:center;width:max-content;}.npc-conversation span{max-width:210px;}}

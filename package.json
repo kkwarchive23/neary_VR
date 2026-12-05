@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "npc:setup": "bash scripts/setup-local-npc-ai.sh",
+    "npc:start": "bash scripts/start-local-npc-ai.sh",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
