@@ -9,12 +9,6 @@
 .whisper-buttons button:focus-visible{outline:2px solid #EFEEEC;outline-offset:3px;}
 .whisper-buttons button:disabled{cursor:wait;opacity:.6;}
 .whisper-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
-.whisper-microphone{position:absolute;right:12px;top:12px;width:32px;height:32px;display:grid;place-items:center;padding:4px;border:0;border-radius:6px;background:transparent;color:#efeeec;cursor:pointer;}
-.whisper-microphone svg{width:24px;height:24px;}
-.whisper-microphone:hover{background:rgba(255,255,255,.12);}
-.whisper-microphone:focus-visible{outline:2px solid #efeeec;outline-offset:2px;}
-.whisper-microphone.has-error{color:#ff3636;}
-.whisper-microphone:disabled{opacity:.6;cursor:wait;}
 @media(max-height:400px){.whisper-card{max-height:calc(100dvh - 24px);overflow:auto;}}
 
 .whisper-card h2:focus{outline:none;}

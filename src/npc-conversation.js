@@ -2,6 +2,7 @@ import {allowedVoiceContext} from './npc-voice-state.js';
 import * as THREE from 'three';
 import {placeCenteredPanel} from './centered-panel.js';
 import './npc-conversation.css';
+import {CALL_ICONS,callIconMarkup,loadCallIcons,paintCallIcon} from './call-icons.js';
 
 export function localConversationEndpoint(value,origin){
  const url=new URL(value||'http://127.0.0.1:8787',origin);
@@ -14,16 +15,23 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  AudioContextClass=globalThis.AudioContext??globalThis.webkitAudioContext,RecorderClass=globalThis.MediaRecorder,
  documentTarget=document,windowTarget=window,now=()=>performance.now()}={}){
  const root=document.createElement('div');root.className='npc-conversation';root.hidden=true;
- const button=document.createElement('button');button.type='button';button.textContent='마이크 켜기';button.setAttribute('aria-pressed','false');
- const status=document.createElement('span');status.setAttribute('role','status');
+ const button=document.createElement('button');button.type='button';button.dataset.npcMicrophone='';button.setAttribute('aria-pressed','false');
+ const status=document.createElement('span');status.className='npc-conversation-status';status.id='npc-conversation-status';status.setAttribute('role','status');button.setAttribute('aria-describedby',status.id);
  root.append(button,status);document.body.append(root);
  const surface=scene?document.createElement('canvas'):null;let texture=null,panel=null;
- if(surface){surface.width=900;surface.height=168;texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;panel=new THREE.Mesh(new THREE.PlaneGeometry(.66,.1232),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));panel.name='NPC_microphone_control';panel.visible=false;panel.renderOrder=1003;scene.add(panel);}
+ if(surface){surface.width=240;surface.height=208;texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;panel=new THREE.Mesh(new THREE.PlaneGeometry(.30,.26),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));panel.name='NPC_microphone_control';panel.visible=false;panel.renderOrder=1003;scene.add(panel);}
  let context=null,key=null,epoch=0,disposed=false,enabled=false,stream=null,audioContext=null,source=null,analyser=null,recorder=null;
  let token=null,sessionId=null,controller=null,timer=null,requestTimeout=null,state='off',error=null,busy=false,chunks=[],samples=null;
  let speechAt=0,lastSpeech=0,listeningSince=0,requests=0,replies=0;
  const listeners=[];
- function message(next,text=''){state=next;status.textContent=text;button.textContent=enabled?'마이크 끄기':'마이크 켜기';button.setAttribute('aria-pressed',String(enabled));button.disabled=next==='connecting';if(surface){const c=surface.getContext('2d');c.clearRect(0,0,900,168);c.fillStyle='rgba(23,24,26,.6)';c.beginPath();c.roundRect(0,0,900,168,24);c.fill();c.fillStyle='#efeeec';c.textAlign='center';c.textBaseline='middle';c.font='500 30px "Wanted Sans"';c.fillText(button.textContent,450,text?54:84);if(text){c.font='400 25px "Wanted Sans"';c.fillText(text,450,115,850);}texture.needsUpdate=true;}}
+ let iconImages=null;
+ function paint(){if(surface){const c=surface.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,120,104);c.fillStyle='rgba(23,24,26,.6)';c.beginPath();c.roundRect(0,0,120,104,12);c.fill();paintCallIcon(c,enabled?'off':'on',iconImages);texture.needsUpdate=true;}}
+ function message(next,text=''){
+  state=next;status.textContent=text;const action=enabled?'off':'on',label=enabled?'마이크 끄기':'마이크 켜기';
+  if(button.dataset.iconAction!==action){button.innerHTML=callIconMarkup(action);button.dataset.iconAction=action;button.dataset.figmaNode=CALL_ICONS[action].node;}
+  button.setAttribute('aria-label',label);button.title=label+(text?' · '+text:'');button.setAttribute('aria-pressed',String(enabled));button.disabled=next==='connecting';paint();
+ }
+ void loadCallIcons().then(loaded=>{if(!disposed){iconImages=loaded;paint();}}).catch(()=>{});message('off');
  function valid(generation){return !disposed&&generation===epoch&&key&&allowedVoiceContext(context)&&!documentTarget.hidden;}
  function listen(target,type,handler){target.addEventListener(type,handler);listeners.push(()=>target.removeEventListener(type,handler));}
  function endSession(id,auth){if(id&&auth)fetcher(endpoint+'/api/npc/end/'+encodeURIComponent(id),{method:'POST',headers:{'X-Neary-Token':auth,'Content-Type':'application/json'},body:'{}',keepalive:true,targetAddressSpace:'loopback'}).catch(()=>{});}
@@ -110,9 +118,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
   update(next,immersive=false){
    const nextKey=allowedVoiceContext(next)?`${next.kind}:${next.id}`:null;
    if(nextKey!==key){stop();key=nextKey;context=next;error=null;}else context=next;
-   // Whisper controls live in the existing upper call card, including XR.
-   const standalone=Boolean(nextKey&&next.kind!=='whisper');
-   root.hidden=!standalone||immersive;if(panel){panel.visible=Boolean(standalone&&immersive);if(panel.visible)placeCenteredPanel(panel,getViewer(),1.35,-.6);}
+   root.hidden=!nextKey||immersive;if(panel){panel.visible=Boolean(nextKey&&immersive);if(panel.visible)placeCenteredPanel(panel,getViewer(),1.35,-.6);}
    if(enabled&&voice.snapshot.lifecycle.blocked)stop();
   },
   stop,

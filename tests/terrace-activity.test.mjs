@@ -23,24 +23,23 @@ test('원형 계단 37석은 같은 층에서 다가갈 때만 선택하며 중�
     assert.equal(nearestTerraceSeat([seat],{x:p.x+100,y:p.y,z:p.z}),null);
   }
 });
-test('앉기 안내→앉는 전환→내용 안내 5초→세 공예품→한 가지 선택의 순서를 보장한다',()=>{
+test('앉기/내용 안내 없이 착석 전환 직후 세 공예품을 고르고 자리별 선택을 보존한다',()=>{
   for(const id of CRAFT_IDS){
-    const state=createTerraceActivityState();state.approach(seats[0]);assert.equal(state.hintVisible,true);state.tick(0);
+    const state=createTerraceActivityState();state.approach(seats[0]);assert.equal(state.hintVisible,false);state.tick(0);
     assert.equal(state.choose(id),false);assert.equal(state.sit(seats[0]),true);assert.equal(state.hintVisible,false);
-    assert.equal(state.phase,'seating');assert.equal(state.settle(),true);assert.equal(state.phase,'guide');
-    assert.equal(state.choose(id),false);state.tick(1000);assert.equal(state.tick(5999),false);
-    assert.equal(state.tick(6000),true);assert.equal(state.phase,'choices');assert.equal(state.choose(id),true);
+    assert.equal(state.phase,'seating');assert.equal(state.choose(id),false);assert.equal(state.settle(),true);
+    assert.equal(state.phase,'choices');assert.equal(state.choose(id),true);
     assert.equal(state.choice,id);assert.equal(state.phase,'selected');assert.equal(state.choose(CRAFT_IDS.find(v=>v!==id)),false);
     state.stand();assert.equal(state.seated,false);state.approach(seats[1]);assert.equal(state.hintVisible,false);
     state.sit(seats[0]);state.settle();assert.equal(state.phase,'selected');assert.equal(state.choice,id);
-    state.stand();state.sit(seats[1]);state.settle();assert.equal(state.phase,'choices','앉은 뒤 내용 안내도 접속 중 한 번만');
+    state.stand();state.sit(seats[1]);state.settle();assert.equal(state.phase,'choices','새 자리도 설명/대기 없이 콘텐츠 표시');
   }
 });
-test('자리 이탈·중단·숨겨진 안내·정리 때 공예품이 조기에 표시되지 않는다',()=>{
+test('앉는 도중에는 선택을 막고 숨겨진 안내 타이머 없이 자리 이탈과 정리를 처리한다',()=>{
   const state=createTerraceActivityState();state.approach(seats[0]);state.approach(null);assert.equal(state.hintVisible,false);
   state.approach(seats[1]);assert.equal(state.hintVisible,false);
-  state.sit(seats[0]);state.settle();state.tick(1000);state.tick(2000,false);
-  assert.equal(state.tick(20000),false);assert.equal(state.tick(23999),false);assert.equal(state.tick(24000),true);
+  state.sit(seats[0]);assert.equal(state.choose('blocks'),false);state.tick(1000);assert.equal(state.phase,'seating');state.settle();state.tick(2000,false);
+  assert.equal(state.phase,'choices');assert.equal(state.tick(20000),false);assert.equal(state.tick(24000),false);
   assert.equal(state.choose('fake'),false);state.stand();assert.equal(state.choose('blocks'),false);
   state.sit(seats[1]);state.stand();assert.equal(state.settle(),false);
   state.dispose();assert.equal(state.sit(seats[0]),false);assert.equal(state.choose('beads'),false);

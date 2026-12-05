@@ -3,14 +3,13 @@ import {MeshBVH} from 'three-mesh-bvh';
 import {createTerraceActivityState,nearestTerraceSeat,SEATED_EYE_HEIGHT,SEAT_APPROACH_DISTANCE,CRAFT_IDS} from './terrace-activity-state.js';
 import {terraceSeatData} from './terrace-seat-data.js';
 import {createTerraceCrafts} from './terrace-crafts.js';
-import {createTerraceActivityView} from './terrace-activity-view.js';
 import {createPlayableWorkbench} from './playable-activity.js';
 
 const MOVEMENT_KEYS=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
 export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onPoseChange,isOccupied=()=>false,canPlay=()=>true}){
   const state=createTerraceActivityState(),crafts=createTerraceCrafts(),canvas=renderer.domElement;
-  const view=createTerraceActivityView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera});scene.add(crafts.root);
+  scene.add(crafts.root);
   const ray=new THREE.Raycaster(),eye=new THREE.Vector3(),foot=new THREE.Vector3(),direction=new THREE.Vector3();
   ray.firstHitOnly=true;
   let seats=[],chairMeshes=[],collider=null,savedPose=null,transition=null,gesture=null,pointer=null,lastSignature='',disposed=false;
@@ -22,7 +21,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
   function stand(){
     if(!state.stand())return false;
     if(savedPose){rig.position.copy(savedPose.rig);rig.quaternion.copy(savedPose.rotation);if(!renderer.xr.isPresenting){camera.position.copy(savedPose.camera);camera.rotation.copy(savedPose.angles);}}
-    savedPose=transition=null;workbench.hide();crafts.hide();view.update(null);lastSignature='';dirty();onPoseChange();return true;
+    savedPose=transition=null;workbench.hide();crafts.hide();lastSignature='';dirty();onPoseChange();return true;
   }
   function sit(seat){
     if(isOccupied(seat.id)||!state.sit(seat))return false;
@@ -45,7 +44,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     const obstruction=ray.intersectObject(collider,false)[0];return !obstruction||obstruction.distance>=hit.distance-.025;
   }
   function target(){
-    if(!canInteract()||!collider||state.phase==='seating'||state.phase==='guide')return null;
+    if(!canInteract()||!collider||state.phase==='seating')return null;
     camera.getWorldPosition(eye);
     if(state.seated){
       const roots=crafts.root.visible?crafts.groups.filter(g=>g.visible):[];
@@ -102,7 +101,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     get seats(){return seats;},
     get seat(){return state.seat;},
     get choice(){return state.choice;},
-    get suppressNotices(){return state.seated||state.hintVisible;},
+    get suppressNotices(){return state.seated;},
     stand,
     handlePlayKey:event=>workbench.handleKey(event),
     handleKey(event){
@@ -117,7 +116,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       if(workbench.activateRay(source))return true;ray.ray.copy(source.ray);ray.near=.02;ray.far=3;return activate(target());
     },
     update(now,delta){
-      if(disposed||!canInteract()){workbench.hide();state.tick(now,false);view.update(null);return;}
+      if(disposed||!canInteract()){workbench.hide();return;}
       if(transition){
         transition.elapsed+=delta;const t=THREE.MathUtils.smoothstep(Math.min(transition.elapsed/.45,1),0,1);
         rig.position.copy(transition.from.rig).lerp(transition.target,t);
@@ -127,14 +126,10 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
       }
       camera.getWorldPosition(eye);foot.set(eye.x,rig.position.y,eye.z);
       if(!state.seated)state.approach(nearestTerraceSeat(seats.filter(s=>!isOccupied(s.id)),foot));
-      const kind=state.phase==='guide'?'content':state.hintVisible?'sit':null;
-      const visible=view.update(kind,state.seat,renderer.xr.isPresenting);
-      state.tick(now,!document.hidden&&(!kind||visible));
       const signature=`${state.phase}:${state.choice}`;
       if(signature!==lastSignature){
         if(state.phase==='selected'){crafts.hide();const matrix=state.seat.workMatrix.clone(),at=new THREE.Vector3(...state.seat.position).addScaledVector(new THREE.Vector3(...state.seat.facing),.34);at.y=state.seat.position[1]+.79;matrix.setPosition(at);workbench.open({key:state.seat.id,kind:state.choice,matrix});}
         else{workbench.hide();if(state.phase==='choices'){crafts.show();workbench.choose();}else crafts.hide();}
-        if(state.phase!=='guide'&&kind==='content')view.update(null);
         lastSignature=signature;dirty();
       }
       workbench.update(delta,state.phase==='selected'&&!transition&&canPlay());
@@ -148,7 +143,7 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
         seats:seats.map(s=>({id:s.id,setId:s.setId,tier:s.tier,type:s.type,position:[...s.position],facing:[...s.facing],screen:project(new THREE.Vector3(...s.position).add(new THREE.Vector3(0,.46,0)))})),
         crafts:crafts.groups.map(g=>{const point=g.localToWorld(new THREE.Vector3(...g.userData.pickPoint));return {id:g.userData.craftId,visible:crafts.root.visible&&g.visible,position:point.toArray(),screen:project(point)};})};
     },
-    dispose(){if(disposed)return;disposed=true;state.dispose();workbench.dispose();view.dispose();crafts.dispose();canvas.style.cursor=originalCursor;
+    dispose(){if(disposed)return;disposed=true;state.dispose();workbench.dispose();crafts.dispose();canvas.style.cursor=originalCursor;
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',release);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('lostpointercapture',cancel);
       document.removeEventListener('visibilitychange',hidden);window.removeEventListener('blur',cancel);
     },

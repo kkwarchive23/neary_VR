@@ -7,12 +7,11 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
   const state=createPlazaTutorialState(layout);
   const spatial=createSpatialNoticeState(layout);
   const notices=[
-    {id:'crossroads',title:'이곳은 교차로입니다!',body:'각자 편안한 시간을 보내다가 합석할 수 있는 곳이에요.'},
     {id:'relationship',title:'이곳은 관계의 방입니다!',body:'각 관계의 방을 구경하고 궁금한 방을 선택하여 시간을 가져보세요.'},
   ];
-  let root=null,timedRoot=null,currentNotice=null,relationshipPhase=null,preparedView=null,disposed=false;
+  let root=null,timedRoot=null,currentNotice=null,relationshipPhase=null,crossroadsPhase=null,preparedView=null,disposed=false;
   const button=(label,action,secondary=false)=>`<button class="entry-button${secondary?' secondary':''}" type="button" data-tutorial-action="${action}">${label}</button>`;
-  const active=()=>state.active||relationshipPhase!==null;
+  const active=()=>state.active||relationshipPhase!==null||crossroadsPhase!==null;
   function removeTimedNotice(){removeUI(timedRoot);timedRoot=null;currentNotice=null;}
   function updateNoticeTime(){
     // Keep the original five visible seconds. A keyboard user who has focused
@@ -71,8 +70,22 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
     root.innerHTML=`<div class="entry-card space-tutorial-card relationship-details-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">[관계의 방]을 알려드릴게요.</h1><p id="space-tutorial-body" class="space-tutorial-body">실제로 만남 전에 알아갈 수 있도록 돕는 기능이에요.<br>돌아다니며, 이미 형성된 방에 들어가거나 새로 만들어 볼 수 있어요.</p></div><div class="entry-actions space-tutorial-actions">${button('만들기','relationship-create',true)}${button('구경하기','relationship-browse')}</div></div>`;
     if(!wasActive)onModalChange(true);focusTitle();enterUI(root,{step:true});
   }
+  function showCrossroads(phase='intro'){
+    if(disposed)return;
+    const wasActive=active(),retained=crossroadsPhase!==null;crossroadsPhase=phase;spatial.dismiss();removeTimedNotice();ensureModalRoot();
+    const intro=phase==='intro',title=intro?'이곳은 교차로입니다!':'[콘텐츠]를 알려드릴게요.';
+    const body=intro?'각자 편안한 시간을 보내다가 합석할 수 있는 곳이에요.<br>콘텐츠를 즐기며 시간을 보내보세요.':'의자를 눌러 착성후,<br>테이블 위에 올려진 콘텐츠들 중 하나를 선택하여 즐기세요.';
+    const actions=intro?button('콘텐츠를 어떻게 즐겨요?','crossroads-next'):button('알겠어요','close');
+    root.dataset.tutorialStep=intro?'crossroads':'crossroads-details';root.dataset.figmaNode=intro?'459:62':'459:69';
+    if(retained){
+      settleUI(root);root.querySelector('h1').textContent=title;root.querySelector('.space-tutorial-body').innerHTML=body;root.querySelector('.space-tutorial-actions').innerHTML=actions;
+      for(const node of root.querySelectorAll('.space-tutorial-copy,.space-tutorial-actions'))enterUI(node,{step:true,distance:3});
+    }else root.innerHTML=`<div class="entry-card space-tutorial-card crossroads-tutorial-card"><div class="space-tutorial-copy"><h1 id="space-tutorial-title">${title}</h1><p id="space-tutorial-body" class="space-tutorial-body">${body}</p></div><div class="entry-actions space-tutorial-actions">${actions}</div></div>`;
+    if(!wasActive)onModalChange(true);focusTitle();if(!retained)enterUI(root,{step:true});
+  }
   function close(){
-    if(relationshipPhase!==null)relationshipPhase=null;
+    if(crossroadsPhase!==null)crossroadsPhase=null;
+    else if(relationshipPhase!==null)relationshipPhase=null;
     else if(!state.dismiss())return;
     preparedView?.dispose();preparedView=null;removeUI(root);root=null;onModalChange(false);
   }
@@ -80,6 +93,7 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
     const action=event.target.closest('[data-tutorial-action]')?.dataset.tutorialAction;
     if(action==='relationship-create'){close();onCreateMeeting?.();}
     else if(action==='relationship-browse')close();
+    else if(action==='crossroads-next'&&crossroadsPhase==='intro')showCrossroads('details');
     else if(action==='next'&&state.next())render();
     else if(action==='calendar'&&state.calendar())render();
     else if(action==='close')close();
@@ -101,7 +115,8 @@ export function createSpaceTutorial({layout,onModalChange,onCreateMeeting}) {
         removeTimedNotice();const next=spatial.current;
         // Module-local meeting actions replace the automatic entrance modal.
         // The optional introduction still opens the existing explanation.
-        if(next?.id==='room-selection'){if(!onCreateMeeting)showRelationshipDetails();}
+        if(next?.id==='crossroads')showCrossroads();
+        else if(next?.id==='room-selection'){if(!onCreateMeeting)showRelationshipDetails();}
         else if(next)showNotice(notices.find(notice=>notice.id===next.id));
       }
       if(currentNotice||active())return;

@@ -1,0 +1,38 @@
+{
+  "fileKey": "rplcAtbB90tZ2eBFFRsPq6",
+  "frame": "460:128",
+  "on": "460:129",
+  "off": "460:137",
+  "buttonSize": [
+    120,
+    104
+  ],
+  "iconSlot": [
+    24,
+    16,
+    72,
+    72
+  ],
+  "assets": [
+    {
+      "file": "voice-off.svg",
+      "sha256": "d8f677977106e278380cdc58278fd9b084e663e46cb2c2989eea6bd39d76b3c3"
+    },
+    {
+      "file": "voice-on-body.svg",
+      "sha256": "5c7affe5191e8f2ae6d2cd9ecb3eab4fc92fa5e1cb53821009029bc91cbf8ab7"
+    },
+    {
+      "file": "voice-on-head.svg",
+      "sha256": "4c248cc54863079a7bfa0cfd6db9501d0356154ad05e8cffcf72ecd1687fe53d"
+    }
+  ],
+  "crossroadsTutorial": {
+    "intro": "459:62",
+    "details": "459:69",
+    "cardSize": [
+      594,
+      256
+    ]
+  }
+}

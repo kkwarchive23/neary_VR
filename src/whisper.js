@@ -5,7 +5,7 @@ import {createMeetingPlaceView} from './meeting-place-view.js';
 import {tableWhisperAnchor,wallWhisperAnchor} from './whisper-anchor.js';
 import {createPlazaInviteClock,PLAZA_INVITE_RANGE,PLAZA_TOUCH_SECONDS} from './plaza-invitations.js';
 
-export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInteract,onModalChange,onPoseChange,onVoiceStop=()=>{},onVoiceStart=()=>{},onMicrophoneToggle=()=>{},getMicrophoneState=()=>null}){
+export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInteract,onModalChange,onPoseChange,onVoiceStop=()=>{},onVoiceStart=()=>{}}){
   const state=createWhisperState(),canvas=renderer.domElement,ray=new THREE.Raycaster(),eye=new THREE.Vector3(),direction=new THREE.Vector3();ray.firstHitOnly=true;
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const view=createWhisperView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,onAction:act});
@@ -68,7 +68,6 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
     if(action==='reject'||action==='end')return stop();
     if(action==='accept')return accept(true);
     if(action==='request'&&state.request()){remoteView={kind:'incoming',partner:state.partner,nodeId:'430:912'};return true;}
-    if(action==='microphone'&&state.phase==='active'){onMicrophoneToggle();return true;}
     if(action==='meetup'&&state.phase==='active'){
       const p=peer();if(!p)return false;let anchor;
       if(state.mode==='blue'){
@@ -128,7 +127,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       // NPC recipient uses the same 01 state, then responds locally; live peer/microphone transport is deferred; local NPC speech is separate.
       if(running&&state.phase==='requesting'&&state.elapsed>=1.1)accept();
       const show=running&&canInteract()&&!['idle','greeting','approaching','touching'].includes(state.phase)&&!meetup.isOpen(state.sessionId);
-      view.update(show?{kind:state.phase,partner:p?.name??'',microphone:getMicrophoneState()}:null,renderer.xr.isPresenting);setModal(show&&state.phase==='incoming');
+      view.update(show?{kind:state.phase,partner:p?.name??''}:null,renderer.xr.isPresenting);setModal(show&&state.phase==='incoming');
       if(show&&state.phase==='incoming')armIncomingTimer();else if(state.phase!=='incoming')clearIncomingTimer();
       const uiPhase=state.phase;if(uiPhase!==lastPhase){renderer.shadowMap.needsUpdate=true;lastPhase=uiPhase;}
       meetup.update({active:running,immersive:renderer.xr.isPresenting,serverIds:state.sessionId?[state.sessionId]:[],collider,delta:elapsed*1000});

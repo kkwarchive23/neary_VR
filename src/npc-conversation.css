@@ -1,7 +1,8 @@
-.npc-conversation{position:fixed;z-index:28;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:8px 12px;border-radius:12px;background:rgba(23,24,26,.6);backdrop-filter:blur(25px);color:#efeeec;font:400 13px/19px 'Wanted Sans',sans-serif;}
-.npc-conversation[hidden],.npc-conversation [hidden]{display:none!important;}
-.npc-conversation button{border:0;border-radius:6px;padding:7px 10px;background:rgba(255,255,255,.2);color:inherit;font:inherit;white-space:nowrap;cursor:pointer;}
+.npc-conversation{position:fixed;z-index:28;left:50%;bottom:24px;transform:translateX(-50%);width:120px;height:104px;}
+.npc-conversation[hidden]{display:none!important;}
+.npc-conversation button{box-sizing:border-box;width:120px;height:104px;display:flex;align-items:center;justify-content:center;flex:none;padding:24px;border:0;border-radius:12px;background:rgba(23,24,26,.6);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);cursor:pointer;}
 .npc-conversation button:focus-visible{outline:2px solid #efeeec;outline-offset:3px;}
 .npc-conversation button:disabled{opacity:.6;cursor:wait;}
-.npc-conversation span:empty{display:none;}
-@media(max-width:560px){.npc-conversation{flex-wrap:wrap;justify-content:center;width:max-content;}.npc-conversation span{max-width:210px;}}
+.npc-call-icon{position:relative;display:block;flex:none;width:72px;height:72px;}
+.npc-call-icon img{position:absolute;display:block;max-width:none;pointer-events:none;}
+.npc-conversation-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
