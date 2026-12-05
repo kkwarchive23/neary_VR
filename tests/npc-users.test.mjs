@@ -10,6 +10,7 @@ import {isWalkable} from '../src/prepare-space.js';
 import {collisionGeometry} from '../src/collision.js';
 import {createNpcNavigation,createNpcWalker,NPC_HEIGHT,NPC_LANE_RADII} from '../src/npc-navigation.js';
 import {prepareNpcAppearance} from '../src/npc-appearance.js';
+import {applyNpcBow} from '../src/social-motion.js';
 import {AVATARS} from '../src/entry-state.js';
 import {npcShadowReceiver} from '../src/npc-shadows.js';
 
@@ -104,6 +105,27 @@ test('보행 전 주기에서 무릎을 굽히고 발바닥은 접지하며 정�
     assert.ok(appearance.rig.legs.some(leg=>leg.knee.rotation.x>.2));assert.equal(appearance.body.rotation.z,0,'머리/어깨를 통째로 좌우에 흔들지 않음');
   }
   const before=appearance.stride;appearance.update(.5,false,.05);assert.ok(appearance.stride>0&&appearance.stride<before);appearance.update(.5,false,1);assert.ok(appearance.stride<.001);
+});
+
+test('꾸벅 인사는 프레임마다 기준 자세에서 시작하고 반복 인사 후에도 정상 보행으로 복귀한다',async()=>{
+  const b=await readFile(new URL('../public/models/npcs/롤리.glb',import.meta.url));
+  const model=(await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene;
+  const appearance=prepareNpcAppearance(model),spine=appearance.rig.bones.find(b=>b.name==='NPC_spine'),head=appearance.rig.bones.find(b=>b.name==='NPC_head');
+  for(let cycle=0;cycle<3;cycle++){
+    for(let frame=0;frame<=108;frame++){
+      appearance.update(cycle,false,1/60);const amount=applyNpcBow(appearance.rig.bones,frame/108);
+      assert.ok(Math.abs(spine.rotation.x-.25*amount)<1e-9,'상체 숙임이 이전 프레임에 누적되지 않음');
+      assert.ok(Math.abs(head.rotation.x-.13*amount)<1e-9,'고개 숙임이 이전 프레임에 누적되지 않음');
+    }
+    for(let frame=0;frame<120;frame++){
+      appearance.update(cycle+frame*.01,true,1/60);
+      assert.equal(spine.rotation.x,0,'인사 종료 후 상체 원상 복귀');assert.equal(head.rotation.x,0,'인사 종료 후 고개 원상 복귀');
+    }
+    assert.ok(appearance.stride>.99,'복귀한 자세로 다시 걷기');
+  }
+  applyNpcBow(appearance.rig.bones,.4);assert.ok(spine.rotation.x>.2);
+  appearance.update(4,true,1/60);
+  assert.equal(spine.rotation.x,0,'도중에 취소된 인사도 다음 보행에 남지 않음');assert.equal(head.rotation.x,0);
 });
 
 test('NPC 그림자는 임의 평면 대신 실제 블루레일·좁은 계단·넓은 단의 표면을 따른다',()=>{

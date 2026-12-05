@@ -63,10 +63,12 @@ export function createNpcRig(model,{minY,height,centerX}){
   }
   const swing=new Quaternion(),rest=new Quaternion();
   function pose({phase=0,stride=0,drop=.012,scale=1,time=0}={}){
-    spine.rotation.y=Math.cos(phase)*.014*stride;spine.scale.y=1+Math.sin(time*1.3)*.0015;head.rotation.y=-spine.rotation.y*.65;
+    // Social gestures are applied after this baseline each frame. Reset every
+    // axis so a bow cannot accumulate pitch or survive into the next walk.
+    spine.rotation.set(0,Math.cos(phase)*.014*stride,0);spine.scale.y=1+Math.sin(time*1.3)*.0015;head.rotation.set(0,-spine.rotation.y*.65,0);
     for(const arm of arms){
       swing.setFromAxisAngle(X,Math.cos(phase+(arm.side<0?0:Math.PI))*.16*stride);rest.setFromAxisAngle(Z,-arm.side*1.50);arm.upper.quaternion.copy(swing).multiply(rest);
-      arm.lower.rotation.y=-arm.side*(.06+.025*Math.sin(phase)*stride);
+      arm.lower.rotation.set(0,-arm.side*(.06+.025*Math.sin(phase)*stride),0);
     }
     for(const leg of legs){
       let t=((phase/(Math.PI*2)+(leg.side<0?0:.5))%1+1)%1,z,lift=0;
