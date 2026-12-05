@@ -30,6 +30,19 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.request('/api/npc/health',headers={'Host':'rebinding.example'},method='GET')[0],403)
         self.assertEqual(self.request('/api/npc/start','{}')[0],403)
 
+    def test_public_site_cors_without_local_page_navigation(self):
+        origin = 'https://kkwarchive23.github.io'
+        c = HTTPConnection('127.0.0.1',self.service.port)
+        c.request('OPTIONS','/api/npc/start',headers={'Origin':origin,
+            'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-neary-token'})
+        r = c.getresponse()
+        self.assertEqual(r.status,204)
+        self.assertEqual(r.getheader('Access-Control-Allow-Origin'),origin)
+        self.assertIn('POST',r.getheader('Access-Control-Allow-Methods'))
+        self.assertIn('X-Neary-Token',r.getheader('Access-Control-Allow-Headers'))
+        r.read();c.close()
+        self.assertEqual(self.request('/api/npc/health',headers={'Origin':origin},method='GET')[0],200)
+
     def test_valid_voice_turn_cancel_and_late_turn(self):
         headers={'X-Neary-Token':'test-token','Content-Type':'application/json'}
         self.assertEqual(self.request('/api/npc/start','{"voiceId":"fake"}',headers)[0],400)

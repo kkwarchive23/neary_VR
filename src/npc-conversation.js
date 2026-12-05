@@ -16,8 +16,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  const root=document.createElement('div');root.className='npc-conversation';root.hidden=true;
  const button=document.createElement('button');button.type='button';button.textContent='마이크 켜기';button.setAttribute('aria-pressed','false');
  const status=document.createElement('span');status.setAttribute('role','status');
- const link=document.createElement('a');link.textContent='로컬 공간 열기';link.href=endpoint+'/';link.hidden=true;
- root.append(button,status,link);document.body.append(root);
+ root.append(button,status);document.body.append(root);
  const surface=scene?document.createElement('canvas'):null;let texture=null,panel=null;
  if(surface){surface.width=900;surface.height=168;texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;panel=new THREE.Mesh(new THREE.PlaneGeometry(.66,.1232),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));panel.name='NPC_microphone_control';panel.visible=false;panel.renderOrder=1003;scene.add(panel);}
  let context=null,key=null,epoch=0,disposed=false,enabled=false,stream=null,audioContext=null,source=null,analyser=null,recorder=null;
@@ -27,7 +26,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  function message(next,text=''){state=next;status.textContent=text;button.textContent=enabled?'마이크 끄기':'마이크 켜기';button.setAttribute('aria-pressed',String(enabled));button.disabled=next==='connecting';if(surface){const c=surface.getContext('2d');c.clearRect(0,0,900,168);c.fillStyle='rgba(23,24,26,.6)';c.beginPath();c.roundRect(0,0,900,168,24);c.fill();c.fillStyle='#efeeec';c.textAlign='center';c.textBaseline='middle';c.font='500 30px "Wanted Sans"';c.fillText(button.textContent,450,text?54:84);if(text){c.font='400 25px "Wanted Sans"';c.fillText(text,450,115,850);}texture.needsUpdate=true;}}
  function valid(generation){return !disposed&&generation===epoch&&key&&allowedVoiceContext(context)&&!documentTarget.hidden;}
  function listen(target,type,handler){target.addEventListener(type,handler);listeners.push(()=>target.removeEventListener(type,handler));}
- function endSession(id,auth){if(id&&auth)fetcher(endpoint+'/api/npc/end/'+encodeURIComponent(id),{method:'POST',headers:{'X-Neary-Token':auth,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{});}
+ function endSession(id,auth){if(id&&auth)fetcher(endpoint+'/api/npc/end/'+encodeURIComponent(id),{method:'POST',headers:{'X-Neary-Token':auth,'Content-Type':'application/json'},body:'{}',keepalive:true,targetAddressSpace:'loopback'}).catch(()=>{});}
  function stop(){
   const wasLive=enabled||Boolean(sessionId);
   epoch++;enabled=false;busy=false;clearInterval(timer);timer=null;clearTimeout(requestTimeout);requestTimeout=null;controller?.abort();controller=null;
@@ -39,7 +38,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  async function request(path,options={},timeout=6000){
   const currentController=new AbortController();controller=currentController;
   const timeoutId=setTimeout(()=>currentController.abort(),timeout);requestTimeout=timeoutId;
-  try{const response=await fetcher(endpoint+path,{...options,signal:currentController.signal,cache:'no-store'});if(!response.ok)throw Error('로컬 AI 연결을 확인해 주세요.');return await response.json();}
+  try{const response=await fetcher(endpoint+path,{...options,signal:currentController.signal,cache:'no-store',targetAddressSpace:'loopback'});if(!response.ok)throw Error('AI 실행기 연결을 확인해 주세요.');return await response.json();}
   finally{clearTimeout(timeoutId);if(controller===currentController)controller=null;if(requestTimeout===timeoutId)requestTimeout=null;}
  }
  async function sendRecording(generation,blob){
@@ -77,10 +76,16 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  }
  async function start(){
   if(disposed||!key||documentTarget.hidden)return;
-  stop();const generation=epoch;error=null;link.hidden=true;message('connecting','로컬 AI 연결 중');
+  stop();const generation=epoch;error=null;message('connecting','AI 연결 중');
   try{
    if(!mediaDevices?.getUserMedia||!AudioContextClass||!RecorderClass)throw Error('Chrome 또는 Safari에서 마이크를 사용해 주세요.');
-   const health=await request('/api/npc/health');if(!valid(generation))return;
+   // The public HTTPS site stays open. Chrome asks permission to reach the
+   // companion on this computer; never work around denied browser settings.
+   let networkPermission;
+   try{networkPermission=await windowTarget.navigator?.permissions?.query({name:'loopback-network'});}catch{/* older browsers do not expose this permission */}
+   if(!valid(generation))return;
+   if(networkPermission?.state==='denied')throw Error('이 사이트의 로컬 네트워크 접근 권한을 허용해 주세요.');
+   const health=await request('/api/npc/health',{},30000);if(!valid(generation))return;
    if(health.service!=='neary-local-npc'||health.version!==1||!health.token)throw Error('로컬 AI 실행 주소를 확인해 주세요.');
    if(!health.ready)throw Error(health.error?'로컬 AI 실행기의 모델 설정을 확인해 주세요.':'AI 모델 준비 중이에요. 잠시 후 다시 켜 주세요.');
    token=health.token;const speaker=context.participants.find(p=>!p.user),voiceId=voice.voiceFor(speaker);
@@ -95,7 +100,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
    // The analyser is never connected to destination: no local microphone echo.
    if(!voice.setConversation(true))throw Error('대화가 종료되었어요.');
    enabled=true;listeningSince=now()+350;timer=setInterval(()=>tick(generation),50);message('listening','말씀하세요');
-  }catch(reason){if(valid(generation)){stop();error=reason.name==='NotAllowedError'?'마이크 권한을 허용해 주세요.':reason instanceof TypeError?'로컬 AI를 실행해 주세요.':reason.message||'로컬 AI를 실행해 주세요.';message('error',error);link.hidden=reason.name==='NotAllowedError';}}
+  }catch(reason){if(valid(generation)){stop();error=reason.name==='NotAllowedError'?'마이크 권한을 허용해 주세요.':reason instanceof TypeError?'AI 실행기와 이 사이트의 로컬 네트워크 접근 권한을 확인해 주세요.':reason.message||'AI 실행기 연결을 확인해 주세요.';message('error',error);}}
  }
  button.addEventListener('click',()=>{enabled||state==='connecting'?stop():start();onFocus();});
  root.addEventListener('pointerdown',event=>event.stopPropagation());root.addEventListener('keydown',event=>{if(['Space','Enter'].includes(event.code))event.stopPropagation();});
@@ -104,11 +109,14 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  return {
   update(next,immersive=false){
    const nextKey=allowedVoiceContext(next)?`${next.kind}:${next.id}`:null;
-   if(nextKey!==key){stop();key=nextKey;context=next;error=null;link.hidden=true;}else context=next;
-   root.hidden=!nextKey||immersive;if(panel){panel.visible=Boolean(nextKey&&immersive);if(panel.visible)placeCenteredPanel(panel,getViewer(),1.35,-.6);}
+   if(nextKey!==key){stop();key=nextKey;context=next;error=null;}else context=next;
+   // Whisper controls live in the existing upper call card, including XR.
+   const standalone=Boolean(nextKey&&next.kind!=='whisper');
+   root.hidden=!standalone||immersive;if(panel){panel.visible=Boolean(standalone&&immersive);if(panel.visible)placeCenteredPanel(panel,getViewer(),1.35,-.6);}
    if(enabled&&voice.snapshot.lifecycle.blocked)stop();
   },
   stop,
+  toggle(){const result=enabled||state==='connecting'?stop():start();onFocus();return result;},
   activateRay(ray){if(!panel?.visible||!ray.intersectObject(panel).length)return false;if(state!=='connecting')enabled?stop():start();return true;},
   get snapshot(){return {context:key,state,enabled,error,requests,replies,microphoneActive:Boolean(stream?.getTracks().some(t=>t.readyState==='live')),localOnly:true,subtitles:false};},
   dispose(){if(disposed)return;stop();disposed=true;listeners.forEach(remove=>remove());root.remove();if(panel){panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();texture.dispose();}},
