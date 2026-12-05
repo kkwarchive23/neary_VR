@@ -1,6 +1,6 @@
 import './entry.css';
 import './ui-centering.css';
-import {enterUI} from './ui-motion.js';
+import {createEntryTransition} from './entry-transition.js';
 import { AVATARS, entrySession as state } from './entry-state.js';
 import { formatBirthInput, formatPhoneInput } from './entry-input.js';
 import { mountLocationView } from './location-view.js';
@@ -10,6 +10,10 @@ import { demoLocationMarkup } from './demo-location-view.js';
 import { startSpacePreparation, preloadSpaceAssets } from './space-preparation.js';
 
 const root = document.getElementById('entry-root');
+const backdrop = document.createElement('div');backdrop.className = 'entry-backdrop';backdrop.setAttribute('aria-hidden', 'true');
+const card = document.createElement('form');card.className = 'entry-card';card.noValidate = true;card.setAttribute('aria-labelledby', 'entry-title');
+root.replaceChildren(backdrop, card);
+const entryTransition = createEntryTransition(card);
 const asset = file => `${import.meta.env.BASE_URL}ui/entry/${file}`;
 const titles = { login: '로그인', identity: '본인 인증', avatar: '아바타 설정', nickname: '아바타 설정', location: '동네가 설정되었어요!', connecting: '공간에 접속하고 있어요' };
 let locationView, loadingError = false;
@@ -75,28 +79,33 @@ function content() {
 function render({ keepFocus = false } = {}) {
   locationView?.dispose(); locationView = null;
   const focused = keepFocus ? document.activeElement?.dataset.action : null;
-  root.dataset.entryStep = state.step;
-  const backdrop = '<div class="entry-backdrop" aria-hidden="true"></div>';
-  root.innerHTML = state.step === 'connecting'
-    ? `${backdrop}<section class="entry-card entry-notice" data-step="connecting" role="${loadingError ? 'alert' : 'status'}" aria-live="${loadingError ? 'assertive' : 'polite'}" aria-busy="${!loadingError}" aria-labelledby="entry-title"><h1 id="entry-title" tabindex="-1">${loadingError ? '접속하지 못했어요' : titles.connecting}</h1>${loadingError ? `<div class="entry-actions">${button('다시 시도', 'retry-space')}</div>` : ''}</section>`
-    : `${backdrop}<form class="entry-card" data-step="${state.step}" aria-labelledby="entry-title" novalidate><h1 id="entry-title" tabindex="-1">${titles[state.step]}</h1>${content()}<p class="entry-feedback" role="status" aria-live="polite"></p></form>`;
-  if (state.step === 'avatar') {
-    mountPreparedAvatar(root.querySelector('.entry-avatar'), AVATARS[state.avatar].file);
-    updateAvatarNavigation();
-  }
-  if (state.step === 'nickname') root.querySelector('[name="nickname"]').value = state.nickname;
-  if (state.step === 'location') locationView = mountLocationView(root, { onConfirm: selected => {
-    if (!state.setLocation(selected)) return;
-    if (state.complete()) reveal();
-    else {
-      state.step = 'connecting'; render();
-      prepareScene();
+  entryTransition.update(() => {
+    root.dataset.entryStep = state.step;
+    card.className = `entry-card${state.step === 'connecting' ? ' entry-notice' : ''}`;card.dataset.step = state.step;
+    for (const name of ['role', 'aria-live', 'aria-busy']) card.removeAttribute(name);
+    if (state.step === 'connecting') {
+      card.setAttribute('role', loadingError ? 'alert' : 'status');card.setAttribute('aria-live', loadingError ? 'assertive' : 'polite');card.setAttribute('aria-busy', String(!loadingError));
     }
-  } });
-  if (focused) root.querySelector(`[data-action="${focused}"]`)?.focus({ preventScroll: true });
-  else if (state.step !== 'login') root.querySelector('h1').focus({ preventScroll: true });
-  if (loadingError && state.step !== 'connecting') showLoadingError();
-  enterUI(root,{step:true});
+    card.innerHTML = state.step === 'connecting'
+      ? `<h1 id="entry-title" tabindex="-1">${loadingError ? '접속하지 못했어요' : titles.connecting}</h1>${loadingError ? `<div class="entry-actions">${button('다시 시도', 'retry-space')}</div>` : ''}`
+      : `<h1 id="entry-title" tabindex="-1">${titles[state.step]}</h1>${content()}<p class="entry-feedback" role="status" aria-live="polite"></p>`;
+    if (state.step === 'avatar') {
+      mountPreparedAvatar(root.querySelector('.entry-avatar'), AVATARS[state.avatar].file);
+      updateAvatarNavigation();
+    }
+    if (state.step === 'nickname') root.querySelector('[name="nickname"]').value = state.nickname;
+    if (state.step === 'location') locationView = mountLocationView(root, { onConfirm: selected => {
+      if (!state.setLocation(selected)) return;
+      if (state.complete()) reveal();
+      else {
+        state.step = 'connecting'; render();
+        prepareScene();
+      }
+    } });
+    if (focused) root.querySelector(`[data-action="${focused}"]`)?.focus({ preventScroll: true });
+    else if (state.step !== 'login') root.querySelector('h1').focus({ preventScroll: true });
+    if (loadingError && state.step !== 'connecting') showLoadingError();
+  });
 }
 async function go(step) {
   const navigation = ++navigationRevision;
@@ -152,6 +161,7 @@ async function changeAvatar(delta) {
 }
 function reveal() {
   locationView?.dispose();
+  entryTransition.dispose();
   document.documentElement.dataset.entry = 'entered';
   root.classList.add('is-leaving'); root.inert = true;
   window.dispatchEvent(new CustomEvent('space-enter', { detail: state.profile }));

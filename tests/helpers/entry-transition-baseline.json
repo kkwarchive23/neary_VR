@@ -1,0 +1,587 @@
+[
+  {
+    "width": 1600,
+    "height": 1000,
+    "steps": [
+      {
+        "step": "login",
+        "width": 594,
+        "height": 601,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "36px",
+          "700",
+          "44px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          800,
+          500
+        ]
+      },
+      {
+        "step": "identity",
+        "width": 594,
+        "height": 707,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "36px",
+          "700",
+          "44px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(239, 238, 236)"
+        ],
+        "center": [
+          800,
+          500
+        ]
+      },
+      {
+        "step": "avatar",
+        "width": 594,
+        "height": 656,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "36px",
+          "700",
+          "44px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          800,
+          500
+        ]
+      },
+      {
+        "step": "nickname",
+        "width": 594,
+        "height": 600,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "36px",
+          "700",
+          "44px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          800,
+          500
+        ]
+      },
+      {
+        "step": "location",
+        "width": 594,
+        "height": 648,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "36px",
+          "700",
+          "44px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          800,
+          500
+        ]
+      },
+      {
+        "step": "connecting",
+        "width": 352.171875,
+        "height": 116,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "28px",
+          "600",
+          "36px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": null,
+        "center": [
+          799.9921875,
+          500
+        ]
+      },
+      {
+        "step": "connecting",
+        "width": 296.8125,
+        "height": 192,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "28px",
+          "600",
+          "36px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          800,
+          500
+        ]
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "steps": [
+      {
+        "step": "login",
+        "width": 358,
+        "height": 601,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          195,
+          422
+        ]
+      },
+      {
+        "step": "identity",
+        "width": 358,
+        "height": 707,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(239, 238, 236)"
+        ],
+        "center": [
+          195,
+          422
+        ]
+      },
+      {
+        "step": "avatar",
+        "width": 358,
+        "height": 606,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          195,
+          422
+        ]
+      },
+      {
+        "step": "nickname",
+        "width": 358,
+        "height": 600,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          195,
+          422
+        ]
+      },
+      {
+        "step": "location",
+        "width": 358,
+        "height": 550,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          195,
+          422
+        ]
+      },
+      {
+        "step": "connecting",
+        "width": 352.171875,
+        "height": 116,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "28px",
+          "600",
+          "36px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": null,
+        "center": [
+          194.9921875,
+          422
+        ]
+      },
+      {
+        "step": "connecting",
+        "width": 296.8125,
+        "height": 192,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "28px",
+          "600",
+          "36px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          195,
+          422
+        ]
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 640,
+    "steps": [
+      {
+        "step": "login",
+        "width": 288,
+        "height": 560,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          160,
+          320
+        ]
+      },
+      {
+        "step": "identity",
+        "width": 288,
+        "height": 692,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(239, 238, 236)"
+        ],
+        "center": [
+          160,
+          362
+        ]
+      },
+      {
+        "step": "avatar",
+        "width": 288,
+        "height": 576,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          160,
+          320
+        ]
+      },
+      {
+        "step": "nickname",
+        "width": 288,
+        "height": 560,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          160,
+          320
+        ]
+      },
+      {
+        "step": "location",
+        "width": 288,
+        "height": 550,
+        "padding": "32px 24px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "30px",
+          "700",
+          "40px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          160,
+          320
+        ]
+      },
+      {
+        "step": "connecting",
+        "width": 288,
+        "height": 152,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "28px",
+          "600",
+          "36px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": null,
+        "center": [
+          160,
+          320
+        ]
+      },
+      {
+        "step": "connecting",
+        "width": 288,
+        "height": 228,
+        "padding": "40px 48px",
+        "bg": "rgba(23, 24, 26, 0.6)",
+        "blur": "blur(25px)",
+        "radius": "12px",
+        "title": [
+          "\"Wanted Sans\", sans-serif",
+          "28px",
+          "600",
+          "36px",
+          "rgb(239, 238, 236)"
+        ],
+        "button": [
+          "\"Wanted Sans\", sans-serif",
+          "18px",
+          "500",
+          "52px",
+          "6px",
+          "rgb(219, 218, 216)"
+        ],
+        "center": [
+          160,
+          320
+        ]
+      }
+    ]
+  }
+]
