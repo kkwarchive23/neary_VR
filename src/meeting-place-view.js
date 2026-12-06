@@ -95,6 +95,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     isOpen(id){return Boolean(state.get(id)?.open);},
     dismissCompletion(id){if(!state.dismiss(id))return false;const b=boards.get(id);if(b){b.visible=false;b.motion.update(false);}},
     get active(){return [...boards.values()].some(b=>b.visible&&state.get(b.serverId).open);},
+    voicePlan(id){const r=state.get(id);return r?.open?{phase:r.phase,place:r.place,time:r.time,dateSearch:r.dateSearch}:null;},
     get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},
     dispose(){disposed=true;for(const b of boards.values()){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();}boards.clear();state.dispose();images.clear();css.domElement.remove();},
   };

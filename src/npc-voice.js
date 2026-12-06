@@ -6,12 +6,12 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
  let catalog=null,assignments=null,catalogPromise=null,context=null,contextKey=null,generation=0,playing=null,queue=[],pendingRetry=null,playRetryAt=0,disposed=false,retryAt=0,clock=0,status='idle',failure=null,loadController=null;
  const cues=createNpcSpeechCues(),audio=audioFactory();audio.preload='none';audio.volume=.8;
  const history=[];let started=0,stopped=0,blocked=isHidden(),blockedReason=blocked?'hidden':null,loadGeneration=0,loadTimer=null;
- let liveConversation=false,replyUrl=null;
+ let liveConversation=false,replyStream=null;const replyUrls=new Set();
  const listeners=[];
  function current(){return !disposed&&!blocked&&!isHidden()&&allowedVoiceContext(context);}
- function silence(){audio.muted=true;audio.pause();audio.removeAttribute('src');audio.load();if(replyUrl){URL.revokeObjectURL(replyUrl);replyUrl=null;}}
+ function silence(){audio.muted=true;audio.pause();audio.removeAttribute('src');audio.load();for(const url of replyUrls)URL.revokeObjectURL(url);replyUrls.clear();}
  function cancel(){
-  generation++;queue=[];playing=null;pendingRetry=null;silence();stopped++;status=disposed?'disposed':'idle';onCaption(null);
+  generation++;queue=[];playing=null;replyStream=null;pendingRetry=null;silence();stopped++;status=disposed?'disposed':'idle';onCaption(null);
  }
  function abortLoading(){
   loadGeneration++;clearTimeout(loadTimer);loadTimer=null;loadController?.abort();loadController=null;catalogPromise=null;
@@ -63,10 +63,11 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   audio.muted=false;audio.volume=.8;
   if(status==='playing')return;
   started++;status='playing';failure=null;
+  if(playing.replySequence>0)return;
   const caption={npcId:playing.speaker.id,name:playing.speaker.name??'NPC',text:playing.text,line:playing.line,voiceId:playing.voiceId,kind:context.kind,contextId:context.id};
   onCaption(caption);history.push(caption);if(history.length>30)history.shift();
  };
- const onEnded=()=>{if(!playing||audio.ended===false||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;status='idle';if(replyUrl){URL.revokeObjectURL(replyUrl);replyUrl=null;}onCaption(null);pump();};
+ const onEnded=()=>{if(!playing||audio.ended===false||audio.currentSrc&&audio.currentSrc!==playing.url)return;const url=playing.url;playing=null;status='idle';if(replyUrls.delete(url))URL.revokeObjectURL(url);onCaption(null);pump();};
  const onPause=()=>{if(playing&&audio.paused&&status==='playing'){status='paused';onCaption(null);}};
  const onError=()=>{if(!playing||audio.error===null||audio.currentSrc&&audio.currentSrc!==playing.url)return;playing=null;queue=[];pendingRetry=null;silence();playRetryAt=clock+5000;status='unavailable';failure='음성 파일을 재생하지 못했어요.';onCaption(null);};
  audio.addEventListener('pause',onPause);audio.addEventListener('play',onPlay);audio.addEventListener('playing',onPlaying);audio.addEventListener('ended',onEnded);audio.addEventListener('error',onError);
@@ -77,6 +78,15 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
  listen(lifecycleWindow,'beforeunload',()=>block('leaving'));
  listen(lifecycleWindow,'pagehide',event=>{if(event.persisted)block('pagehide');else dispose();});
  listen(lifecycleWindow,'pageshow',event=>{if(event.persisted)block('restored');});
+ function beginReply({speaker,text,contextId}){
+  if(!current()||!liveConversation||contextId!==contextKey||!speaker||!context.participants.some(p=>p.id===speaker.id&&!p.user))return false;
+  cancel();replyStream={speaker,text:String(text??'').slice(0,180),contextId,generation,sequence:0};return true;
+ }
+ function appendReply(blob){
+  if(!current()||!liveConversation||!replyStream||replyStream.generation!==generation||replyStream.contextId!==contextKey||!(blob instanceof Blob)||!blob.type.startsWith('audio/')||blob.size>2000000||replyStream.sequence>=64)return false;
+  const s=replyStream,url=URL.createObjectURL(blob);replyUrls.add(url);
+  queue.push({id:s.contextId+':reply:'+s.sequence,line:'conversation-reply',speaker:s.speaker,voiceId:assignments?.assign(s.speaker)?.id,text:s.text,replySequence:s.sequence++,url,expires:clock+120000,generation});pump();return true;
+ }
  return {
   update(next,delta=0){
    if(disposed)return;clock+=Math.max(0,Math.min(delta,1000));
@@ -93,10 +103,11 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   suspend,
   voiceFor(speaker){return current()?assignments?.assign(speaker)?.id??null:null;},
   setConversation(active){if(active&&!current())return false;cancel();liveConversation=Boolean(active);return true;},
+  beginReply,appendReply,
+  finishReply(){replyStream=null;},
   speakReply({blob,speaker,text,contextId}){
-   if(!current()||!liveConversation||contextId!==contextKey||!speaker||!context.participants.some(p=>p.id===speaker.id&&!p.user)||!(blob instanceof Blob)||!blob.type.startsWith('audio/')||blob.size>2000000)return false;
-   cancel();replyUrl=URL.createObjectURL(blob);
-   queue=[{id:contextId+':reply',line:'conversation-reply',speaker,voiceId:assignments?.assign(speaker)?.id,text:String(text??'').slice(0,180),url:replyUrl,expires:clock+30000,generation}];pump();return true;
+   if(!(blob instanceof Blob)||!blob.type.startsWith('audio/')||blob.size>2000000)return false;
+   if(!beginReply({speaker,text,contextId}))return false;const accepted=appendReply(blob);replyStream=null;return accepted;
   },
   gesture,
   get snapshot(){return {output:{volume:audio.volume,muted:audio.muted,paused:audio.paused,currentTime:audio.currentTime??0,readyState:audio.readyState??0,error:audio.error?.code??null},lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},

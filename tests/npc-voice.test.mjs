@@ -8,6 +8,17 @@ const npc={id:'npc-1',name:'마이'};
 const room=(extra={})=>({kind:'meeting',id:'room-1',active:true,activity:'cards',participants:[npc],progress:{rounds:0,phase:'playing'},...extra});
 const whisper=(extra={})=>({kind:'whisper',id:'private-1',active:true,participants:[npc],...extra});
 const settle=()=>new Promise(r=>setTimeout(r,0));
+test('streamed reply chunks play in order through one output and planning keeps the same call alive',async()=>{
+ const f=fixture(),blob=new Blob([new Uint8Array(64)],{type:'audio/wav'});
+ f.system.update(whisper());await settle();f.system.update(whisper());f.system.setConversation(true);
+ assert.ok(f.system.beginReply({speaker:npc,text:'같이 약속을 정해 볼까요?',contextId:'whisper:private-1'}));
+ assert.ok(f.system.appendReply(blob));f.audio.emit('playing');const first=f.audio.src;
+ assert.ok(f.system.appendReply(blob));assert.equal(f.audio.src,first,'the next chunk never interrupts the current one');
+ const started=f.audio.plays.length;f.system.update(whisper({planning:{phase:'place'}}));assert.equal(f.audio.plays.length,started);assert.equal(f.audio.paused,false);
+ f.audio.emit('ended');assert.notEqual(f.audio.src,first);f.audio.emit('playing');assert.equal(f.system.snapshot.history.filter(h=>h.line==='conversation-reply').length,1);
+ f.system.finishReply();f.system.suspend();assert.equal(f.audio.src,'');assert.equal(f.audio.muted,true);assert.equal(f.system.appendReply(blob),false);
+ f.system.dispose();
+});
 test('live local replies share the single output, keep NPC voice IDs and never run outside accepted context',async()=>{
  const f=fixture(),blob=new Blob([new Uint8Array(64)],{type:'audio/mp4'});
  assert.equal(f.system.setConversation(true),false);

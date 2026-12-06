@@ -3,13 +3,13 @@
 No cloud inference, transcript logging or persistent conversation storage.
 The same server also serves dist/, avoiding browser loopback restrictions.
 """
-import argparse, base64, io, json, os, re, secrets, subprocess, threading, time, wave
+import argparse, base64, io, json, os, queue, re, secrets, subprocess, threading, time, wave
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_AUDIO = 2_000_000
@@ -23,6 +23,17 @@ class Session:
     history: list = field(default_factory=list)
     touched: float = field(default_factory=time.monotonic)
     busy: bool = False
+    planning: dict = field(default_factory=dict)
+
+def planning_context(path):
+    q = parse_qs(urlsplit(path).query)
+    if q.get('planning') != ['1']:
+        return {}
+    take = lambda key: q.get(key,[''])[0]
+    return {'phase': take('phase') if take('phase') in {'place','schedule','complete'} else 'place',
+        'place': 'cafe' if take('place') == 'cafe' else '',
+        'time': take('time') if re.fullmatch(r'(09|1\d|2[0-2]):00',take('time')) else '',
+        'date': take('date')[:40]}
 
 def clean_reply(text):
     text = re.sub(r'<think>.*?</think>', '', text, flags=re.S)
@@ -39,6 +50,8 @@ class Engine:
         self.models = models
         self.ready = False
         self.error = None
+        self.references = {}
+        self.catalog = json.loads((ROOT/'public/audio/npcs/catalog.json').read_text())
 
     def load(self):
         try:
@@ -58,12 +71,16 @@ class Engine:
             self.error = type(error).__name__
             print(f'Local model loading failed: {self.error}', flush=True)
 
-    def turn(self, session, audio, mime):
+    def turn(self, session, audio, mime, emit=None):
         import numpy as np
         import imageio_ffmpeg
         import mlx_whisper
         from mlx_lm import stream_generate
         from mlx_lm.sample_utils import make_sampler
+        import mlx.core as mx
+        started = time.monotonic()
+        timings = {}
+        stamp = lambda: round((time.monotonic()-started)*1000)
         if session.cancelled.is_set():
             return None
         ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -79,6 +96,7 @@ class Engine:
             result = mlx_whisper.transcribe(samples, path_or_hf_repo=str(self.models/'stt'),
                 language='ko', verbose=None, condition_on_previous_text=False, temperature=0,
                 no_speech_threshold=.55, initial_prompt='한국어로 나누는 편안한 대화.')
+            timings['sttMs'] = stamp()
             transcript = result['text'].strip()[:500]
             segments = result.get('segments', [])
             if not transcript or segments and all(s.get('no_speech_prob',0) > .65 for s in segments):
@@ -86,21 +104,27 @@ class Engine:
             if session.cancelled.is_set():
                 return None
             activity = {'cards':'카드게임','fishing':'낚시','campfire':'불멍','whisper':'편안한 대화'}.get(session.activity,'편안한 대화')
-            system = (f'너는 Neary VR 공간에서 사용자와 대화하는 가상의 NPC {session.name}이다. '
-                f'지금 {activity} 중이다. 사용자의 실제 말에 구체적으로 반응하고 대화 맥락을 기억한다. '
-                '자연스러운 한국어 존댓말로 한두 문장, 80자 이내로 답한다. '
-                '모르면 모른다고 말한다. 사용자의 말을 반복하거나 혼자 대본처럼 이어 말하지 않는다. '
-                '이모지, 괄호 지시문, 영어, 생각 과정은 출력하지 않는다. 현실 사람인 척하지 않는다.')
+            plan = session.planning
+            planning = (f' 작당모의 약속 논의 중: 단계={plan.get("phase")}, 장소={"카페" if plan.get("place") else "미정"}, '
+                f'날짜={plan.get("date") or "미정"}, 시간={plan.get("time") or "미정"}. 실제 예약 완료로 말하지 않는다.') if plan else ''
+            system = (f'너는 Neary VR의 가상 NPC {session.name}. 지금 {activity} 중이다. '
+                '사용자의 말과 이전 맥락에 구체적으로 반응한다. 한국어 존댓말로 자연스럽게, 20~35자의 짧은 한 문장만 답한다. '
+                '모르면 모른다고 답하고 대본이나 사용자 말을 반복하지 않는다. 영어·이모지·생각 과정·동작 지시문은 쓰지 않는다. '
+                '실제 사람인 척하지 않는다.'+planning)
             messages = [{'role':'system','content':system}] + session.history[-8:] + [{'role':'user','content':transcript}]
             reply = ''
             for attempt in range(2):
                 prompt = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
                 parts = []
-                for response in stream_generate(self.chat, self.tokenizer, prompt=prompt, max_tokens=140,
+                for response in stream_generate(self.chat, self.tokenizer, prompt=prompt, max_tokens=96,
                     sampler=make_sampler(temp=.35 if attempt==0 else 0, top_p=.85)):
                     if session.cancelled.is_set():
                         return None
+                    timings.setdefault('firstTokenMs',stamp())
                     parts.append(response.text)
+                    candidate=clean_reply(''.join(parts))
+                    if len(candidate)>=12 and re.search(r'[.!?]$',candidate) and korean_reply(candidate):
+                        break
                 reply = clean_reply(''.join(parts))
                 if korean_reply(reply):
                     break
@@ -109,21 +133,48 @@ class Engine:
                 return None
             if not korean_reply(reply):
                 raise ValueError('Cannot produce a Korean spoken reply')
-            catalog = json.loads((ROOT/'public/audio/npcs/catalog.json').read_text())
+            timings['replyMs'] = stamp()
+            catalog = self.catalog
             voice = next(v for v in catalog['voices'] if v['id'] == session.voice)
             reference = ROOT/'public'/voice['clips']['whisper-hello']['file']
-            ref = directory/'reference.wav'
-            subprocess.run([ffmpeg,'-nostdin','-v','error','-i',str(reference),'-ac','1',str(ref)], check=True, timeout=10)
-            chunks, sample_rate = [], 24000
-            for part in self.tts.generate(text=reply, lang_code='Korean', ref_audio=str(ref),
+            if session.voice not in self.references:
+                raw_ref = subprocess.run([ffmpeg,'-nostdin','-v','error','-i',str(reference),'-ac','1',
+                    '-ar','24000','-f','f32le','pipe:1'],capture_output=True,check=True,timeout=10).stdout
+                self.references[session.voice] = mx.array(np.frombuffer(raw_ref,dtype='<f4').copy())
+            chunks, sample_rate, sequence, sample_count = [], 24000, 0, 0
+            for part in self.tts.generate(text=reply, lang_code='Korean', ref_audio=self.references[session.voice],
                 ref_text=catalog['lines']['whisper-hello']['text'], max_tokens=200,
                 temperature=.7, top_p=.9, verbose=False, stream=True, streaming_interval=.5):
                 if session.cancelled.is_set():
                     return None
-                chunks.append(np.asarray(part.audio).reshape(-1))
+                chunk = np.asarray(part.audio).reshape(-1)
                 sample_rate = part.sample_rate
-            if not chunks or session.cancelled.is_set():
+                if not np.isfinite(chunk).all():
+                    raise ValueError('Invalid generated voice')
+                if not len(chunk):
+                    continue
+                sample_count += len(chunk)
+                if emit:
+                    # Fixed gain and soft limiting preserve continuity across
+                    # chunks; no per-chunk loudness pumping or full-file encode.
+                    output = (np.tanh(chunk*1.25)*.55*32767).astype('<i2')
+                    stream = io.BytesIO()
+                    with wave.open(stream,'wb') as file:
+                        file.setnchannels(1);file.setsampwidth(2);file.setframerate(sample_rate);file.writeframes(output.tobytes())
+                    if sequence == 0:
+                        timings['firstAudioMs'] = stamp()
+                    emit({'event':'audio','sequence':sequence,'audio':base64.b64encode(stream.getvalue()).decode(),
+                        'mime':'audio/wav','voiceId':session.voice,'text':reply if sequence == 0 else ''})
+                    sequence += 1
+                else:
+                    chunks.append(chunk)
+            if not sample_count or session.cancelled.is_set():
                 return None
+            if emit:
+                session.history.extend([{'role':'user','content':transcript},{'role':'assistant','content':reply}])
+                session.history = session.history[-8:]
+                timings['totalMs'] = stamp()
+                return {'voiceId':session.voice,'timings':timings}
             output = np.concatenate(chunks).astype(np.float32)
             if not np.isfinite(output).all() or len(output) < sample_rate*.3:
                 raise ValueError('Invalid generated voice')
@@ -142,7 +193,7 @@ class Engine:
             session.history = session.history[-8:]
             # Text is used internally, never rendered as subtitles.
             return {'audio':base64.b64encode(normalized.read_bytes()).decode(), 'mime':'audio/mp4',
-                'text':reply, 'voiceId':session.voice}
+                'text':reply, 'voiceId':session.voice,'timings':{**timings,'totalMs':stamp()}}
 
 class Service:
     def __init__(self, models, port):
@@ -193,6 +244,47 @@ def handler_for(service):
             except (BrokenPipeError,ConnectionResetError):
                 pass
 
+        def stream_turn(self,session,body,mime):
+            events = queue.Queue(maxsize=4)
+            def publish(event):
+                while not session.cancelled.is_set():
+                    try:
+                        events.put(event,timeout=.2);return
+                    except queue.Full:
+                        continue
+                raise InterruptedError('Session ended')
+            def produce():
+                try:
+                    result = service.engine.turn(session,body,mime,emit=publish)
+                    if result is not None and not session.cancelled.is_set():
+                        publish({**result,'event':'done'})
+                    elif not session.cancelled.is_set():
+                        publish({'event':'error'})
+                except Exception:
+                    if not session.cancelled.is_set():
+                        publish({'event':'error'})
+                finally:
+                    session.busy=False;service.inference_busy=False
+            service.worker.submit(produce)
+            self.send_response(200);self.send_header('Content-Type','application/x-ndjson; charset=utf-8')
+            self.send_header('X-Accel-Buffering','no');self.end_headers()
+            completed=False;deadline=time.monotonic()+120
+            try:
+                while not session.cancelled.is_set() and time.monotonic()<deadline:
+                    try:
+                        event=events.get(timeout=.2)
+                    except queue.Empty:
+                        continue
+                    self.wfile.write((json.dumps(event,ensure_ascii=False)+'\n').encode());self.wfile.flush()
+                    session.touched=time.monotonic()
+                    if event['event'] in {'done','error'}:
+                        completed=event['event']=='done';return
+            except (BrokenPipeError,ConnectionResetError):
+                pass
+            finally:
+                if not completed:
+                    session.cancelled.set()
+
         def do_OPTIONS(self):
             if not self.allowed():
                 self.json(403,{'error':'Forbidden origin'});return
@@ -207,7 +299,7 @@ def handler_for(service):
             path = urlsplit(self.path).path
             if path == '/api/npc/health':
                 self.json(200,{'service':'neary-local-npc','version':1,'ready':service.engine.ready,
-                    'error':service.engine.error,'token':service.token});return
+                    'error':service.engine.error,'token':service.token,'streaming':True});return
             # Dist may have the production /neary_VR/ base or a relative base.
             if path.startswith('/neary_VR/'):
                 self.path = self.path.removeprefix('/neary_VR')
@@ -246,10 +338,14 @@ def handler_for(service):
                         self.json(200,{'ended':True});return
                     if not path.startswith('/api/npc/turn/') or not self.headers.get('Content-Type','').startswith('audio/'):
                         self.json(400,{'error':'Expected recorded audio'});return
-                    if session.busy or any(s.busy for s in service.sessions.values()):
+                    if session.busy or getattr(service,'inference_busy',False) or any(s.busy for s in service.sessions.values()):
                         self.json(429,{'error':'Local inference busy'});return
-                    session.busy = True
+                    session.busy = True;service.inference_busy=True
+                    session.planning = planning_context(self.path)
+                streaming = 'application/x-ndjson' in self.headers.get('Accept','')
                 try:
+                    if streaming:
+                        self.stream_turn(session,body,self.headers.get('Content-Type'));return
                     result = service.worker.submit(service.engine.turn,session,body,self.headers.get('Content-Type')).result(timeout=120)
                     session.touched = time.monotonic()
                     if result is None or session.cancelled.is_set():
@@ -257,7 +353,8 @@ def handler_for(service):
                     else:
                         self.json(200,result)
                 finally:
-                    session.busy = False
+                    if not streaming:
+                        session.busy = False;service.inference_busy=False
             except Exception as error:
                 if 'session' in locals():
                     session.cancelled.set()

@@ -92,7 +92,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         if(!terrace.seat||!adjacentSeats(terrace.seat,p.seat,terrace.seats))return false;
         anchor=tableWhisperAnchor(terrace.seat,p.seat);boardHost='table';
       }
-      const opened=meetup.open({group:{id:state.sessionId},serverId:state.sessionId,anchor});if(opened){onVoiceStop();lookToward(anchor.position);view.update(null);canvas.focus({preventScroll:true});}return opened;
+      const opened=meetup.open({group:{id:state.sessionId},serverId:state.sessionId,anchor});if(opened){lookToward(anchor.position);view.update(null);canvas.focus({preventScroll:true});}return opened;
     }return false;
   }
   return {
@@ -144,7 +144,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         if(p&&state.mode==='blue'&&state.elapsed<.6)lookToward(p.position.clone().add(new THREE.Vector3(0,1.05,0)),1-Math.exp(-9*delta));
       }
     },
-    get voiceContext(){const p=peer();return state.phase==='active'&&!meetup.isOpen(state.sessionId)&&p?{kind:'whisper',id:state.sessionId,active:true,participants:[{id:p.id,name:p.name,gender:p.gender,age:p.age,ageGroup:p.ageGroup}]}:null;},
+    get voiceContext(){const p=peer();return state.phase==='active'&&p?{kind:'whisper',id:state.sessionId,active:true,planning:meetup.voicePlan(state.sessionId),participants:[{id:p.id,name:p.name,gender:p.gender,age:p.age,ageGroup:p.ageGroup}]}:null;},
     get bowProgress(){return state.phase==='greeting'?Math.min(1,state.elapsed/GREETING_SECONDS):0;},
     get snapshot(){return {...state.snapshot,incomingRemaining:incomingDeadline===null?null:Math.max(0,(incomingDeadline-performance.now())/1000),invitationIn:invitationClock.remaining,modal,boardHost,remoteView,boards:meetup.snapshot};},
     dispose(){if(disposed)return;disposed=true;clearIncomingTimer();cancelPointer();for(const [type,fn]of pointerEvents)canvas.removeEventListener(type,fn);window.removeEventListener('blur',cancelPointer);document.removeEventListener('visibilitychange',resetClock);if(state.partner)npcs.release(state.partner);setModal(false);meetup.dispose();view.dispose();},

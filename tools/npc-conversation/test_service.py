@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from server import handler_for, Session, clean_reply, korean_reply
+from server import handler_for, Session, clean_reply, korean_reply, planning_context
 
 class ServiceTests(unittest.TestCase):
     def setUp(self):
@@ -57,6 +57,41 @@ class ServiceTests(unittest.TestCase):
     def test_busy_session_does_not_queue_overlapping_inference(self):
         self.service.sessions['busy']=Session('ko-female-20-1','롤리','whisper',busy=True)
         self.assertEqual(self.request('/api/npc/turn/busy',b'audio',{'X-Neary-Token':'test-token','Content-Type':'audio/webm'})[0],429)
+
+    def test_stream_arrives_before_generation_finishes_and_preserves_planning(self):
+        gate=threading.Event()
+        def turn(session,audio,mime,emit):
+            emit({'event':'audio','sequence':0,'audio':'AAAA','mime':'audio/wav','voiceId':session.voice})
+            gate.wait(3)
+            return {'timings':{'firstAudioMs':12}}
+        self.service.engine.turn=turn
+        session=Session('ko-female-20-1','롤리','whisper');self.service.sessions['stream']=session
+        c=HTTPConnection('127.0.0.1',self.service.port)
+        c.request('POST','/api/npc/turn/stream?planning=1&phase=schedule&place=cafe&time=14%3A00',b'audio',
+            {'X-Neary-Token':'test-token','Content-Type':'audio/webm','Accept':'application/x-ndjson'})
+        r=c.getresponse();self.assertEqual(r.status,200)
+        try:
+            self.assertEqual(json.loads(r.readline())['event'],'audio')
+            self.assertFalse(gate.is_set());self.assertEqual(session.planning['time'],'14:00')
+        finally:
+            gate.set()
+        self.assertEqual(json.loads(r.readline())['event'],'done');r.read();c.close()
+
+    def test_end_cancels_streaming_inference_and_rejects_late_turn(self):
+        def turn(session,audio,mime,emit):
+            emit({'event':'audio','sequence':0});session.cancelled.wait(3);return None
+        self.service.engine.turn=turn
+        session=Session('ko-female-20-1','롤리','whisper');self.service.sessions['stream']=session
+        c=HTTPConnection('127.0.0.1',self.service.port)
+        c.request('POST','/api/npc/turn/stream',b'audio',{'X-Neary-Token':'test-token','Content-Type':'audio/webm','Accept':'application/x-ndjson'})
+        r=c.getresponse();self.assertEqual(json.loads(r.readline())['event'],'audio')
+        self.assertEqual(self.request('/api/npc/end/stream','{}',{'X-Neary-Token':'test-token'})[0],200)
+        self.assertTrue(session.cancelled.is_set());self.assertEqual(r.read(),b'');c.close()
+
+    def test_planning_context_is_bounded_and_does_not_persist_after_leaving_panel(self):
+        self.assertEqual(planning_context('/turn/a'),{})
+        plan=planning_context('/turn/a?planning=1&phase=invalid&place=elsewhere&time=99:99&date='+'a'*100)
+        self.assertEqual(plan,{'phase':'place','place':'','time':'','date':'a'*40})
 
     def test_strip_thought_and_limit_spoken_turn(self):
         self.assertEqual(clean_reply('<think>private thoughts</think> **축하해요!**'),'축하해요!')

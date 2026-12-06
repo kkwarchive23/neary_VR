@@ -60,7 +60,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   }
   function activate(action,id=viewSlot){
     if(!state||!canInteract()||creation.active)return false;
-    if(action==='meetup'){if(!state.joined)return false;const opened=meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});if(opened){onVoiceStop();uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}return opened;}
+    if(action==='meetup'){if(!state.joined)return false;const opened=meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});if(opened){uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}return opened;}
     if(action==='cancel')return closeParticipation();
     if(action==='leave')return leave();
     if(action==='create')return openCreation(id);
@@ -120,10 +120,10 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       library=await loadMeetingActors(import.meta.env.BASE_URL);if(disposed){library.dispose();return;}sync();
     },
     get voiceContext(){
-      const joined=state?.joined,progress=workbench.voiceProgress;
-      if(!joined||!progress||progress.phase==='complete'||meetup.isOpen(joined.serverId))return null;
+      const joined=state?.joined,planning=meetup.voicePlan(joined?.serverId),progress=planning?{phase:'planning'}:workbench.voiceProgress;
+      if(!joined||!progress||progress.phase==='complete')return null;
       const server=state.servers.get(joined.serverId);
-      return {kind:'meeting',id:joined.serverId,active:true,activity:server.activityType,participants:server.participants.filter(p=>!p.user),progress};
+      return {kind:'meeting',id:joined.serverId,active:true,activity:server.activityType,participants:server.participants.filter(p=>!p.user),progress,planning};
     },
     async warmup(){root.visible=true;for(const preview of previews.values())await runPreparationTask(()=>{if(!disposed)preview.update(0);});},
     get actorLibrary(){return library;},
