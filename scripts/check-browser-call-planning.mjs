@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {connect} from './helpers/central-browser.mjs';
 import {finishEntryPreview} from './helpers/entry-flow.mjs';
+import {silentGeminiSource} from './helpers/silent-gemini.mjs';
 const host=await connect(),{targetId}=await host.send('Target.createTarget',{url:'about:blank'}),b=await connect(targetId),{send,evaluate,until,pause}=b;
 const clickAt=async([x,y])=>{for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});};
 const click=async selector=>{await until(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return Boolean(e&&!e.disabled&&e.getBoundingClientRect().width&&!e.closest('[hidden]'));})()`,selector);await pause(350);await clickAt(await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()`));};
@@ -14,12 +15,20 @@ async function verifyPlanning(zone,meetupSelector,open,complete){
  assert.equal(await evaluate('document.querySelectorAll("[data-npc-microphone],.npc-call-icon").length'),0);
  assert.equal(await evaluate('Boolean(__spaceQA.scene.getObjectByName("NPC_microphone_control"))'),false);
  const face='.meeting-place-face[aria-hidden="false"]';
- await click(face+' [data-section-action=place-next]');await click(face+' [data-time="14:00"]');await click(face+' [data-section-action=schedule-complete]');
+ assert.equal(await evaluate(`document.querySelector('${face} [data-section-view]').dataset.sectionView`),'schedule');
+ assert.equal(await evaluate(`document.querySelector('${face} [data-section-action=schedule-next]').disabled`),true);
+ await click(face+' input');await send('Input.insertText',{text:'2026.12.06'});await click(face+' [data-time="14:00"]');await click(face+' [data-section-action=schedule-next]');
+ assert.equal(await evaluate(`document.querySelector('${face} [data-section-view]').dataset.sectionView`),'place');
+ await click(face+' [data-section-action=place-back]');assert.equal(await evaluate(`document.querySelector('${face} input').value`),'2026.12.06');
+ assert.equal(await evaluate(`document.querySelector('${face} [data-time="14:00"]').getAttribute('aria-pressed')`),'true');
+ await click(face+' [data-section-action=schedule-next]');await click(face+' [data-section-action=remove-place]');assert.equal(await evaluate(`document.querySelector('${face} [data-section-action=place-complete]').disabled`),true);
+ await click(face+' .meeting-place-map-pick');await click(face+' [data-section-action=place-complete]');
  await until(complete,'planning completion returns personal UI',10000);
  assert.equal(await evaluate('spaceVR.npcConversation.context'),context);assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true);assert.equal(await evaluate('__micCalls'),calls);
  return {zone,sameSession:true,sameMicrophone:true,completionKeepsCall:true};
 }
 try{
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:silentGeminiSource});
  await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{if(!navigator.mediaDevices)return;window.__micCalls=0;window.__micTracks=[];window.__micContexts=[];Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{__micCalls++;const c=new AudioContext();__micContexts.push(c);await c.resume();const d=c.createMediaStreamDestination();__micTracks.push(...d.stream.getTracks());return d.stream;}});})()`});
  await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
  await send('Page.navigate',{url:'http://127.0.0.1:4173/'});await until('Boolean(document.querySelector("[name=email]"))','entry');await finishEntryPreview(evaluate);await until('window.spaceVR?.entered&&!document.getElementById("entry-root")','entered');assert.equal(await evaluate('__micCalls'),0);
@@ -37,7 +46,7 @@ try{
  console.log('relationship planning retains call');
  for(let i=0;i<5;i++)await key('Digit1');await until('spaceVR.meetings.gameplay.phase==="complete"','room content complete');assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true,'call lasts for the whole room participation');
  await click('[data-meeting-action=leave]');await until('!spaceVR.npcConversation.microphoneActive','room left');assert.equal(await evaluate('__micTracks.every(t=>t.readyState==="ended")'),true);
- assert.deepEqual(b.errors,[]);console.log(JSON.stringify({ok:true,plaza,room,syntheticSilentMicrophone:true,noPhysicalMicrophone:true,leaveStopsMicrophone:true,errors:b.errors}));
+ assert.equal(await evaluate('__silentGemini.googleNetwork'),0);assert.deepEqual(b.errors,[]);console.log(JSON.stringify({ok:true,plaza,room,scheduleBeforePlace:true,backPreservesDateAndTime:true,syntheticSilentMicrophone:true,noGoogleApiCalls:true,noPhysicalMicrophone:true,leaveStopsMicrophone:true,errors:b.errors}));
 }finally{
  await evaluate('Promise.all((window.__micContexts??[]).map(c=>c.close().catch(()=>{})))').catch(()=>{});await send('Page.navigate',{url:'about:blank'}).catch(()=>{});await host.send('Target.closeTarget',{targetId}).catch(()=>{});b.ws.close();host.ws.close();
 }

@@ -35,7 +35,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
       for(let i=0;i<14;i++){const time=`${String(i+9).padStart(2,'0')}:00`,x=side+(i%4)*84.25,y=176+Math.floor(i/4)*40;ctx.fillStyle=time===s.time?'rgba(255,255,255,.25)':'rgba(255,255,255,.1)';ctx.beginPath();ctx.roundRect(x,y,76.25,32,16);ctx.fill();ctx.fillStyle='#efeeec';ctx.font='500 14px "Wanted Sans"';ctx.fillText(time,x+19,y+16);board.regions.push({x,y,w:76.25,h:32,action:'select-time',value:time});}
     }
     const button=(label,x,width,action,enabled)=>{ctx.globalAlpha=enabled?1:.4;ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.roundRect(x,508,width,52,6);ctx.fill();ctx.fillStyle='#efeeec';ctx.font='500 18px "Wanted Sans"';ctx.textAlign='center';ctx.fillText(label,x+width/2,534);ctx.globalAlpha=1;if(enabled)board.regions.push({x,y:508,w:width,h:52,action});};
-    if(s.phase==='place')button('다음',side,329,'place-next',Boolean(s.place));else{button('이전',side,159,'schedule-back',true);button('완료',side+170,159,'schedule-complete',Boolean(s.time));}board.texture.needsUpdate=true;
+    if(s.phase==='schedule')button('다음',side,329,'schedule-next',Boolean(s.time));else{button('이전',side,159,'place-back',true);button('완료',side+170,159,'place-complete',Boolean(s.place&&s.time));}board.texture.needsUpdate=true;
   }
   function render(board){
     const s=state.get(board.serverId);if(board.phase!==s.phase){board.phase=s.phase;board.motion.restart();}const w=s.phase==='complete'?594:s.phase==='place'?902:906;
@@ -46,8 +46,8 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
       }
       face.element.style.width=w+'px';face.object.scale.setScalar(board.width/w);
       const place=face.element.querySelector('.section-one-place-choice');if(place)place.hidden=!s.place;
-      const next=face.element.querySelector('[data-section-action=place-next]');if(next)next.disabled=!s.place;
-      const done=face.element.querySelector('[data-section-action=schedule-complete]');if(done)done.disabled=!s.time;
+      const next=face.element.querySelector('[data-section-action=schedule-next]');if(next)next.disabled=!s.time;
+      const done=face.element.querySelector('[data-section-action=place-complete]');if(done)done.disabled=!s.place||!s.time;
       face.element.querySelectorAll('[data-time]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.time===s.time)));
       const input=face.element.querySelector('input');if(input){const value=s.phase==='place'?s.search:s.dateSearch;if(input.value!==value)input.value=value;}
     }

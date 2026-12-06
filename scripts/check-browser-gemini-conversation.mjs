@@ -31,12 +31,12 @@ try{
  const call=await evaluate('spaceVR.npcConversation.context');await evaluate('__say();true');await until('spaceVR.npcVoice.playing?.line==="gemini-live"&&spaceVR.npcConversation.queuedAudio>0','actual Gemini response',60000);
  assert.equal(await evaluate('document.querySelectorAll(".npc-voice-caption,.npc-call-icon,[data-npc-microphone]").length'),0);assert.equal(await evaluate('__htmlAudioCalls'),0,'no fragmented HTML audio or authored voices');
  await click('[data-whisper-action=meetup]');await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared plan');
- await click('.meeting-place-face[aria-hidden="false"] [data-section-action=place-next]');await click('.meeting-place-face[aria-hidden="false"] [data-time="14:00"]');
+ await click('.meeting-place-face[aria-hidden="false"] [data-time="14:00"]');await click('.meeting-place-face[aria-hidden="false"] [data-section-action=schedule-next]');
  assert.equal(await evaluate('spaceVR.npcConversation.context'),call);assert.equal(await evaluate('__micCalls'),1);assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true);
  // Speak over queued NPC audio: the user can take the floor naturally.
  await evaluate('__say();true');await until('spaceVR.npcConversation.interruptions>0','barge in',20000);await until('spaceVR.npcVoice.playing?.line==="gemini-live"&&spaceVR.npcConversation.queuedAudio>0','Gemini responds after interruption',60000);
  const replyCount=await evaluate('spaceVR.npcConversation.replies');
- await click('.meeting-place-face[aria-hidden="false"] [data-section-action=schedule-complete]');await until('!document.querySelector(".whisper-card").hidden','completion returns personal panel');assert.equal(await evaluate('spaceVR.npcConversation.context'),call);assert.equal(await evaluate('__micCalls'),1);
+ await click('.meeting-place-face[aria-hidden="false"] [data-section-action=place-complete]');await until('!document.querySelector(".whisper-card").hidden','completion returns personal panel');assert.equal(await evaluate('spaceVR.npcConversation.context'),call);assert.equal(await evaluate('__micCalls'),1);
  await key('Escape');await until('spaceVR.terraceActivity.phase==="choices"&&spaceVR.whisper.phase==="idle"','Esc back without bow');
  assert.ok(await evaluate('__micTracks.every(t=>t.readyState==="ended")&&__audioContexts.filter(c=>!c.__fixture).every(c=>c.state==="closed")'));assert.equal(await evaluate('spaceVR.npcConversation.queuedAudio'),0);
  await key('Digit3');await click('[data-whisper-action=request]');await until('spaceVR.whisper.phase==="active"&&spaceVR.npcConversation.enabled','repeated Gemini call');assert.equal(await evaluate('__micCalls'),2);

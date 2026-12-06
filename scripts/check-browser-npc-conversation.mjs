@@ -34,13 +34,13 @@ try{
  const callKey=await evaluate('spaceVR.npcConversation.context'),micCalls=await evaluate('__micCalls');
  await click('[data-whisper-action=meetup]');await until('spaceVR.whisper.boardHost==="table"&&spaceVR.whisper.boards.some(b=>b.open)','공용 작당모의');
  await pause(500);assert.equal(await evaluate('spaceVR.npcConversation.context'),callKey);assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true);assert.equal(await evaluate('__micCalls'),micCalls,'planning never restarts the microphone');
- await click('.meeting-place-face[aria-hidden="false"] [data-section-action=place-next]');await until('spaceVR.whisper.boards.some(b=>b.open&&b.phase==="schedule")','약속 시간 선택');
- await click('.meeting-place-face[aria-hidden="false"] [data-time="14:00"]');
+ await until('spaceVR.whisper.boards.some(b=>b.open&&b.phase==="schedule")','약속 시간 선택');
+ await click('.meeting-place-face[aria-hidden="false"] [data-time="14:00"]');await click('.meeting-place-face[aria-hidden="false"] [data-section-action=schedule-next]');
  await until('spaceVR.npcConversation.state==="listening"','같은 통화에서 다시 듣기',40000);
  await evaluate('(()=>{const {ctx,buffer,destination}=__micFixture,s=ctx.createBufferSource();s.buffer=buffer;s.connect(destination);s.start(ctx.currentTime+.2);return true;})()');
  await until('spaceVR.npcConversation.requests===2','작당모의 중 추가 발화');await until('spaceVR.npcConversation.replies===2&&spaceVR.npcVoice.status==="playing"','작당모의 중 실제 AI 답변',120000);
  assert.equal(await evaluate('spaceVR.npcConversation.context'),callKey);assert.equal(await evaluate('__micCalls'),micCalls);
- await click('.meeting-place-face[aria-hidden="false"] [data-section-action=schedule-complete]');await until('!document.querySelector(".whisper-card").hidden','완료 카드 후 개인 UI 복귀');
+ await click('.meeting-place-face[aria-hidden="false"] [data-section-action=place-complete]');await until('!document.querySelector(".whisper-card").hidden','완료 카드 후 개인 UI 복귀');
  assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true);assert.equal(await evaluate('spaceVR.npcConversation.context'),callKey);
  await click('[data-whisper-action=end]');await until('!spaceVR.npcConversation.microphoneActive','마이크 중단');assert.equal(await evaluate('__micTracks.every(t=>t.readyState==="ended")'),true);assert.equal(await evaluate('__npcAudio.every(a=>a.paused)'),true);
  await pause(2200);await until('spaceVR.whisper.phase==="offer"','재신청');await click('[data-whisper-action=request]');await until('spaceVR.whisper.phase==="active"','다시 수락');await until('spaceVR.npcConversation.enabled','재수락 후 자동 연결');await until('spaceVR.npcConversation.requests===3','종료 검사 녹음 제출',25000);await click('[data-whisper-action=end]');await pause(6500);

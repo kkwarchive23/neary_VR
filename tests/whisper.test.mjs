@@ -75,7 +75,7 @@ test('공용 작당모의 위치는 참여자 중앙의 테이블 바깥/벽면�
   const wall=wallWhisperAnchor(new Vector3(23,3.875,1),{x:23,y:3.85,z:2},25.5);assert.ok(Math.abs(Math.hypot(wall.position.x,wall.position.z)-25.32)<1e-9);assert.equal(wall.position.y,5.85);
 });
 test('작당모의 종료는 모든 단계에서 패널을 닫고 완료는 3초 뒤 개인 UI로 복귀한다',()=>{
-  const s=createMeetingPlaceState();s.open('w','blue');assert.ok(s.close('w'));assert.equal(s.get('w').open,false);s.open('w','blue');s.act('w','place-next');s.act('w','select-time','14:00');s.act('w','schedule-complete');
+  const s=createMeetingPlaceState();s.open('w','blue');assert.ok(s.close('w'));assert.equal(s.get('w').open,false);s.open('w','blue');s.act('w','select-time','14:00');s.act('w','schedule-next');s.act('w','place-complete');
   assert.deepEqual(s.tick(2999,['w']),[]);assert.ok(s.get('w').open);assert.deepEqual(s.tick(10000,[]),[]);assert.deepEqual(s.tick(1,['w']),['w']);assert.equal(s.get('w').open,false);assert.equal(s.get('w').time,'14:00');
 });
 

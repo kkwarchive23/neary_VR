@@ -44,7 +44,7 @@ Gemini 음색은 공급자의 preset을 NPC ID에 따라 일관되게 배정한�
 - `src/npc-gemini-transport.js`: Gemini Live native WebSocket. 접속 중에도 취소할 수 있고 실제 `setupComplete` 이후에만 연결 완료로 처리한다. 접속 토큰과 사용자 수락을 확인하고 실제 setup 완료 이후에만 마이크 샘플을 전송한다.
 - `src/npc-gemini-capture.worklet.js`: 마이크의 연속 샘플을 16kHz PCM으로 바꾸며 44.1/48kHz와 렌더 조각 경계의 위치를 유지한다. 캡처 오디오는 로컬 스피커에 연결하지 않는다.
 - `src/npc-gemini-audio.js`: 24kHz PCM을 단일 Web Audio 시계에 이어 예약한다. 조각마다 새 음성 파일/HTML audio 재생을 시작하지 않는다.
-- `src/npc-gemini-conversation.js`: 수락/방 참여 후 자동 연결, 정상 말소리, 끼어들기, 작당모의 상태 전달, 권한·오류·수명 주기 정리. 공용 선택 화면은 같은 세션과 마이크를 유지한다. 만료 전 Google GoAway와 재개 핸들을 받으면 같은 통화를 재연결하고, 짧은 토큰 만료 시 연결을 종료한다.
+- `src/npc-gemini-conversation.js`: 수락/방 참여 후 자동 연결, 정상 말소리, 끼어들기, 작당모의 상태 전달, 권한·오류·수명 주기 정리. 공용 선택 화면은 날짜·시간 → 장소 → 완료 순서이며 같은 세션과 마이크를 유지한다. 만료 전 Google GoAway와 재개 핸들을 받으면 같은 통화를 재연결하고, 짧은 토큰 만료 시 연결을 종료한다.
 - `src/npc-voice.js`: Gemini 모드에서는 사전 대사/로컬 음성 파일을 재생하지 않고 현재 NPC의 말하기 동작만 스트림에 맞춘다. 예전 음색 저장 데이터는 삭제하지 않는다.
 
 사용자가 말하기 시작하면 로컬 확인과 Google의 `interrupted` 이벤트로 대기 중인 음성을 비운다. 생성이 먼저 끝나고 재생 큐에만 남은 음성도 중단한다. 이전 턴의 늦은 오디오 조각을 새 답변과 섞지 않는다.

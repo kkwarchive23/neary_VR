@@ -11,9 +11,8 @@ const shot=async name=>{await evaluate('document.fonts.ready.then(()=>true)');co
 const action=async name=>{await until(`Boolean(document.querySelector('[data-whisper-action="${name}"]'))`,'귓속말 버튼 '+name);await evaluate(`document.querySelector('[data-whisper-action="${name}"]').click();true`);};
 const complete=async()=>{
   await until('spaceVR.whisper.boards.some(b=>b.visible)','공용 패널 표시');
-  await evaluate(`document.querySelector('.meeting-place-face:not([inert]) [data-section-action="place-next"]').click();true`);
   await until('spaceVR.whisper.boards.some(b=>b.phase==="schedule")','시간 선택');
-  await evaluate(`document.querySelector('.meeting-place-face:not([inert]) [data-time="14:00"]').click();document.querySelector('.meeting-place-face:not([inert]) [data-section-action="schedule-complete"]').click();true`);
+  await evaluate(`document.querySelector('.meeting-place-face:not([inert]) [data-time="14:00"]').click();document.querySelector('.meeting-place-face:not([inert]) [data-section-action="schedule-next"]').click();document.querySelector('.meeting-place-face:not([inert]) [data-section-action="place-complete"]').click();true`);
   await until('spaceVR.whisper.boards.some(b=>b.phase==="complete")','완료 카드');const start=Date.now();
   await until('document.querySelector(".whisper-card")?.hidden===false&&spaceVR.whisper.phase==="active"','개인 UI 복귀',15000);assert.ok(Date.now()-start>=2700);return Date.now()-start;
 };
