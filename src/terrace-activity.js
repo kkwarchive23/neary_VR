@@ -23,6 +23,10 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     if(savedPose){rig.position.copy(savedPose.rig);rig.quaternion.copy(savedPose.rotation);if(!renderer.xr.isPresenting){camera.position.copy(savedPose.camera);camera.rotation.copy(savedPose.angles);}}
     savedPose=transition=null;workbench.hide();crafts.hide();lastSignature='';dirty();onPoseChange();return true;
   }
+  function back(){
+    if(!state.rechoose())return stand();
+    workbench.hide();crafts.show();lastSignature='';dirty();onPoseChange();return true;
+  }
   function sit(seat){
     if(isOccupied(seat.id)||!state.sit(seat))return false;
     savedPose=pose();onPoseChange();crafts.place(seat);
@@ -102,12 +106,13 @@ export function createTerraceActivity({scene,camera,rig,renderer,canInteract,onP
     get seat(){return state.seat;},
     get choice(){return state.choice;},
     get suppressNotices(){return state.seated;},
-    stand,
+    stand,back,
     handlePlayKey:event=>workbench.handleKey(event),
     handleKey(event){
       if(!state.seated)return false;
       if(MOVEMENT_KEYS.has(event.code)||event.code==='KeyR'){stand();return false;}
-      if(event.code==='Escape'||event.code==='Space'){stand();return true;}
+      if(event.code==='Escape'){if(!event.repeat)back();return true;}
+      if(event.code==='Space'){stand();return true;}
       const index=['Digit1','Digit2','Digit3'].indexOf(event.code);
       if(index>=0&&state.choose(CRAFT_IDS[index])){crafts.show(state.choice);dirty();return true;}
       return false;

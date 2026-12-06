@@ -109,6 +109,12 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       return false;
     },
     end:stop,
+    cancelTerrace(){
+      const previous=state.cancelTerrace();if(!previous)return false;
+      clearIncomingTimer();onVoiceStop();meetup.remove(previous.sessionId);npcs.release(previous.partner);
+      cancelPointer();remoteView=boardHost=approachOrigin=null;setModal(false);view.update(null);
+      renderer.shadowMap.needsUpdate=true;onPoseChange();return true;
+    },
     activateRay(source){if(meetup.activateRay(source))return true;if(view.activateRay(source))return true;return modal||selectNpc(source);},
     update(delta,{active}){
       if(disposed)return;

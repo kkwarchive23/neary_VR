@@ -38,6 +38,11 @@ export function createWhisperState(){
     request(){if(phase!=='offer')return false;phase='requesting';elapsed=0;return true;},
     accept(){if((phase!=='incoming'&&phase!=='requesting')||this.incomingExpired)return false;phase='active';elapsed=0;return true;},
     end(){if(!partner||phase==='greeting')return false;phase='greeting';elapsed=0;if(mode==='blue')cooldown.set(partner,{remaining:30,separated:false});return true;},
+    cancelTerrace(){
+      if(mode!=='terrace')return null;
+      const previous={partner,sessionId};
+      phase='idle';partner=mode=sessionId=initiator=null;elapsed=0;return previous;
+    },
     tick(delta,{active=true,nearIds=[]}={}){
       if(!active||!Number.isFinite(delta)||delta<0)return null;
       for(const [id,c]of cooldown){c.remaining-=delta;if(!nearIds.includes(id))c.separated=true;if(c.remaining<=0&&c.separated)cooldown.delete(id);}

@@ -17,6 +17,7 @@ import { resetToEntrance, withinWalkBoundary } from './entrance.js';
 import { entrySession } from './entry-state.js';
 import { createSpaceTutorial } from './space-tutorial.js';
 import { createTerraceActivity } from './terrace-activity.js';
+import { handleTerraceEscape } from './terrace-navigation.js';
 import { createNpcUsers } from './npc-users.js';
 import { createWhisper } from './whisper.js';
 import { createCentralMeetings } from './central-meetings.js';
@@ -312,6 +313,10 @@ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     if (mouseDrag?.id === e.pointerId) mouseDrag = null;
   });
 }
+document.addEventListener('keydown', event => {
+  if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive) return;
+  handleTerraceEscape(event,{terrace:terraceActivity,whisper,canvas:renderer.domElement});
+},true);
 document.addEventListener('keydown', event => {
   if (!entrySession.entered || tutorial.active || centralMeetings?.modalActive) return;
   if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
