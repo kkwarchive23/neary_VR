@@ -12,7 +12,7 @@ export function connectGeminiLive({token,apiVersion,model,config,callbacks,signa
   const session={close,sendRealtimeInput:data=>send({realtimeInput:data}),sendClientContent:data=>send({clientContent:data})};
   socket.onopen=()=>{
    if(closed||signal?.aborted){abort();return;}
-   send({setup:{model:'models/'+model,generationConfig:{responseModalities:config.responseModalities,speechConfig:config.speechConfig},systemInstruction:{parts:[{text:config.systemInstruction}]},realtimeInputConfig:config.realtimeInputConfig,contextWindowCompression:config.contextWindowCompression,sessionResumption:config.sessionResumption}});
+   send({setup:{model:'models/'+model,generationConfig:{responseModalities:config.responseModalities,speechConfig:config.speechConfig},systemInstruction:{parts:[{text:config.systemInstruction}]},realtimeInputConfig:config.realtimeInputConfig,contextWindowCompression:config.contextWindowCompression,sessionResumption:config.sessionResumption,...(config.inputAudioTranscription?{inputAudioTranscription:config.inputAudioTranscription,outputAudioTranscription:config.outputAudioTranscription,historyConfig:config.historyConfig}:{})}});
   };
   socket.onmessage=event=>{chain=chain.then(async()=>{
    if(closed)return;const text=typeof event.data==='string'?event.data:await event.data.text();if(text.length>2400000)throw Error('Gemini 응답 크기를 확인해 주세요.');

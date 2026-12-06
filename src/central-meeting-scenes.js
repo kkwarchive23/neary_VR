@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {roundedCylinder} from './clay-gatherings.js';
+import {conversationPose} from './social-motion.js';
 const Y=new THREE.Vector3(0,1,0);
 const clay=(name,color,extra={})=>new THREE.MeshStandardMaterial({name,color,roughness:.8,metalness:0,...extra});
 export function createMeetingScene(slot,server,group,actors){
@@ -90,8 +91,14 @@ export function createMeetingScene(slot,server,group,actors){
     get warmth(){return lights[0]?.intensity??0;},
     opacity,
     setHeat(value){interactionHeat=value;},
-    update(time){
-      if(disposed)return;people.forEach(a=>a.update(time,server.activityType));animated.forEach(f=>f(time));
+    update(time,{speakingId=null,listening=false,userPosition=null}={}){
+      if(disposed)return;
+      const speaker=people.find(a=>a.participant.id===speakingId);
+      const target=speaker?speaker.root.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.95,0)):listening?userPosition:null;
+      people.forEach(a=>{
+        const speaking=a===speaker,listener=speaking?userPosition:target;
+        a.update(time,server.activityType,listener?{talking:speaking,social:conversationPose(time,a.participant.phase,{speaking,listening:!speaking}),listener}:{});
+      });animated.forEach(f=>f(time));
       for(const f of fishing){
         const hand=root.worldToLocal(f.rod.getWorldPosition(new THREE.Vector3())),water=f.bobber.position;
         const aim=water.clone().sub(hand).normalize();aim.y=.54+.03*Math.sin(time+f.phase);aim.normalize();

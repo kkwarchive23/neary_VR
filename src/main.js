@@ -430,7 +430,7 @@ renderer.setAnimationLoop(time => {
   // Sample the actual camera world position after movement/collision resolves.
   // DOM tutorials are deferred while an immersive XR session is presenting.
   if (ready && entrySession.entered) terraceActivity.update(time, delta);
-  if (ready) centralMeetings.update(time, delta, { active: entrySession.entered, controllers });
+  if (ready) centralMeetings.update(time, delta, { active: entrySession.entered, controllers,speakingId:npcVoice.snapshot.status==='playing'?npcVoice.snapshot.playing?.npcId:null,listening:npcConversation.snapshot.state==='recording' });
   if (ready) npcUsers.update(delta, { active: entrySession.entered, player: rig.position,speakingId:npcVoice.snapshot.status==='playing'?npcVoice.snapshot.playing?.npcId:null,listening:npcConversation.snapshot.state==='recording' });
   if (ready) whisper.update(delta, { active: entrySession.entered });
   const voiceContext=ready&&entrySession.entered&&!tutorial.active&&!document.hidden&&(document.hasFocus()||renderer.xr.isPresenting)?(whisper.voiceContext??centralMeetings.voiceContext):null;

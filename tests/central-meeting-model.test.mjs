@@ -65,6 +65,14 @@ test('selected first-person avatars preserve continuous weighted sleeves/arms/ha
  let headTriangles=0,armTriangles=0;player.root.traverse(m=>{if(!m.isSkinnedMesh)return;const head=m.skeleton.bones.findIndex(b=>b.name==='NPC_head');for(let i=0;i<m.geometry.index.count;i++){const id=m.geometry.index.getX(i),weights=m.geometry.attributes.skinWeight,indices=m.geometry.attributes.skinIndex;for(let j=0;j<4;j++)if(weights.array[id*4+j]>.9){if(indices.array[id*4+j]===head)headTriangles++;else armTriangles++;}}});
  assert.equal(headTriangles,0);assert.ok(armTriangles>100);let i=0;source.traverse(m=>{if(m.isSkinnedMesh)assert.deepEqual(m.geometry.index.array,sourceIndices[i++]);});player.dispose();npc.dispose();
 });
+test('관계방에서는 실제 발언자를 바라보고 사용자 차례에는 사용자를 보며 기존 가구와 손 연결을 유지한다',()=>{
+ const before=hash(model),server=state.servers.get(state.slots[0].previewServerId),scene=createMeetingScene(slots[0],server,built.furniture.groups[0],library),speaker=scene.people[1],userPosition=new THREE.Vector3(0,1.8,0);
+ scene.update(1);assert.ok(scene.people.every(a=>a.diagnostics.social===null));
+ for(let i=0;i<60;i++)scene.update(1+i/30,{speakingId:speaker.participant.id,userPosition});
+ for(const actor of scene.people){assert.ok(actor.diagnostics.social);assert.ok(actor.diagnostics.head.every(Number.isFinite));assert.ok(actor.diagnostics.hands.flat().every(Number.isFinite));assert.ok(Math.abs(actor.diagnostics.hipsSupport-actor.seat.position[1])<.01);}
+ scene.update(4,{listening:true,userPosition});assert.ok(scene.people.every(a=>a.diagnostics.social));
+ scene.update(5);assert.ok(scene.people.every(a=>a.diagnostics.social===null));scene.dispose();assert.equal(hash(model),before);
+});
 test('repeated replacements dispose every per-scene skeleton/material/prop, retain shared avatar geometry only',()=>{
  const group=new THREE.Group();let disposed=0;
  for(let n=0;n<24;n++){const i=n%6,server=state.servers.get(state.slots[i].candidates[n%3]),s=createMeetingScene(slots[i],server,built.furniture.groups[i],library);group.add(s.root);s.root.traverse(m=>{m.material?.addEventListener('dispose',()=>disposed++);});s.update(n);s.dispose();assert.equal(group.children.length,0);}

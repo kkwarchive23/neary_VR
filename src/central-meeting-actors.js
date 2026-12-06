@@ -103,6 +103,14 @@ export async function loadMeetingActors(base,loader=new GLTFLoader()){
           const y=activity==='campfire'?.365:activity==='cards'?(participant.role===2?.40:.52)-(side===1?play*.04:0):.37+.008*Math.sin(t);
           arm(side,[side*.105,y,z]);
         }
+        if(!workspace&&social&&listener){
+          root.updateWorldMatrix(true,true);const at=root.worldToLocal(listener.clone()),yaw=Math.atan2(at.x,at.z),attention=social.attention;
+          spine.rotation.y=THREE.MathUtils.clamp(yaw,-.24,.24)*attention;
+          head.rotation.y=THREE.MathUtils.clamp(yaw-spine.rotation.y,-.95,.95)*attention;
+          head.rotation.x=THREE.MathUtils.lerp(head.rotation.x,.025+social.nod,attention);
+          // Keep card/rod grips attached; modest free-hand gestures for the fire.
+          if(talking&&activity==='campfire')arm(1,[.105+social.gesture*.035,.365+social.gesture*.09,.19]);
+        }
         if(workspace){
           head.rotation.x=.19;head.rotation.y=.035*Math.sin(t*.7);spine.rotation.x=.035;
           if(talking&&social&&listener){
