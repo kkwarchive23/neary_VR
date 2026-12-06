@@ -6,6 +6,8 @@
   "scripts": {
     "npc:setup": "bash scripts/setup-local-npc-ai.sh",
     "npc:start": "bash scripts/start-local-npc-ai.sh",
+    "gemini:start": "node tools/gemini/server.mjs",
+    "gemini:key": "python3 scripts/register-gemini-key.py",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
@@ -13,6 +15,7 @@
     "check": "node --check src/main.js && npm test && npm run build"
   },
   "dependencies": {
+    "@google/genai": "3.7.0",
     "three": "0.181.2",
     "three-mesh-bvh": "0.9.2"
   },

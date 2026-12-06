@@ -1,5 +1,5 @@
 import {createNpcVoiceSystem} from './npc-voice.js';
-import {createNpcConversation,localConversationEndpoint} from './npc-conversation.js';
+import {createNpcConnection} from './npc-conversation-provider.js';
 import {createPlayerEmbodiment} from './player-embodiment.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -351,8 +351,9 @@ npcUsers = createNpcUsers({ scene, camera, renderer });
 centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInteract: () => ready && entrySession.entered && !tutorial.active && !terraceActivity.seated && !whisper?.active, onPoseChange: clearInput, onVoiceStop:()=>{npcConversation.stop();npcVoice.suspend();}, onLook: look, getProfile: () => entrySession.profile, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, onVoiceStop:()=>{npcConversation.stop();npcVoice.suspend();}, onVoiceStart:({userGesture})=>{if(userGesture)npcVoice.gesture();npcVoice.update(whisper.voiceContext);}, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 let voiceStorage=null;try{voiceStorage=window.localStorage;}catch{}
-const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage});
-const npcConversation=createNpcConversation({voice:npcVoice,endpoint:localConversationEndpoint(import.meta.env.VITE_NPC_AI_URL,location.origin)});
+const npcProvider=import.meta.env.VITE_NPC_AI_PROVIDER||'gemini';
+const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage,authoredCues:npcProvider==='local'});
+const npcConversation=createNpcConnection({voice:npcVoice,provider:npcProvider,localUrl:import.meta.env.VITE_NPC_AI_URL,geminiUrl:import.meta.env.VITE_GEMINI_TOKEN_URL,origin:location.origin});
 const playerEmbodiment=createPlayerEmbodiment({scene,camera,rig,renderer,getProfile:()=>entrySession.profile,getLibrary:()=>centralMeetings.actorLibrary});
 const voiceGesture=event=>{npcVoice.gesture();npcConversation.gesture(event);};
 document.addEventListener('pointerdown',voiceGesture,{passive:true,capture:true});document.addEventListener('keydown',voiceGesture,{capture:true});

@@ -42,13 +42,20 @@ class FakeAudio{
  play(){this.paused=false;this.plays.push(this.src);return this.rejected?Promise.reject(this.rejected):Promise.resolve();}
  emit(k){this.events.get(k)?.();}
 }
-function fixture({fetcher,hidden=()=>false,lifecycleDocument,lifecycleWindow}={}){
+function fixture({fetcher,hidden=()=>false,lifecycleDocument,lifecycleWindow,authoredCues=true}={}){
  const audio=new FakeAudio(),captions=[];let requests=0;
  const lines={};for(const id of ['whisper-hello','whisper-chat','cards-hello','cards-win','cards-lose','cards-draw','fishing-hello','fishing-bite','fishing-caught','fishing-missed','campfire-hello','campfire-warm','campfire-calm'])lines[id]={mode:'normal',text:`대사 ${id}`};
  const voices=pool.map(v=>({...v,clips:Object.fromEntries(Object.keys(lines).map(id=>[id,{file:`audio/npcs/${v.id}/${id}.m4a`}] ))}));
- const system=createNpcVoiceSystem({baseUrl:'https://example.test/neary_VR/',storage:memory(),audioFactory:()=>audio,isHidden:hidden,lifecycleDocument,lifecycleWindow,onCaption:c=>captions.push(c),random:()=>0,fetcher:fetcher??(async()=>{requests++;return {ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',lines,voices})};})});
+ const system=createNpcVoiceSystem({baseUrl:'https://example.test/neary_VR/',storage:memory(),audioFactory:()=>audio,isHidden:hidden,lifecycleDocument,lifecycleWindow,authoredCues,onCaption:c=>captions.push(c),random:()=>0,fetcher:fetcher??(async()=>{requests++;return {ok:true,json:async()=>({version:1,privateSpeechMode:'normal-conversation',lines,voices})};})});
  return {system,audio,captions,get requests(){return requests;}};
 }
+test('Gemini 외부 스트림의 NPC 발화만 포즈에 반영하고 사전 대사/음성 파일을 겹쳐 재생하지 않는다',()=>{
+ const f=fixture({authoredCues:false});f.system.update(whisper());assert.equal(f.requests,0);assert.equal(f.audio.plays.length,0);
+ f.system.setConversation(true);f.system.setLiveSpeech(npc,true);assert.equal(f.system.snapshot.status,'playing');assert.equal(f.system.snapshot.playing.npcId,npc.id);
+ f.system.update(whisper({planning:{phase:'place'}}));assert.equal(f.system.snapshot.status,'playing');assert.equal(f.audio.plays.length,0);
+ f.system.setLiveSpeech({id:'outsider'},true);assert.equal(f.system.snapshot.playing,null);
+ f.system.setLiveSpeech(npc,true);f.system.suspend();assert.equal(f.system.snapshot.playing,null);f.system.setLiveSpeech(npc,true);assert.equal(f.system.snapshot.playing,null);f.system.dispose();
+});
 test('voice assignments match explicit demographics, balance twenty real candidates and survive reload',()=>{
  const storage=memory(),assign=createNpcVoiceAssignments(pool,{storage,random:()=>.4});
  assert.deepEqual(voiceCriteria({gender:'여성',age:'42'}),{gender:'female',ageGroup:40});

@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>Gemini conversation lifecycle QA</title>
+<style>body{margin:0;background:#203D85;min-height:100vh;}</style>
+<script type="module">
+import {createGeminiConversation} from '../../src/npc-gemini-conversation.js';
+import {pcmBase64} from '../../src/npc-gemini-audio.js';
+let control,current=null,clock=2000,hidden=false,focused=true,offline=false,freeLimit=false,voiceLive=false,liveSpeaker=false,mode,tracks=[],calls={},pending=[],connections=[],nodes=[],doc,win,permissions;
+class Permission extends EventTarget{constructor(state){super();this.state=state;}grant(){this.state='granted';this.dispatchEvent(new Event('change'));}}
+class Context{
+ currentTime=1;destination={};audioWorklet={addModule:async()=>{calls.worklet++;}};
+ resume(){return Promise.resolve();}close(){calls.closed++;return Promise.resolve();}createMediaStreamSource(){return {connect(){},disconnect(){}};}
+ createGain(){return {gain:{value:1},connect(){},disconnect(){}};}createBuffer(_,length,rate){return {duration:length/rate,copyToChannel(){}};}
+ createBufferSource(){const source={connect(){},disconnect(){},start(){},stop(){this.stopped=true;}};nodes.push(source);return source;}
+}
+class Worklet{constructor(){this.port={onmessage:null};window.__capture=this;}connect(){}disconnect(){}}
+const voice={setConversation(v){voiceLive=v;return true;},setLiveSpeech(_,v){liveSpeaker=v;},gesture(){},snapshot:{lifecycle:{blocked:false}}};
+function update(){control.update(current);}
+function setup(nextMode='ready'){
+ control?.dispose();mode=nextMode;current=null;clock=2000;hidden=false;focused=true;offline=mode==='offline';freeLimit=mode==='quota';voiceLive=liveSpeaker=false;tracks=[];pending=[];connections=[];nodes=[];calls={health:0,token:0,end:0,mic:0,worklet:0,closed:0,connect:0,audio:0,plan:0};
+ permissions={microphone:new Permission(mode==='denied'?'denied':'granted'),'loopback-network':new Permission('granted')};
+ doc=new EventTarget();Object.defineProperty(doc,'hidden',{get:()=>hidden});doc.hasFocus=()=>focused;
+ win=new EventTarget();win.navigator={permissions:{query:async({name})=>permissions[name]}};
+ const fetcher=async url=>{
+  if(url.endsWith('/end')){calls.end++;return Response.json({ended:true});}
+  if(url.endsWith('/health')){calls.health++;if(offline)throw new TypeError('offline');return Response.json({service:'neary-gemini',version:1,ready:mode!=='key-missing',token:'fixture'});}
+  calls.token++;if(freeLimit)return Response.json({code:'FREE_LIMIT'},{status:429});return Response.json({id:'lease-'+calls.token,token:'auth_tokens/fake',model:'gemini-3.1-flash-live-preview',apiVersion:'v1alpha',config:{},expiresAt:Date.now()+120000});
+ };
+ control=createGeminiConversation({voice,endpoint:'http://127.0.0.1:8788',documentTarget:doc,windowTarget:win,now:()=>clock,fetcher,AudioContextClass:Context,WorkletClass:Worklet,
+  mediaDevices:{getUserMedia(){calls.mic++;const t={readyState:'live',stop(){this.readyState='ended';}};tracks.push(t);const s={getTracks:()=>[t]};return mode==='pending-permission'?new Promise(r=>pending.push(()=>r(s))):Promise.resolve(s);}},
+  connectLive:async({callbacks,signal})=>{calls.connect++;const s={callbacks,closed:false,close(){this.closed=true;},sendRealtimeInput(){calls.audio++;},sendClientContent(){calls.plan++;}};connections.push(s);signal.addEventListener('abort',()=>s.close());return mode==='pending-socket'?new Promise(r=>pending.push(()=>r(s))):s;}
+ });update();return true;
+}
+window.__geminiQA={setup,get snapshot(){return {...control.snapshot,calls:{...calls},voiceLive,liveSpeaker,tracks:tracks.map(t=>t.readyState),socketsClosed:connections.map(s=>s.closed),audioStopped:nodes.every(n=>n.stopped)};},
+ enter(kind='whisper',id='call-a',active=true){current={kind,id,active,participants:[{id:'cream',name:'롤리'}]};update();},exit(){current=null;update();},
+ tick(ms=0){clock+=ms;update();},online(){offline=false;},release(){pending.splice(0).forEach(r=>r());},
+ audio(){connections.at(-1).callbacks.onmessage({serverContent:{modelTurn:{parts:[{inlineData:{data:pcmBase64(new Int16Array(2400).buffer),mimeType:'audio/pcm;rate=24000'}},{inlineData:{data:pcmBase64(new Int16Array(2400).buffer),mimeType:'audio/pcm;rate=24000'}}]},turnComplete:true}});},
+ interrupt(){connections.at(-1).callbacks.onmessage({serverContent:{interrupted:true}});},
+ frame(){window.__capture.port.onmessage?.({data:new Int16Array(640).buffer});},
+ plan(){current={...current,planning:{phase:'schedule',time:'14:00'}};clock+=2000;update();},
+ blur(){focused=false;win.dispatchEvent(new Event('blur'));update();},focus(){focused=true;win.dispatchEvent(new Event('focus'));update();},
+ hide(){hidden=true;doc.dispatchEvent(new Event('visibilitychange'));update();},show(){hidden=false;update();},
+ grant(){permissions.microphone.grant();update();},dispose(){control.dispose();}
+};
+document.addEventListener('pointerdown',e=>control.gesture(e));setup();
+</script>

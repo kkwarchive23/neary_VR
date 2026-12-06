@@ -20,6 +20,8 @@ jobs:
     env:
       VITE_BASE_PATH: /neary_VR/
       VITE_LOCATION_MODE: ${{ vars.VITE_LOCATION_MODE || 'demo' }}
+      VITE_NPC_AI_PROVIDER: gemini
+      VITE_GEMINI_TOKEN_URL: ${{ vars.VITE_GEMINI_TOKEN_URL || 'http://127.0.0.1:8788' }}
       VITE_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY || secrets.VITE_GOOGLE_MAPS_API_KEY }}
     steps:
       - name: Check out source

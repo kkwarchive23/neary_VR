@@ -1,3 +1,5 @@
+> 2026-12-06: 기본 공급자는 Gemini Live로 변경했습니다. 현재 실행 방법은 [Gemini Live 문서](gemini-live.md)를 따릅니다. 아래 내용은 `VITE_NPC_AI_PROVIDER=local`로 명시적으로 선택한 이전 MLX 구현에만 해당합니다.
+
 # 무료 로컬 NPC 음성 대화
 
 Apple Silicon Mac에서 한국어 음성 인식, 답변 생성, NPC 목소리 합성을 모두 실행한다. GitHub Pages는 화면과 공간을 배포하고, 무거운 모델은 사용자의 컴퓨터에 둔다. 유료 API·계정 키·구독은 없다. 처음 모델을 내려받은 후 추론은 오프라인으로 실행된다.

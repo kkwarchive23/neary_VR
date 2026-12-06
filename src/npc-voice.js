@@ -2,16 +2,16 @@ import {createNpcVoiceAssignments,createNpcSpeechCues,allowedVoiceContext} from 
 
 // One local output channel for authored cues and optional local-AI replies.
 // Model weights/inference never share the VR rendering thread.
-export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFactory=()=>new Audio(),onCaption=()=>{},isHidden=()=>document.hidden,random=Math.random,lifecycleDocument=globalThis.document,lifecycleWindow=globalThis.window}={}){
+export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFactory=()=>new Audio(),onCaption=()=>{},isHidden=()=>document.hidden,random=Math.random,lifecycleDocument=globalThis.document,lifecycleWindow=globalThis.window,authoredCues=true}={}){
  let catalog=null,assignments=null,catalogPromise=null,context=null,contextKey=null,generation=0,playing=null,queue=[],pendingRetry=null,playRetryAt=0,disposed=false,retryAt=0,clock=0,status='idle',failure=null,loadController=null;
  const cues=createNpcSpeechCues(),audio=audioFactory();audio.preload='none';audio.volume=.8;
  const history=[];let started=0,stopped=0,blocked=isHidden(),blockedReason=blocked?'hidden':null,loadGeneration=0,loadTimer=null;
- let liveConversation=false,replyStream=null;const replyUrls=new Set();
+ let liveConversation=false,replyStream=null,liveSpeaker=null;const replyUrls=new Set();
  const listeners=[];
  function current(){return !disposed&&!blocked&&!isHidden()&&allowedVoiceContext(context);}
  function silence(){audio.muted=true;audio.pause();audio.removeAttribute('src');audio.load();for(const url of replyUrls)URL.revokeObjectURL(url);replyUrls.clear();}
  function cancel(){
-  generation++;queue=[];playing=null;replyStream=null;pendingRetry=null;silence();stopped++;status=disposed?'disposed':'idle';onCaption(null);
+  generation++;queue=[];playing=null;replyStream=null;liveSpeaker=null;pendingRetry=null;silence();stopped++;status=disposed?'disposed':'idle';onCaption(null);
  }
  function abortLoading(){
   loadGeneration++;clearTimeout(loadTimer);loadTimer=null;loadController?.abort();loadController=null;catalogPromise=null;
@@ -93,6 +93,7 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
    const valid=!blocked&&!isHidden()&&allowedVoiceContext(next),key=valid?`${next.kind}:${next.id}`:null;
    if(key!==contextKey){liveConversation=false;cancel();contextKey=key;context=valid?next:null;cues.update(null);}else context=valid?next:null;
    if(!valid)return;
+   if(!authoredCues)return;
    if(!catalog){loadCatalog();return;}
    if(liveConversation){pump();return;}
    if(playing?.line==='fishing-bite'&&context.progress?.phase!=='bite')cancel();
@@ -103,6 +104,7 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
   suspend,
   voiceFor(speaker){return current()?assignments?.assign(speaker)?.id??null:null;},
   setConversation(active){if(active&&!current())return false;cancel();liveConversation=Boolean(active);return true;},
+  setLiveSpeech(speaker,active){liveSpeaker=active&&current()&&liveConversation&&context.participants.some(p=>p.id===speaker?.id&&!p.user)?speaker:null;},
   beginReply,appendReply,
   finishReply(){replyStream=null;},
   speakReply({blob,speaker,text,contextId}){
@@ -110,7 +112,7 @@ export function createNpcVoiceSystem({baseUrl,storage=null,fetcher=fetch,audioFa
    if(!beginReply({speaker,text,contextId}))return false;const accepted=appendReply(blob);replyStream=null;return accepted;
   },
   gesture,
-  get snapshot(){return {output:{volume:audio.volume,muted:audio.muted,paused:audio.paused,currentTime:audio.currentTime??0,readyState:audio.readyState??0,error:audio.error?.code??null},lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status,failure,context:contextKey,playing:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
+  get snapshot(){return {output:{volume:audio.volume,muted:audio.muted,paused:audio.paused,currentTime:audio.currentTime??0,readyState:audio.readyState??0,error:audio.error?.code??null},lifecycle:{blocked,reason:blockedReason,disposed,muted:audio.muted,paused:audio.paused},status:liveSpeaker?'playing':status,failure,context:contextKey,playing:liveSpeaker?{npcId:liveSpeaker.id,line:'gemini-live'}:playing?{npcId:playing.speaker.id,voiceId:playing.voiceId,line:playing.line}:null,queued:queue.length,started,stopped,history:[...history],assignments:assignments?.snapshot??null,modelLoadedInBrowser:false,privateOutput:true,privateSpeechMode:'normal-conversation'};},
   dispose,
  };
 }
