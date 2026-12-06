@@ -22,7 +22,7 @@ try{
   await until('Boolean(document.querySelector("[data-tutorial-step=plaza]"))','plaza tutorial');
   await send('Input.dispatchKeyEvent',{type:'keyUp',code:'KeyW',key:'w'});
   await evaluate('document.querySelector("[data-tutorial-action=next]").click();document.querySelector("[data-tutorial-action=close]").click();true');
-  const ids=await evaluate(`(()=>{const q=__spaceQA,ids=spaceVR.npcs.characters.map(n=>n.id);const placements=ids.map((id,i)=>{const a=-Math.PI/2+(i-1.5)*.065,p=q.npcUsers.wallPair(id,{x:23.9*Math.cos(a),y:3.875,z:23.9*Math.sin(a)});if(!p)throw Error('valid navigation fixture');return p.npc;});ids.forEach((id,i)=>{if(!q.npcUsers.relocate(id,placements[i]))throw Error('valid node');q.npcUsers.hold(id);});const a=-Math.PI/2+.065;q.rig.position.set(21.8*Math.cos(a),3.875,21.8*Math.sin(a));q.camera.position.set(0,1.65,0);q.rig.updateMatrixWorld(true);q.camera.lookAt(23.9*Math.cos(a),4.65,23.9*Math.sin(a));q.camera.updateMatrixWorld(true);return ids;})()`);
+  const ids=await evaluate(`(()=>{const q=__spaceQA,ids=spaceVR.npcs.characters.map(n=>n.id);const placements=ids.map((id,i)=>{const a=-Math.PI/2+(i-1.5)*.065,p=q.npcUsers.wallPair(id,{x:23.9*Math.cos(a),y:3.875,z:23.9*Math.sin(a)});if(!p)throw Error('valid navigation fixture');return p.npc;});window.__plazaSelectionPlacement=()=>{ids.forEach((id,i)=>{if(!q.npcUsers.relocate(id,placements[i]))throw Error('valid node');q.npcUsers.hold(id);});const a=-Math.PI/2+.065;q.rig.position.set(21.8*Math.cos(a),3.875,21.8*Math.sin(a));q.camera.position.set(0,1.65,0);q.rig.updateMatrixWorld(true);q.camera.lookAt(23.9*Math.cos(a),4.65,23.9*Math.sin(a));q.camera.updateMatrixWorld(true);};window.__plazaSelectionPlacement();return ids;})()`);
   await pause(100);
   assert.equal(ids.length,4);
   for(const id of [...ids,...ids.slice().reverse()]){await select(id);console.log('selected',id);}
@@ -40,7 +40,21 @@ try{
     assert.ok(!await evaluate(`spaceVR.npcs.conversations.some(c=>c.id===${JSON.stringify(id)})`),'released partner interaction');
     cycles.push({id,reopenedDuringBow:true,acceptedTwice:true});
   }
-  console.log(JSON.stringify({ok:true,allNpcIds:ids,pendingSelectionSwitch:true,cycles,errors:b.errors}));
+  const differentPartners=[];
+  for(let i=0;i<ids.length;i++){
+    const from=ids[i],to=ids[(i+1)%ids.length];
+    await evaluate('window.__plazaSelectionPlacement();true');await pause(100);
+    await select(from);await action('request');await until('spaceVR.whisper.phase==="active"','first partner accepted');
+    const previousSession=await evaluate('spaceVR.whisper.sessionId');
+    await action('end');await until('spaceVR.whisper.phase==="greeting"','first partner ended');
+    await select(to);
+    assert.notEqual(await evaluate('spaceVR.whisper.sessionId'),previousSession,'a new partner owns a new session');
+    assert.ok(!await evaluate(`spaceVR.npcs.conversations.some(c=>c.id===${JSON.stringify(from)})`),'previous partner is released immediately');
+    await action('request');await until(`spaceVR.whisper.phase==='active'&&spaceVR.whisper.partner===${JSON.stringify(to)}`,'different partner accepted');
+    await action('end');await until('spaceVR.whisper.phase==="idle"','second partner ended');
+    differentPartners.push({from,to,offerShownAfterEnd:true,nextCallAccepted:true});
+  }
+  console.log(JSON.stringify({ok:true,allNpcIds:ids,pendingSelectionSwitch:true,cycles,differentPartners,errors:b.errors}));
   assert.deepEqual(b.errors,[]);
 }catch(error){console.error('state',await evaluate('spaceVR.whisper').catch(()=>null));throw error;}
 finally{await send('Page.navigate',{url:'about:blank'}).catch(()=>{});await host.send('Target.closeTarget',{targetId}).catch(()=>{});b.ws.close();host.ws.close();}
