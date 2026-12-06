@@ -70,8 +70,8 @@ test('세 공예 NPC는 서로 다른 공유 책상에 앉고 바로 옆 자리�
   const seats=[...row('single',1),...row('duo',2),...row('trio',3,1),...row('four',4)];const selected=selectTerraceNpcSeats(seats);
   assert.equal(selected.length,3);assert.equal(new Set(selected.map(s=>s.setId)).size,3);for(const a of selected)assert.ok(seats.some(b=>adjacentSeats(a,b,seats)&&!selected.includes(b)));
 });
-test('공용 작당모의 위치는 책상/벽면에 고정되고 사용자 시선과 무관하다',()=>{
-  const seats=row('duo',2),table=tableWhisperAnchor(...seats);assert.equal(table.position.y,3.3);assert.equal(table.width,.72);assert.equal(table.position.x,.4);assert.equal(table.position.z,13.5);
+test('공용 작당모의 위치는 참여자 중앙의 테이블 바깥/벽면에 고정되고 사용자 시선과 무관하다',()=>{
+  const seats=row('duo',2),table=tableWhisperAnchor(seats);assert.equal(table.position.y,3.3);assert.equal(table.participantCount,2);assert.ok(table.width>1.6);assert.equal(table.position.x,.4);assert.equal(table.position.z,11.9);
   const wall=wallWhisperAnchor(new Vector3(23,3.875,1),{x:23,y:3.85,z:2},25.5);assert.ok(Math.abs(Math.hypot(wall.position.x,wall.position.z)-25.32)<1e-9);assert.equal(wall.position.y,5.85);
 });
 test('작당모의 종료는 모든 단계에서 패널을 닫고 완료는 3초 뒤 개인 UI로 복귀한다',()=>{

@@ -57,7 +57,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     const anchor=customAnchor??meetingPlaceAnchor(group),root=new THREE.Group(),cssRoot=new THREE.Group(),surface=document.createElement('canvas'),texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
     root.name='Meeting_shared_place_board';root.userData={serverId,slotId:group.id};root.position.copy(anchor.position);root.quaternion.copy(anchor.quaternion);scene.add(root);cssRoot.position.copy(anchor.position);cssRoot.quaternion.copy(anchor.quaternion);cssScene.add(cssRoot);
     const geometry=new THREE.PlaneGeometry(1,1),material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,toneMapped:false});
-    const board={serverId,slotId:group.id,root,cssRoot,surface,texture,geometry,material,width:anchor.width,faces:[],regions:[],visible:false,appearance:{material,visible:false}};board.motion=createPanelMotion(board.appearance);
+    const board={serverId,slotId:group.id,root,cssRoot,surface,texture,geometry,material,width:anchor.width,anchor,faces:[],regions:[],visible:false,appearance:{material,visible:false}};board.motion=createPanelMotion(board.appearance);
     for(let side=0;side<2;side++){
       const plane=new THREE.Mesh(geometry,material);plane.rotation.y=side*Math.PI;plane.position.z=side?-.001:.001;plane.userData.side=side;root.add(plane);
       const element=document.createElement('div');element.className='meeting-place-face';element.dataset.serverId=serverId;element.dataset.side=side;element.setAttribute('role','region');element.setAttribute('aria-label',anchor.label??'가구 모듈 입구 공용 작당모의 패널');
@@ -70,6 +70,13 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
   }
   return {
     open({group,serverId,anchor}){if(disposed||!group||!serverId||!state.open(serverId,group.id))return false;const board=boards.get(serverId)??create(group,serverId,anchor);render(board);return true;},
+    reanchor(id,anchor){
+      const b=boards.get(id);if(!b)return false;
+      const moved=b.root.position.distanceToSquared(anchor.position)>1e-10||b.root.quaternion.angleTo(anchor.quaternion)>1e-6,resized=Math.abs(b.width-anchor.width)>1e-6;
+      b.anchor=anchor;
+      if(moved){b.root.position.copy(anchor.position);b.cssRoot.position.copy(anchor.position);b.root.quaternion.copy(anchor.quaternion);b.cssRoot.quaternion.copy(anchor.quaternion);}
+      if(resized){b.width=anchor.width;render(b);}return moved||resized;
+    },
     close(id){if(!state.close(id))return false;const b=boards.get(id);if(b){b.visible=false;b.faces.forEach(f=>f.element.inert=true);}return true;},
     remove(id){const b=boards.get(id);if(b){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();boards.delete(id);}state.forget(id);},
     update({immersive=false,active=true,serverIds=[],collider=null,delta:elapsed=0}={}){
@@ -96,7 +103,7 @@ export function createMeetingPlaceView({scene,camera,canvas,onInteract}){
     dismissCompletion(id){if(!state.dismiss(id))return false;const b=boards.get(id);if(b){b.visible=false;b.motion.update(false);}},
     get active(){return [...boards.values()].some(b=>b.visible&&state.get(b.serverId).open);},
     voicePlan(id){const r=state.get(id);return r?.open?{phase:r.phase,place:r.place,time:r.time,dateSearch:r.dateSearch}:null;},
-    get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},
+    get snapshot(){return state.snapshot.map(s=>{const b=boards.get(s.serverId);return {...s,visible:b?.visible??false,position:b?.root.position.toArray(),quaternion:b?.root.quaternion.toArray(),width:b?.width,placement:b?.anchor?.placement,participantCount:b?.anchor?.participantCount,participantCenter:b?.anchor?.participantCenter?.toArray(),forwardDistance:b?.anchor?.forwardDistance,faces:b?.faces.map(f=>({side:f.side,phase:f.phase,time:f.element.querySelector('[data-time][aria-pressed=true]')?.dataset.time??null,search:f.element.querySelector('input')?.value??''}))};});},
     dispose(){disposed=true;for(const b of boards.values()){for(const f of b.faces){f.view?.dispose();f.element.remove();}b.root.removeFromParent();b.cssRoot.removeFromParent();b.geometry.dispose();b.material.dispose();b.texture.dispose();}boards.clear();state.dispose();images.clear();css.domElement.remove();},
   };
 }

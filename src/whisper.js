@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createWhisperState,adjacentSeats,blueEncounter,inBlueLane,GREETING_SECONDS,INCOMING_TIMEOUT_SECONDS} from './whisper-state.js';
 import {createWhisperView} from './whisper-view.js';
 import {createMeetingPlaceView} from './meeting-place-view.js';
-import {tableWhisperAnchor,wallWhisperAnchor} from './whisper-anchor.js';
+import {tableWhisperAnchor,wallWhisperAnchor,terracePlanningParticipants} from './whisper-anchor.js';
 import {createPlazaInviteClock,PLAZA_INVITE_RANGE,PLAZA_TOUCH_SECONDS} from './plaza-invitations.js';
 
 export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInteract,onModalChange,onPoseChange,onVoiceStop=()=>{},onVoiceStart=()=>{}}){
@@ -90,7 +90,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         boardHost='wall';
       }else{
         if(!terrace.seat||!adjacentSeats(terrace.seat,p.seat,terrace.seats))return false;
-        anchor=tableWhisperAnchor(terrace.seat,p.seat);boardHost='table';
+        anchor=tableWhisperAnchor(terracePlanningParticipants(terrace.seat,npcs.peers));boardHost='table';
       }
       const opened=meetup.open({group:{id:state.sessionId},serverId:state.sessionId,anchor});if(opened){lookToward(anchor.position);view.update(null);canvas.focus({preventScroll:true});}return opened;
     }return false;
@@ -126,6 +126,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         }else if(invitation)beginBlue(invitation,'npc');
       }
       const p=peer();
+      if(running&&state.mode==='terrace'&&terrace.seat&&meetup.isOpen(state.sessionId))meetup.reanchor(state.sessionId,tableWhisperAnchor(terracePlanningParticipants(terrace.seat,peers)));
       if(running&&p&&state.phase!=='greeting'&&(!canInteract()||(state.mode==='terrace'?(!terrace.seated||!terrace.choice||!adjacentSeats(terrace.seat,p.seat,terrace.seats)):(!inBlueLane(rig.position)||p.position.distanceTo(rig.position)>(state.phase==='approaching'?9:4)))))stop();
       if(running&&p&&state.phase==='approaching'){
         if(!approachOrigin||approachOrigin.distanceTo(rig.position)>.65||state.elapsed>25)stop();
