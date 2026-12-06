@@ -22,13 +22,22 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
   function setModal(next){if(next===modal)return;modal=next;onModalChange(next);if(next)view.focus();}
   function peer(){return npcs.peers.find(p=>p.id===state.partner);}
   function beginBlue(p,from){
+    if(from==='user'){
+      const previous=state.partner,session=state.sessionId;
+      if(!state.selectBlue(p.id))return false;
+      if(state.sessionId===session)return true;
+      clearIncomingTimer();
+      if(previous){onVoiceStop();meetup.remove(session);npcs.release(previous);}
+      npcs.hold(p.id);approachOrigin=null;boardHost=null;
+      remoteView={kind:'idle',partner:p.id};onPoseChange();return true;
+    }
     if(from==='npc'&&!npcs.approach(p.id,rig.position))return false;
     if(!state.begin(p.id,'blue',{from,touch:from==='npc'})){if(from==='npc')npcs.release(p.id);return false;}
-    if(from==='user')npcs.hold(p.id);approachOrigin=from==='npc'?rig.position.clone():null;
+    approachOrigin=from==='npc'?rig.position.clone():null;
     remoteView={kind:from==='user'?'idle':'approaching',partner:p.id};onPoseChange();return true;
   }
   function selectNpc(source){
-    if(state.phase!=='idle'||!canInteract()||terrace.seated||!inBlueLane(rig.position))return false;
+    if(!state.canSelectBlue||!canInteract()||terrace.seated||!inBlueLane(rig.position))return false;
     const hit=npcs.pick(source),p=hit&&npcs.peers.find(p=>p.id===hit.id);
     return Boolean(p&&p.kind==='walker'&&blueEncounter(rig.position,p.position)&&beginBlue(p,'user'));
   }

@@ -21,9 +21,18 @@ export function createWhisperState(){
     if(phase!=='idle'||!next||!['blue','terrace'].includes(context)||(context==='blue'&&from!=='user'&&cooldown.has(next)))return false;
     partner=next;mode=context;initiator=from;phase=context==='terrace'||from==='user'?'offer':touch?'approaching':'incoming';elapsed=0;sessionId=`whisper-${++serial}-${next}`;return true;
   };
+  // Explicit plaza selection can replace an unfinished invitation or bow.
+  // Incoming consent, outgoing requests and accepted calls keep their owner.
+  const canSelectBlue=()=>phase==='idle'||(mode==='blue'&&['offer','approaching','touching','greeting'].includes(phase));
   return {
     get phase(){return phase;},get partner(){return partner;},get mode(){return mode;},get sessionId(){return sessionId;},
     available(id,context='blue'){return context==='terrace'||!cooldown.has(id);},begin,
+    get canSelectBlue(){return canSelectBlue();},
+    selectBlue(next){
+      if(!next||!canSelectBlue())return false;
+      if(partner===next&&phase==='offer')return true;
+      phase='idle';return begin(next,'blue',{from:'user'});
+    },
     touch(){if(phase!=='approaching')return false;phase='touching';elapsed=0;return true;},
     get incomingExpired(){return phase==='incoming'&&elapsed>=INCOMING_TIMEOUT_SECONDS;},
     request(){if(phase!=='offer')return false;phase='requesting';elapsed=0;return true;},

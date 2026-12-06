@@ -6,6 +6,28 @@ import {tableWhisperAnchor,wallWhisperAnchor} from '../src/whisper-anchor.js';
 import {selectTerraceNpcSeats} from '../src/terrace-npc-activity.js';
 import {createMeetingPlaceState} from '../src/meeting-place-state.js';
 
+test('광장 네 NPC의 명시적 선택은 미완료 신청·접근·터치·인사를 교체하고 자동 신청 쿨다운에 막히지 않는다',()=>{
+  for(const phase of ['idle','offer','approaching','touching','greeting']){
+    const s=createWhisperState();
+    if(phase!=='idle')s.begin('cream','blue',{from:phase==='offer'?'user':'npc',touch:true});
+    if(phase==='touching')s.touch();if(phase==='greeting')s.end();
+    for(const id of ['cream','hoodie','yellow','violet','cream']){
+      assert.ok(s.canSelectBlue);assert.ok(s.selectBlue(id));assert.equal(s.partner,id);
+      assert.equal(s.phase,'offer');assert.equal(s.snapshot.initiator,'user');
+      const session=s.sessionId;s.tick(.2);assert.ok(s.selectBlue(id));assert.equal(s.sessionId,session);assert.equal(s.elapsed,.2);
+    }
+    if(phase==='greeting')assert.deepEqual(s.snapshot.cooldowns,['cream']);
+  }
+});
+test('광장 명시적 선택도 수신 확인·신청 중·통화 중과 계단의 상대는 덮어쓰지 않는다',()=>{
+  for(const phase of ['incoming','requesting','active','terrace']){
+    const s=createWhisperState();s.begin('cream',phase==='terrace'?'terrace':'blue',{from:phase==='incoming'?'npc':'user'});
+    if(['requesting','active'].includes(phase))s.request();if(phase==='active')s.accept();
+    const before=s.snapshot;assert.equal(s.canSelectBlue,false);assert.equal(s.selectBlue('hoodie'),false);assert.deepEqual(s.snapshot,before);
+  }
+  const s=createWhisperState();s.selectBlue('cream');const before=s.snapshot;assert.equal(s.selectBlue(null),false);assert.deepEqual(s.snapshot,before);
+});
+
 const row=(id,count,tier=0)=>Array.from({length:count},(_,i)=>({id:`${id}-${i}`,setId:id,tier,position:[i*.8,2,14],facing:[0,0,-1]}));
 test('대화 상대는 같은 테이블의 바로 옆 좌석만 허용한다',()=>{
   const a=row('a',4),b=row('b',4),seats=[...a,...b];
