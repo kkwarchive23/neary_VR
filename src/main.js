@@ -252,7 +252,6 @@ controllers.forEach(controller => {
     ray.set(origin, direction);
     ray.near = 0.1;
     ray.far = 15;
-    if (npcConversation?.activateRay(ray)) return;
     if (whisper?.activateRay(ray)) return;
     if (centralMeetings?.activateRay(ray)) return;
     if (terraceActivity?.activateRay(ray)) return;
@@ -348,9 +347,9 @@ centralMeetings = createCentralMeetings({ scene, camera, rig, renderer, canInter
 whisper = createWhisper({ scene, camera, rig, renderer, npcs: npcUsers, terrace: terraceActivity, onVoiceStop:()=>{npcConversation.stop();npcVoice.suspend();}, onVoiceStart:({userGesture})=>{if(userGesture)npcVoice.gesture();npcVoice.update(whisper.voiceContext);}, canInteract: () => ready && entrySession.entered && !tutorial.active && !centralMeetings.modalActive && !centralMeetings.seated, onPoseChange: clearInput, onModalChange(active) { clearInput(); renderer.domElement.inert = active; if (!active && entrySession.entered) renderer.domElement.focus({ preventScroll: true }); } });
 let voiceStorage=null;try{voiceStorage=window.localStorage;}catch{}
 const npcVoice=createNpcVoiceSystem({baseUrl:new URL(import.meta.env.BASE_URL,location.origin).href,storage:voiceStorage});
-const npcConversation=createNpcConversation({voice:npcVoice,scene,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,onFocus:()=>renderer.domElement.focus({preventScroll:true}),endpoint:localConversationEndpoint(import.meta.env.VITE_NPC_AI_URL,location.origin)});
+const npcConversation=createNpcConversation({voice:npcVoice,endpoint:localConversationEndpoint(import.meta.env.VITE_NPC_AI_URL,location.origin)});
 const playerEmbodiment=createPlayerEmbodiment({scene,camera,rig,renderer,getProfile:()=>entrySession.profile,getLibrary:()=>centralMeetings.actorLibrary});
-const voiceGesture=()=>npcVoice.gesture();
+const voiceGesture=event=>{npcVoice.gesture();npcConversation.gesture(event);};
 document.addEventListener('pointerdown',voiceGesture,{passive:true,capture:true});document.addEventListener('keydown',voiceGesture,{capture:true});
 window.addEventListener('pagehide', event => { npcConversation.stop();npcVoice.suspend(); clearInput(); if (!event.persisted) { playerEmbodiment.dispose();npcConversation.dispose();npcVoice.dispose();document.removeEventListener('pointerdown',voiceGesture,{capture:true});document.removeEventListener('keydown',voiceGesture,{capture:true});scene.background?.dispose?.(); whisper.dispose(); tutorial.dispose(); terraceActivity.dispose(); npcUsers.dispose(); centralMeetings.dispose(); } });
 window.addEventListener('blur', clearInput);

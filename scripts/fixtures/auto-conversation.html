@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Automatic conversation QA</title>
+<style>body{margin:0;background:#203D85;min-height:100vh;}</style>
+<script type="module">
+import {createNpcConversation} from '../../src/npc-conversation.js';
+import * as THREE from 'three';
+let control,current=null,pending=[],tracks=[],calls={},clock=0,hidden=false,focused=true,offline=false,ready=true,voiceLive=false,win,doc,permissionStates;
+class Permission extends EventTarget{constructor(state){super();this.state=state;}grant(){this.state='granted';this.dispatchEvent(new Event('change'));}}
+class AudioContextFixture{resume(){return Promise.resolve();}close(){return Promise.resolve();}createMediaStreamSource(){return {connect(){},disconnect(){}};}createAnalyser(){return {fftSize:2048,getFloatTimeDomainData(a){a.fill(0);},disconnect(){}};}}
+const scene=new THREE.Scene(),voice={voiceFor:()=> 'ko-female-20-1',setConversation(v){voiceLive=v;return true;},gesture(){},snapshot:{lifecycle:{blocked:false},status:'idle'}};
+function update(){control.update(current);}
+function setup(mode='ready'){
+ control?.dispose();current=null;pending=[];tracks=[];calls={health:0,start:0,end:0,mic:0};clock=0;hidden=false;focused=true;offline=mode==='offline';ready=mode!=='loading';voiceLive=false;
+ permissionStates={microphone:new Permission(mode==='denied'?'denied':mode==='device-denied'?'prompt':'granted'),'loopback-network':new Permission('granted')};
+ win=new EventTarget();win.navigator={permissions:{query:async({name})=>permissionStates[name]}};
+ doc=new EventTarget();Object.defineProperty(doc,'hidden',{get:()=>hidden});doc.hasFocus=()=>focused;
+ const fetcher=url=>{
+  if(url.includes('/end/')){calls.end++;return Promise.resolve(Response.json({ended:true}));}
+  if(url.endsWith('/health')){calls.health++;if(offline)return Promise.reject(new TypeError('offline'));
+   const response=()=>Response.json({service:'neary-local-npc',version:1,ready,token:'fixture',streaming:true});
+   if(mode==='pending-health')return new Promise(resolve=>pending.push(()=>resolve(response())));return Promise.resolve(response());}
+  calls.start++;return Promise.resolve(Response.json({sessionId:'fixture-'+calls.start}));
+ };
+ control=createNpcConversation({voice,scene,endpoint:'http://127.0.0.1:8787',fetcher,windowTarget:win,documentTarget:doc,now:()=>clock,
+  mediaDevices:{getUserMedia(){calls.mic++;if(mode==='device-denied'&&permissionStates.microphone.state!=='granted')return Promise.reject(new DOMException('denied','NotAllowedError'));const track={readyState:'live',stop(){this.readyState='ended';}};tracks.push(track);const stream={getTracks:()=>[track]};return mode==='pending-permission'?new Promise(resolve=>pending.push(()=>resolve(stream))):Promise.resolve(stream);}},
+  AudioContextClass:AudioContextFixture,RecorderClass:class {static isTypeSupported(){return true;}}
+ });update();return true;
+}
+window.__autoQA={setup,get snapshot(){return {...control.snapshot,calls:{...calls},voiceLive,tracks:tracks.map(t=>t.readyState),micMesh:Boolean(scene.getObjectByName('NPC_microphone_control'))};},
+ enter(kind='whisper',id='call-a',active=true){current={kind,id,active,participants:[{id:'cream',name:'롤리'}]};update();},
+ plan(){current={...current,planning:{phase:'schedule',time:'14:00'}};update();},exit(){current=null;update();},
+ release(){pending.splice(0).forEach(resolve=>resolve());},tick(ms=0){clock+=ms;update();},online(){offline=false;ready=true;},
+ blur(){focused=false;win.dispatchEvent(new Event('blur'));update();},focus(){focused=true;win.dispatchEvent(new Event('focus'));update();},
+ hide(){hidden=true;doc.dispatchEvent(new Event('visibilitychange'));update();},show(){hidden=false;update();},
+ grant(name='microphone'){permissionStates[name].grant();update();},dispose(){control.dispose();},
+};
+document.addEventListener('pointerdown',event=>control.gesture(event));setup();
+</script>

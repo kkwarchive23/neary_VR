@@ -22,7 +22,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const creation=createMeetingCreationView({scene,camera,getViewer,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
   const dirty=()=>{renderer.shadowMap.needsUpdate=true;};
-  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting,onComplete:onVoiceStop});
+  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting});
   const pose=()=>({rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()});
   function sync(){
     if(!state||!library)return;
@@ -120,8 +120,8 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       library=await loadMeetingActors(import.meta.env.BASE_URL);if(disposed){library.dispose();return;}sync();
     },
     get voiceContext(){
-      const joined=state?.joined,planning=meetup.voicePlan(joined?.serverId),progress=planning?{phase:'planning'}:workbench.voiceProgress;
-      if(!joined||!progress||progress.phase==='complete')return null;
+      const joined=state?.joined,planning=meetup.voicePlan(joined?.serverId),progress=planning?{phase:'planning'}:workbench.voiceProgress??{phase:'seated'};
+      if(!joined)return null;
       const server=state.servers.get(joined.serverId);
       return {kind:'meeting',id:joined.serverId,active:true,activity:server.activityType,participants:server.participants.filter(p=>!p.user),progress,planning};
     },

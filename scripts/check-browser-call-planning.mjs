@@ -6,12 +6,13 @@ const clickAt=async([x,y])=>{for(const type of ['mousePressed','mouseReleased'])
 const click=async selector=>{await until(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return Boolean(e&&!e.disabled&&e.getBoundingClientRect().width&&!e.closest('[hidden]'));})()`,selector);await pause(350);await clickAt(await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()`));};
 const key=async code=>{for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,code,key:code});};
 async function verifyPlanning(zone,meetupSelector,open,complete){
- await click('[data-npc-microphone]');await until('spaceVR.npcConversation.enabled','manual microphone');
+ await until('spaceVR.npcConversation.enabled','automatic microphone');
  const context=await evaluate('spaceVR.npcConversation.context'),calls=await evaluate('__micCalls');
  await click(meetupSelector);await until(open,'shared planning');await pause(400);
  if(zone==='relationship-room')await evaluate('(()=>{const b=spaceVR.meetings.placeBoards.find(b=>b.open),q=__spaceQA;q.camera.lookAt(...b.position);q.camera.updateMatrixWorld(true);return true;})()');
  assert.equal(await evaluate('spaceVR.npcConversation.context'),context);assert.equal(await evaluate('spaceVR.npcConversation.microphoneActive'),true);assert.equal(await evaluate('__micCalls'),calls);
- assert.equal(await evaluate('document.querySelector(".npc-conversation").hidden'),false);
+ assert.equal(await evaluate('document.querySelectorAll("[data-npc-microphone],.npc-call-icon").length'),0);
+ assert.equal(await evaluate('Boolean(__spaceQA.scene.getObjectByName("NPC_microphone_control"))'),false);
  const face='.meeting-place-face[aria-hidden="false"]';
  await click(face+' [data-section-action=place-next]');await click(face+' [data-time="14:00"]');await click(face+' [data-section-action=schedule-complete]');
  await until(complete,'planning completion returns personal UI',10000);
@@ -21,7 +22,7 @@ async function verifyPlanning(zone,meetupSelector,open,complete){
 try{
  await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{window.__micCalls=0;window.__micTracks=[];window.__micContexts=[];Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{__micCalls++;const c=new AudioContext();__micContexts.push(c);await c.resume();const d=c.createMediaStreamDestination();__micTracks.push(...d.stream.getTracks());return d.stream;}});})()`});
  await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
- await send('Page.navigate',{url:'http://127.0.0.1:4173/'});await until('Boolean(document.querySelector("[name=email]"))','entry');await finishEntryPreview(evaluate);await until('window.spaceVR?.entered&&!document.getElementById("entry-root")','entered');
+ await send('Page.navigate',{url:'http://127.0.0.1:4173/'});await until('Boolean(document.querySelector("[name=email]"))','entry');await finishEntryPreview(evaluate);await until('window.spaceVR?.entered&&!document.getElementById("entry-root")','entered');assert.equal(await evaluate('__micCalls'),0);
  await send('Input.dispatchKeyEvent',{type:'keyDown',code:'KeyW',key:'w'});await until('Boolean(document.querySelector("[data-tutorial-step=plaza]"))','plaza tutorial');await key('KeyW');await evaluate('document.querySelector("[data-tutorial-action=next]").click();document.querySelector("[data-tutorial-action=close]").click();true');
  await evaluate(`(()=>{const q=__spaceQA,n=spaceVR.npcs.characters[0],p=q.npcUsers.wallPair(n.id,{x:0,y:3.875,z:-23.8});q.npcUsers.relocate(n.id,p.npc);q.npcUsers.hold(n.id);const r=Math.hypot(p.npc.x,p.npc.z),a=Math.atan2(p.npc.z,p.npc.x)-2.8/r;q.rig.position.set(r*Math.cos(a),p.npc.y+.025,r*Math.sin(a));q.camera.position.set(0,1.65,0);q.rig.updateMatrixWorld(true);q.camera.lookAt(p.npc.x,p.npc.y+.85,p.npc.z);q.camera.updateMatrixWorld(true);return true;})()`);
  await pause(120);await clickAt(await evaluate('(()=>{const n=spaceVR.npcs.characters[0],q=__spaceQA,p=q.rig.position.clone().set(n.position[0],n.position[1]+.8,n.position[2]).project(q.camera);return [(p.x+1)*800,(1-p.y)*500];})()'));
@@ -34,6 +35,7 @@ try{
  await clickAt([800,500]);await until('spaceVR.meetings.participationOpen','room invitation');await click('[data-meeting-action=join]');await until('Boolean(spaceVR.meetings.joined)&&spaceVR.meetings.gameplay?.active','room joined');await until('spaceVR.npcConversation.context?.startsWith("meeting:")','room voice context');
  const room=await verifyPlanning('relationship-room','[data-meeting-action=meetup]','spaceVR.meetings.placeBoards.some(b=>b.open)','!document.querySelector(".central-meeting-actions").hidden');
  console.log('relationship planning retains call');
+ for(let i=0;i<5;i++)await key('Digit1');await until('spaceVR.meetings.gameplay.phase==="complete"','room content complete');assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true,'call lasts for the whole room participation');
  await click('[data-meeting-action=leave]');await until('!spaceVR.npcConversation.microphoneActive','room left');assert.equal(await evaluate('__micTracks.every(t=>t.readyState==="ended")'),true);
  assert.deepEqual(b.errors,[]);console.log(JSON.stringify({ok:true,plaza,room,syntheticSilentMicrophone:true,noPhysicalMicrophone:true,leaveStopsMicrophone:true,errors:b.errors}));
 }finally{
