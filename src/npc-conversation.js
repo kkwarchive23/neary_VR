@@ -31,7 +31,9 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  function message(next,text=''){
   state=next;status.textContent=text;const action=enabled?'off':'on',label=enabled?'마이크 끄기':'마이크 켜기';
   if(button.dataset.iconAction!==action){button.innerHTML=callIconMarkup(action);button.dataset.iconAction=action;button.dataset.figmaNode=CALL_ICONS[action].node;}
-  button.setAttribute('aria-label',label);button.title=label+(text?' · '+text:'');button.setAttribute('aria-pressed',String(enabled));button.disabled=next==='connecting';paint();
+  const controlLabel=next==='connecting'?'마이크 연결 취소':label;
+  root.dataset.state=next;button.dataset.state=next;button.setAttribute('aria-busy',String(next==='connecting'));
+  button.setAttribute('aria-label',controlLabel);button.title=controlLabel+(text?' · '+text:'');button.setAttribute('aria-pressed',String(enabled));button.disabled=false;paint();
  }
  void loadCallIcons().then(loaded=>{if(!disposed){iconImages=loaded;paint();}}).catch(()=>{});message('off');
  function valid(generation){return !disposed&&generation===epoch&&key&&allowedVoiceContext(context)&&!documentTarget.hidden;}
@@ -95,7 +97,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
  }
  async function start(){
   if(disposed||!key||documentTarget.hidden)return;
-  stop();const generation=epoch;error=null;message('connecting','AI 연결 중');
+  stop();const generation=epoch;error=null;message('connecting','마이크 연결 중… 다시 누르면 취소돼요.');
   try{
    if(!mediaDevices?.getUserMedia||!AudioContextClass||!RecorderClass)throw Error('Chrome 또는 Safari에서 마이크를 사용해 주세요.');
    // The public HTTPS site stays open. Chrome asks permission to reach the
@@ -120,7 +122,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
    // The analyser is never connected to destination: no local microphone echo.
    if(!voice.setConversation(true))throw Error('대화가 종료되었어요.');
    enabled=true;listeningSince=now()+350;timer=setInterval(()=>tick(generation),50);message('listening','말씀하세요');
-  }catch(reason){if(valid(generation)){stop();error=reason.name==='NotAllowedError'?'마이크 권한을 허용해 주세요.':reason instanceof TypeError?'AI 실행기와 이 사이트의 로컬 네트워크 접근 권한을 확인해 주세요.':reason.message||'AI 실행기 연결을 확인해 주세요.';message('error',error);}}
+  }catch(reason){if(valid(generation)){stop();error=reason.name==='NotAllowedError'?'마이크 권한을 허용한 뒤 다시 눌러 주세요.':reason.name==='AbortError'?'연결 시간이 초과됐어요. 다시 눌러 주세요.':reason instanceof TypeError?'AI 실행기에 연결할 수 없어요. 실행 상태와 사이트 권한을 확인해 주세요.':reason.message||'AI 실행기 연결을 확인해 주세요.';message('error',error);}}
  }
  button.addEventListener('click',()=>{enabled||state==='connecting'?stop():start();onFocus();});
  root.addEventListener('pointerdown',event=>event.stopPropagation());root.addEventListener('keydown',event=>{if(['Space','Enter'].includes(event.code))event.stopPropagation();});
@@ -135,7 +137,7 @@ export function createNpcConversation({voice,endpoint,scene=null,getViewer=()=>n
   },
   stop,
   toggle(){const result=enabled||state==='connecting'?stop():start();onFocus();return result;},
-  activateRay(ray){if(!panel?.visible||!ray.intersectObject(panel).length)return false;if(state!=='connecting')enabled?stop():start();return true;},
+  activateRay(ray){if(!panel?.visible||!ray.intersectObject(panel).length)return false;enabled||state==='connecting'?stop():start();return true;},
   get snapshot(){return {context:key,state,enabled,error,requests,replies,streamingSupported,replyPending,lastTimings,microphoneActive:Boolean(stream?.getTracks().some(t=>t.readyState==='live')),localOnly:true,subtitles:false};},
   dispose(){if(disposed)return;stop();disposed=true;listeners.forEach(remove=>remove());root.remove();if(panel){panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();texture.dispose();}},
  };

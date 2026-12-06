@@ -6,3 +6,6 @@
 .npc-call-icon{position:relative;display:block;flex:none;width:72px;height:72px;}
 .npc-call-icon img{position:absolute;display:block;max-width:none;pointer-events:none;}
 .npc-conversation-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.npc-conversation[data-state="connecting"] button{cursor:progress;outline:1px solid rgba(239,238,236,.45);}
+.npc-conversation[data-state="error"] button{outline:1px solid #ED715D;}
+.npc-conversation[data-state="connecting"] .npc-conversation-status,.npc-conversation[data-state="error"] .npc-conversation-status{box-sizing:border-box;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);width:max-content;max-width:min(288px,calc(100vw - 32px));height:auto;padding:10px 14px;border-radius:8px;background:rgba(23,24,26,.8);color:#EFEEEC;font:400 14px/20px 'Wanted Sans',sans-serif;text-align:center;white-space:normal;overflow:visible;clip-path:none;pointer-events:none;}
