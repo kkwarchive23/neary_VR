@@ -1,0 +1,9 @@
+.entry-overlay.meetup-consent-overlay { z-index:30; }
+.meetup-consent-overlay[hidden] { display:none!important; }
+.entry-card.space-tutorial-card.meetup-consent-card { height:var(--consent-height,256px); justify-content:flex-start; flex-shrink:0; transition:height 220ms cubic-bezier(.22,1,.36,1); }
+.meetup-consent-card .space-tutorial-copy { width:100%; }
+.meetup-consent-card .space-tutorial-body { white-space:pre-line; }
+.meetup-consent-card .entry-actions { width:100%; }
+.meetup-consent-card .entry-button { font-weight:500; }
+@media(max-width:600px){.entry-card.space-tutorial-card.meetup-consent-card { height:auto; min-height:var(--consent-height,256px); padding-inline:24px; }}
+@media(prefers-reduced-motion:reduce){.entry-card.space-tutorial-card.meetup-consent-card { transition:none; }}

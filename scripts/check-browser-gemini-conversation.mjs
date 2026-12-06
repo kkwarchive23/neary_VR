@@ -1,3 +1,4 @@
+import {acceptMeetupConsent} from './helpers/meetup-consent.mjs';
 // Actual Gemini service and actual VR UI. Injected WAV, never physical mic.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -30,7 +31,7 @@ try{
  await click('[data-whisper-action=request]');await until('spaceVR.whisper.phase==="active"&&spaceVR.npcConversation.enabled','automatic Gemini call');assert.equal(await evaluate('spaceVR.npcConversation.provider'),'gemini');
  const call=await evaluate('spaceVR.npcConversation.context');await evaluate('__say();true');await until('spaceVR.npcVoice.playing?.line==="gemini-live"&&spaceVR.npcConversation.queuedAudio>0','actual Gemini response',60000);
  assert.equal(await evaluate('document.querySelectorAll(".npc-voice-caption,.npc-call-icon,[data-npc-microphone]").length'),0);assert.equal(await evaluate('__htmlAudioCalls'),0,'no fragmented HTML audio or authored voices');
- await click('[data-whisper-action=meetup]');await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared plan');
+ await click('[data-whisper-action=meetup]');await acceptMeetupConsent({evaluate,until});await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared plan');
  await click('.meeting-place-face[aria-hidden="false"] [data-time="14:00"]');await click('.meeting-place-face[aria-hidden="false"] [data-section-action=schedule-next]');
  assert.equal(await evaluate('spaceVR.npcConversation.context'),call);assert.equal(await evaluate('__micCalls'),1);assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true);
  // Speak over queued NPC audio: the user can take the floor naturally.

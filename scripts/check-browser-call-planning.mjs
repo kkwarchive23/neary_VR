@@ -1,3 +1,4 @@
+import {acceptMeetupConsent} from './helpers/meetup-consent.mjs';
 import assert from 'node:assert/strict';
 import {connect} from './helpers/central-browser.mjs';
 import {finishEntryPreview} from './helpers/entry-flow.mjs';
@@ -9,7 +10,7 @@ const key=async code=>{for(const type of ['keyDown','keyUp'])await send('Input.d
 async function verifyPlanning(zone,meetupSelector,open,complete){
  await until('spaceVR.npcConversation.enabled','automatic microphone');
  const context=await evaluate('spaceVR.npcConversation.context'),calls=await evaluate('__micCalls');
- await click(meetupSelector);await until(open,'shared planning');await pause(400);
+ await click(meetupSelector);await acceptMeetupConsent({evaluate,until});await until(open,'shared planning');await pause(400);
  if(zone==='relationship-room')await evaluate('(()=>{const b=spaceVR.meetings.placeBoards.find(b=>b.open),q=__spaceQA;q.camera.lookAt(...b.position);q.camera.updateMatrixWorld(true);return true;})()');
  assert.equal(await evaluate('spaceVR.npcConversation.context'),context);assert.equal(await evaluate('spaceVR.npcConversation.microphoneActive'),true);assert.equal(await evaluate('__micCalls'),calls);
  assert.equal(await evaluate('document.querySelectorAll("[data-npc-microphone],.npc-call-icon").length'),0);

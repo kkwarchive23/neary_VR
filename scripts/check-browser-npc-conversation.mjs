@@ -1,3 +1,4 @@
+import {acceptMeetupConsent} from './helpers/meetup-consent.mjs';
 // Real local STT/LLM/TTS; synthetic Korean mic fixture (never the user's mic).
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -32,7 +33,7 @@ try{
  await pause(150);const result=await evaluate(`(()=>{const v=spaceVR.npcVoice,c=spaceVR.npcConversation;return {conversation:c,reply:v.history.at(-1),output:v.output,playingOutputs:__npcAudio.filter(a=>!a.paused&&!a.ended).length,subtitleDOM:Boolean(document.querySelector('.npc-voice-caption')),subtitleXR:Boolean(__spaceQA.scene.getObjectByName('NPC_private_speech_caption')),textVisible:document.body.innerText.includes(v.history.at(-1).text)};})()`);
  assert.equal(result.conversation.replies,1);assert.equal(result.output.paused,false);assert.equal(result.output.muted,false);assert.ok(result.output.currentTime>0);assert.equal(result.playingOutputs,1);assert.equal(result.subtitleDOM,false);assert.equal(result.subtitleXR,false);assert.equal(result.textVisible,false);assert.ok(result.reply.text.length>0);
  const callKey=await evaluate('spaceVR.npcConversation.context'),micCalls=await evaluate('__micCalls');
- await click('[data-whisper-action=meetup]');await until('spaceVR.whisper.boardHost==="table"&&spaceVR.whisper.boards.some(b=>b.open)','공용 작당모의');
+ await click('[data-whisper-action=meetup]');await acceptMeetupConsent({evaluate,until});await until('spaceVR.whisper.boardHost==="table"&&spaceVR.whisper.boards.some(b=>b.open)','공용 작당모의');
  await pause(500);assert.equal(await evaluate('spaceVR.npcConversation.context'),callKey);assert.equal(await evaluate('spaceVR.npcConversation.enabled'),true);assert.equal(await evaluate('__micCalls'),micCalls,'planning never restarts the microphone');
  await until('spaceVR.whisper.boards.some(b=>b.open&&b.phase==="schedule")','약속 시간 선택');
  await click('.meeting-place-face[aria-hidden="false"] [data-time="14:00"]');await click('.meeting-place-face[aria-hidden="false"] [data-section-action=schedule-next]');

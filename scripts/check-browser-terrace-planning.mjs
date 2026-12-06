@@ -1,3 +1,4 @@
+import {acceptMeetupConsent} from './helpers/meetup-consent.mjs';
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {connect} from './helpers/central-browser.mjs';
@@ -19,7 +20,7 @@ try{
  await evaluate(`(()=>{const s=${JSON.stringify(seat)},q=__spaceQA;q.rig.position.fromArray(s.position.map((v,i)=>i===1?v+.025:v-s.facing[i]*.9));q.camera.position.set(0,1.65,0);q.rig.updateMatrixWorld(true);q.camera.lookAt(s.position[0],s.position[1]+.46,s.position[2]);q.camera.updateMatrixWorld(true);return true;})()`);await pause(180);
  if(await evaluate('Boolean(document.querySelector("[data-tutorial-action=crossroads-next]"))')){await click('[data-tutorial-action=crossroads-next]');await click('[data-tutorial-action=close]');}
  await clickAt(await evaluate(`spaceVR.terraceActivity.seats.find(s=>s.id===${JSON.stringify(seat.id)}).screen`));await until('spaceVR.terraceActivity.phase==="choices"','seated');await key('Digit3');await click('[data-whisper-action=request]');await until('spaceVR.whisper.phase==="active"&&spaceVR.npcConversation.enabled','accepted automatic call');
- const callKey=await evaluate('spaceVR.npcConversation.context');await click('[data-whisper-action=meetup]');await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared front panel');await pause(400);
+ const callKey=await evaluate('spaceVR.npcConversation.context');await click('[data-whisper-action=meetup]');await acceptMeetupConsent({evaluate,until});await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared front panel');await pause(400);
  const first=await board();assert.equal(first.placement,'terrace-row-front');assert.equal(first.participantCount,2);assert.ok(first.forwardDistance>=2.1);assert.ok(first.width>=1.6);
  const expected=seat.position.map((v,i)=>(v+seats[0].position[i])/2);expected.forEach((v,i)=>assert.ok(Math.abs(v-first.participantCenter[i])<1e-7));
  const rect=await evaluate('document.querySelector(".meeting-place-face[aria-hidden=false]").getBoundingClientRect().toJSON()');assert.ok(rect.x>0&&rect.right<1600&&rect.y>0&&rect.bottom<1000,'whole panel fits desktop view');

@@ -6,6 +6,7 @@ import {createMeetingScene} from './central-meeting-scenes.js';
 import {createMeetingView} from './central-meeting-view.js';
 import {createMeetingCreationView} from './meeting-creation-view.js';
 import {createMeetingPlaceView} from './meeting-place-view.js';
+import {createMeetupConsentView} from './meetup-consent-view.js';
 import {meetingThumbnail} from './meeting-thumbnail.js';
 import {createModuleSwipe} from './module-swipe.js';
 import {createPlayableWorkbench} from './playable-activity.js';
@@ -19,10 +20,11 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   const pointers=new Set();
   const getViewer=()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera;
   const view=createMeetingView({scene,camera,getViewer,canvas,onAction:action=>activate(action),onFocus:active=>{uiFocused=active;}});
+  const consent=createMeetupConsentView({scene,getViewer,canvas,onModalChange,onInteract:onPoseChange});
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
   const creation=createMeetingCreationView({scene,camera,getViewer,onModalChange,onCancel:()=>{state?.dismissPrompt();state?.focus(null);selectedSlot=null;},onCreate:request=>perform('create',request.slotId,request,request.expectedServerId)});
   const dirty=()=>{renderer.shadowMap.needsUpdate=true;};
-  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting});
+  const workbench=createPlayableWorkbench({scene,camera,canvas,canInteract:()=>canInteract()&&!consent.active&&!creation.active&&!meetup.isOpen(state?.joined?.serverId),onInteract(){dirty();onPoseChange();},getImmersive:()=>renderer.xr.isPresenting});
   const pose=()=>({rig:rig.position.clone(),rotation:rig.quaternion.clone(),camera:camera.position.clone(),angles:camera.rotation.clone()});
   function sync(){
     if(!state||!library)return;
@@ -46,7 +48,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     saved=transition=null;selectedSlot=null;state.focus(null);uiFocused=false;onPoseChange();canvas.focus({preventScroll:true});view.update(null,false);
   }
   function leave(){
-    if(state?.joined)meetup.dismissCompletion(state.joined.serverId);
+    consent.close();if(state?.joined)meetup.dismissCompletion(state.joined.serverId);
     if(creation.active)creation.close();closeParticipation();if(!state?.leave())return false;
     onVoiceStop();workbench.hide();restoreExploring();sync();dirty();return true;
   }
@@ -60,7 +62,13 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
   }
   function activate(action,id=viewSlot){
     if(!state||!canInteract()||creation.active)return false;
-    if(action==='meetup'){if(!state.joined)return false;const opened=meetup.open({group:groups.get(state.joined.slotId),serverId:state.joined.serverId});if(opened){uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}return opened;}
+    if(action==='meetup'){
+      if(!state.joined||meetup.isOpen(state.joined.serverId))return false;
+      const key=state.joined.serverId,opened=consent.open({key,onAgree:accepted=>{
+        if(!state?.joined||state.joined.serverId!==accepted)return;
+        if(meetup.open({group:groups.get(state.joined.slotId),serverId:accepted})){uiFocused=false;view.update(null,renderer.xr.isPresenting);canvas.focus({preventScroll:true});}
+      }});if(opened){uiFocused=false;view.update(null,renderer.xr.isPresenting);}return opened;
+    }
     if(action==='cancel')return closeParticipation();
     if(action==='leave')return leave();
     if(action==='create')return openCreation(id);
@@ -127,7 +135,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     },
     async warmup(){root.visible=true;for(const preview of previews.values())await runPreparationTask(()=>{if(!disposed)preview.update(0);});},
     get actorLibrary(){return library;},
-    get modalActive(){return creation.active||participationOpen;},
+    get modalActive(){return creation.active||participationOpen||consent.active;},
     get seated(){return Boolean(state?.joined);},
     get embodiment(){const joined=state?.joined;if(!joined||transition)return null;const g=groups.get(joined.slotId),seat=g.seats[joined.seat];return {id:joined.serverId,zone:'relationship',position:g.root.localToWorld(new THREE.Vector3(...seat.position)),facing:new THREE.Vector3(...seat.facing).transformDirection(g.root.matrixWorld),work:workbench.embodiment};},
     get suppressNotices(){return Boolean(state?.joined||participationOpen||creation.active);},
@@ -138,6 +146,7 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
     },
     handlePlayKey:event=>workbench.handleKey(event),
     handleKey(event){
+      if(consent.active)return consent.handleKey(event);
       if(!state||creation.active||event.repeat||event.target.closest?.('.central-meeting-actions'))return false;
       if(event.code==='Escape'&&swipe.active){swipe.cancel();return true;}
       if(state.joined){if(MOVE.has(event.code)||event.code==='KeyR'){leave();return false;}if(event.code==='Escape'||event.code==='Space'){leave();return true;}}
@@ -147,10 +156,10 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       if(event.code==='KeyN'&&(selectedSlot||state.inspected))return activate('create',selectedSlot||state.inspected);
       return false;
     },
-    activateRay(source){if(!canInteract())return false;if(workbench.activateRay(source))return true;if(creation.active)return creation.activateRay(source);if(meetup.activateRay(source))return true;ray.ray.copy(source.ray);ray.near=.02;ray.far=30;const action=view.rayAction(ray);if(action)return action==='blocked'||activate(action);if(participationOpen)return true;const id=pick(source);if(!id)return false;openParticipation(id);return true;},
+    activateRay(source){if(consent.activateRay(source))return true;if(!canInteract())return false;if(workbench.activateRay(source))return true;if(creation.active)return creation.activateRay(source);if(meetup.activateRay(source))return true;ray.ray.copy(source.ray);ray.near=.02;ray.far=30;const action=view.rayAction(ray);if(action)return action==='blocked'||activate(action);if(participationOpen)return true;const id=pick(source);if(!id)return false;openParticipation(id);return true;},
     update(now,delta,{active,controllers=[],speakingId=null,listening=false}={}){
       if(disposed||!state||!library)return;root.visible=active;
-      if(!active||document.hidden){workbench.hide();swipe.cancel();last=null;view.update(null,false);meetup.update({active:false});return;}
+      if(!active||document.hidden){consent.close();workbench.hide();swipe.cancel();last=null;view.update(null,false);meetup.update({active:false});return;}
       swipe.update();
       const dt=last===null?0:Math.max(0,now-last);last=now;time+=delta;
       if(canInteract()&&!creation.active){
@@ -167,19 +176,20 @@ export function createCentralMeetings({scene,camera,rig,renderer,canInteract,onP
       }
       state.tick(dt);sync();
       if(state.promptSlot&&!creation.active)openCreation(state.promptSlot);
+      consent.update({active:active&&Boolean(state.joined),key:state.joined?.serverId,inXR:renderer.xr.isPresenting});
       creation.update(dt,renderer.xr.isPresenting);meetup.update({immersive:renderer.xr.isPresenting,active:active&&canInteract()&&!creation.active&&!participationOpen,serverIds:state.slots.map(s=>s.previewServerId),collider,delta:dt});
       for(const slot of state.slots){const preview=previews.get(slot.slotId);preview.opacity(slot.opacity);preview.update(time,state.joined?.slotId===slot.slotId?{speakingId,listening,userPosition:camera.getWorldPosition(new THREE.Vector3())}:{});if(warmth.has(slot.slotId))warmth.get(slot.slotId).intensity=preview.warmth;}
       if(transition){const t=transition;t.elapsed+=delta;const a=THREE.MathUtils.smoothstep(t.elapsed/.45,0,1);rig.position.lerpVectors(t.from.rig,t.target,a);camera.position.lerpVectors(t.from.camera,new THREE.Vector3(0,.74,0),a);camera.rotation.set(THREE.MathUtils.lerp(t.from.angles.x,t.pitch,a),THREE.MathUtils.lerp(t.from.angles.y,t.yaw,a),0);if(a===1)transition=null;}
-      workbench.update(delta,Boolean(state.joined)&&!transition&&!creation.active&&!meetup.isOpen(state.joined?.serverId));
+      workbench.update(delta,Boolean(state.joined)&&!consent.active&&!transition&&!creation.active&&!meetup.isOpen(state.joined?.serverId));
       for(const [slotId,preview]of previews){const joinedHere=state.joined?.slotId===slotId;preview.root.children.filter(o=>o.userData.tabletopPreview).forEach(o=>{o.visible=!joinedHere;});preview.setHeat(joinedHere&&workbench.kind==='campfire'?workbench.heat:2);}
       const id=state.joined?.slotId??selectedSlot;viewSlot=id;
       const slot=state.slots.find(s=>s.slotId===id);
-      if(!slot||!canInteract()||creation.active||meetup.isOpen(state.joined?.serverId)){view.update(null,renderer.xr.isPresenting);return;}
+      if(!slot||!canInteract()||consent.active||creation.active||meetup.isOpen(state.joined?.serverId)){view.update(null,renderer.xr.isPresenting);return;}
       const s=state.servers.get(slot.previewServerId);
       view.update({activity:s.activityType,count:s.participants.length,capacity:s.capacity,number:slot.candidates.indexOf(s.serverId)+1,joined:Boolean(state.joined),disabled:slot.phase!=='dwell',near:near(slot)||Boolean(state.joined)},renderer.xr.isPresenting);
     },
     blocksMove(x,z,y,nx,nz){if(!state)return false;return [...previews.values()].some(p=>{const g=groups.get(state.servers.get(p.serverId).slotId),d=Math.hypot(nx-g.x,nz-g.z),old=Math.hypot(x-g.x,z-g.z);return Math.abs(y-g.floorY)<.5&&((p.activity!=='cards'&&d<p.contentRadius+.28&&d<old)||p.people.some(a=>{const at=a.root.getWorldPosition(point);return Math.hypot(nx-at.x,nz-at.z)<.4&&Math.hypot(nx-at.x,nz-at.z)<Math.hypot(x-at.x,z-at.z);}));});},
-    get snapshot(){return state?{...state.snapshot,gameplay:workbench.snapshot,selectedSlot,participationOpen,meetupOpen:meetup.active,placeBoards:meetup.snapshot,creation:creation.snapshot,visibleScenes:[...previews.values()].map(p=>p.diagnostics),sceneCount:previews.size}:null;},
-    dispose(){if(disposed)return;disposed=true;swipe.dispose();workbench.dispose();creation.dispose();meetup.dispose();leave();previews.forEach(p=>p.dispose());previews.clear();warmth.forEach(l=>l.removeFromParent());library?.dispose();state?.dispose();view.dispose();root.removeFromParent();proxies.forEach(p=>{p.removeFromParent();p.geometry.dispose();p.material.dispose();});canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('pointerleave',cancel);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
+    get snapshot(){return state?{...state.snapshot,gameplay:workbench.snapshot,selectedSlot,participationOpen,consent:consent.snapshot,meetupOpen:meetup.active,placeBoards:meetup.snapshot,creation:creation.snapshot,visibleScenes:[...previews.values()].map(p=>p.diagnostics),sceneCount:previews.size}:null;},
+    dispose(){if(disposed)return;disposed=true;swipe.dispose();workbench.dispose();creation.dispose();consent.dispose();meetup.dispose();leave();previews.forEach(p=>p.dispose());previews.clear();warmth.forEach(l=>l.removeFromParent());library?.dispose();state?.dispose();view.dispose();root.removeFromParent();proxies.forEach(p=>{p.removeFromParent();p.geometry.dispose();p.material.dispose();});canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('pointerleave',cancel);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',hidden);},
   };
 }

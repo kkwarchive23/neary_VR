@@ -1,3 +1,4 @@
+import {acceptMeetupConsent} from './helpers/meetup-consent.mjs';
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {connect} from './helpers/central-browser.mjs';
@@ -27,7 +28,7 @@ try{
  // The persistent ending panel must not lock canvas look or move with the table.
  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:960,y:700,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1000,y:730,button:'left',buttons:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:1000,y:730,button:'left',clickCount:1});
  for(const [w,h] of [[390,844],[1280,720],[1920,1080]]){await size(w,h);const p=await evaluate(`(()=>{const r=document.querySelector('.is-joined>.entry-card').getBoundingClientRect();return [r.x+r.width/2-innerWidth/2,r.top]})()`);assert.ok(Math.abs(p[0])<1&&Math.abs(p[1]-Math.min(40,Math.max(16,h*.04)))<1);}
- await button('[data-meeting-action=meetup]');await until('window.spaceVR.meetings.placeBoards.some(b=>b.open)','public place opens');assert.equal(await evaluate('Boolean(document.querySelector(".meeting-place-overlay"))'),false);assert.equal(await evaluate('document.querySelector("canvas").inert'),false);assert.equal((await snapshot()).joined.serverId,target);
+ await button('[data-meeting-action=meetup]');await acceptMeetupConsent({evaluate,until});await until('window.spaceVR.meetings.placeBoards.some(b=>b.open)','public place opens');assert.equal(await evaluate('Boolean(document.querySelector(".meeting-place-overlay"))'),false);assert.equal(await evaluate('document.querySelector("canvas").inert'),false);assert.equal((await snapshot()).joined.serverId,target);
  const at=displayed.slots.find(s=>s.slotId===slot.slotId).candidates.indexOf(target),next=displayed.slots.find(s=>s.slotId===slot.slotId).candidates[(at+1)%slot.candidates.length];await keys(['Escape']);await keys([]);await until('!window.spaceVR.meetings.joined','leave');const after=await snapshot();assert.equal(after.slots.find(s=>s.slotId===slot.slotId).previewServerId,next);assert.ok(after.visibleScenes.some(s=>s.serverId===next));assert.equal(after.servers.find(s=>s.serverId===target).occupancy,displayed.servers.find(s=>s.serverId===target).occupancy);assert.equal(await evaluate('document.querySelector(".central-meeting-actions").hidden'),true);
 
  // Render shared popup components without replaying the unrelated server-creation flow.

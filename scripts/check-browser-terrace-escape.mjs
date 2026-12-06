@@ -1,3 +1,4 @@
+import {acceptMeetupConsent} from './helpers/meetup-consent.mjs';
 import assert from 'node:assert/strict';
 import {connect} from './helpers/central-browser.mjs';
 import {finishEntryPreview} from './helpers/entry-flow.mjs';
@@ -41,7 +42,7 @@ try{
  await key('Escape');await choices();await stand();
  // Accepted call, shared panel and focused panel controls are all torn down.
  await sit();await key('Digit2');await click('[data-whisper-action=request]');await until('spaceVR.whisper.phase==="active"&&spaceVR.npcConversation.enabled','active call');
- await click('[data-whisper-action=meetup]');await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared panel');
+ await click('[data-whisper-action=meetup]');await acceptMeetupConsent({evaluate,until});await until('spaceVR.whisper.boards.some(b=>b.open&&b.visible)','shared panel');
  await evaluate('document.querySelector(".meeting-place-face[aria-hidden=false] button").focus();true');assert.ok(await evaluate('Boolean(document.activeElement.closest(".meeting-place-face"))'));
  await key('Escape');await choices();await stand();
  // Explicit hangup keeps its bow; Escape during that bow cancels it immediately.

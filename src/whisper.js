@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import {createWhisperState,adjacentSeats,blueEncounter,inBlueLane,GREETING_SECONDS,INCOMING_TIMEOUT_SECONDS} from './whisper-state.js';
 import {createWhisperView} from './whisper-view.js';
 import {createMeetingPlaceView} from './meeting-place-view.js';
+import {createMeetupConsentView} from './meetup-consent-view.js';
 import {tableWhisperAnchor,wallWhisperAnchor,terracePlanningParticipants} from './whisper-anchor.js';
 import {createPlazaInviteClock,PLAZA_INVITE_RANGE,PLAZA_TOUCH_SECONDS} from './plaza-invitations.js';
 
 export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInteract,onModalChange,onPoseChange,onVoiceStop=()=>{},onVoiceStart=()=>{}}){
   const state=createWhisperState(),canvas=renderer.domElement,ray=new THREE.Raycaster(),eye=new THREE.Vector3(),direction=new THREE.Vector3();ray.firstHitOnly=true;
   const meetup=createMeetingPlaceView({scene,camera,canvas,onInteract:onPoseChange});
+  const consent=createMeetupConsentView({scene,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,onModalChange,onInteract:onPoseChange});
   const view=createWhisperView({scene,camera,canvas,getViewer:()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera,onAction:act});
   let collider=null,wall=null,modal=false,disposed=false,lastPhase='idle',boardHost=null,remoteView=null,lastNow=null,approachOrigin=null,gesture=null;
   const invitationClock=createPlazaInviteClock(),pointers=new Set();
@@ -27,7 +29,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       if(!state.selectBlue(p.id))return false;
       if(state.sessionId===session)return true;
       clearIncomingTimer();
-      if(previous){onVoiceStop();meetup.remove(session);npcs.release(previous);}
+      if(previous){consent.close();onVoiceStop();meetup.remove(session);npcs.release(previous);}
       npcs.hold(p.id);approachOrigin=null;boardHost=null;
       remoteView={kind:'idle',partner:p.id};onPoseChange();return true;
     }
@@ -57,7 +59,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
   for(const [type,fn]of pointerEvents)canvas.addEventListener(type,fn);
   window.addEventListener('blur',cancelPointer);
   function stop(){
-    clearIncomingTimer();
+    consent.close();clearIncomingTimer();
     if(!state.end())return false;
     onVoiceStop();meetup.close(state.sessionId);npcs.greet(state.partner);remoteView={kind:'greeting',partner:state.partner};setModal(false);view.update(null);onPoseChange();return true;
   }
@@ -78,6 +80,13 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
     if(action==='accept')return accept(true);
     if(action==='request'&&state.request()){remoteView={kind:'incoming',partner:state.partner,nodeId:'430:912'};return true;}
     if(action==='meetup'&&state.phase==='active'){
+      const key=state.sessionId;
+      if(!peer()||meetup.isOpen(key))return false;
+      const opened=consent.open({key,onAgree:accepted=>{if(state.phase==='active'&&state.sessionId===accepted)openMeetup();}});
+      if(opened)view.update(null);return opened;
+    }return false;
+  }
+  function openMeetup(){
       const p=peer();if(!p)return false;let anchor;
       if(state.mode==='blue'){
         if(!wall)return false;
@@ -93,12 +102,12 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
         anchor=tableWhisperAnchor(terracePlanningParticipants(terrace.seat,npcs.peers));boardHost='table';
       }
       const opened=meetup.open({group:{id:state.sessionId},serverId:state.sessionId,anchor});if(opened){lookToward(anchor.position);view.update(null);canvas.focus({preventScroll:true});}return opened;
-    }return false;
   }
   return {
     configure({collider:body,digitalWall}){collider=body;wall=digitalWall;},
-    get modalActive(){return modal;},get active(){return state.phase!=='idle';},get sharedActive(){return meetup.isOpen(state.sessionId);},get suppressNotices(){return state.phase!=='idle';},
+    get modalActive(){return modal||consent.active;},get consentActive(){return consent.active;},get active(){return state.phase!=='idle';},get sharedActive(){return meetup.isOpen(state.sessionId);},get suppressNotices(){return state.phase!=='idle';},
     handleKey(event){
+      if(consent.active)return consent.handleKey(event);
       if(event.target.closest?.('.meeting-place-face'))return true;
       if(state.phase==='idle')return false;
       if(event.code==='Escape')return stop();
@@ -111,11 +120,11 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
     end:stop,
     cancelTerrace(){
       const previous=state.cancelTerrace();if(!previous)return false;
-      clearIncomingTimer();onVoiceStop();meetup.remove(previous.sessionId);npcs.release(previous.partner);
+      consent.close();clearIncomingTimer();onVoiceStop();meetup.remove(previous.sessionId);npcs.release(previous.partner);
       cancelPointer();remoteView=boardHost=approachOrigin=null;setModal(false);view.update(null);
       renderer.shadowMap.needsUpdate=true;onPoseChange();return true;
     },
-    activateRay(source){if(meetup.activateRay(source))return true;if(view.activateRay(source))return true;return modal||selectNpc(source);},
+    activateRay(source){if(consent.activateRay(source))return true;if(meetup.activateRay(source))return true;if(view.activateRay(source))return true;return modal||selectNpc(source);},
     update(delta,{active}){
       if(disposed)return;
       const running=active&&!document.hidden,now=performance.now(),elapsed=running&&lastNow!==null?Math.max(0,(now-lastNow)/1000):0;lastNow=running?now:null;
@@ -142,7 +151,8 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
       if(previousPhase==='touching'&&state.phase==='incoming'){npcs.tap(state.partner,null);remoteView={kind:'requesting',partner:state.partner,nodeId:'430:944'};onPoseChange();}
       // NPC recipient uses the same 01 state, then responds locally; live peer/microphone transport is deferred; local NPC speech is separate.
       if(running&&state.phase==='requesting'&&state.elapsed>=1.1)accept();
-      const show=running&&canInteract()&&!['idle','greeting','approaching','touching'].includes(state.phase)&&!meetup.isOpen(state.sessionId);
+      consent.update({active:running&&state.phase==='active',key:state.sessionId,inXR:renderer.xr.isPresenting});
+      const show=running&&!consent.active&&canInteract()&&!['idle','greeting','approaching','touching'].includes(state.phase)&&!meetup.isOpen(state.sessionId);
       view.update(show?{kind:state.phase,partner:p?.name??''}:null,renderer.xr.isPresenting);setModal(show&&state.phase==='incoming');
       if(show&&state.phase==='incoming')armIncomingTimer();else if(state.phase!=='incoming')clearIncomingTimer();
       const uiPhase=state.phase;if(uiPhase!==lastPhase){renderer.shadowMap.needsUpdate=true;lastPhase=uiPhase;}
@@ -153,7 +163,7 @@ export function createWhisper({scene,camera,rig,renderer,npcs,terrace,canInterac
     },
     get voiceContext(){const p=peer();return state.phase==='active'&&p?{kind:'whisper',id:state.sessionId,active:true,planning:meetup.voicePlan(state.sessionId),participants:[{id:p.id,name:p.name,gender:p.gender,age:p.age,ageGroup:p.ageGroup}]}:null;},
     get bowProgress(){return state.phase==='greeting'?Math.min(1,state.elapsed/GREETING_SECONDS):0;},
-    get snapshot(){return {...state.snapshot,incomingRemaining:incomingDeadline===null?null:Math.max(0,(incomingDeadline-performance.now())/1000),invitationIn:invitationClock.remaining,modal,boardHost,remoteView,boards:meetup.snapshot};},
-    dispose(){if(disposed)return;disposed=true;clearIncomingTimer();cancelPointer();for(const [type,fn]of pointerEvents)canvas.removeEventListener(type,fn);window.removeEventListener('blur',cancelPointer);document.removeEventListener('visibilitychange',resetClock);if(state.partner)npcs.release(state.partner);setModal(false);meetup.dispose();view.dispose();},
+    get snapshot(){return {...state.snapshot,incomingRemaining:incomingDeadline===null?null:Math.max(0,(incomingDeadline-performance.now())/1000),invitationIn:invitationClock.remaining,modal:modal||consent.active,consent:consent.snapshot,boardHost,remoteView,boards:meetup.snapshot};},
+    dispose(){if(disposed)return;disposed=true;clearIncomingTimer();cancelPointer();for(const [type,fn]of pointerEvents)canvas.removeEventListener(type,fn);window.removeEventListener('blur',cancelPointer);document.removeEventListener('visibilitychange',resetClock);if(state.partner)npcs.release(state.partner);setModal(false);consent.dispose();meetup.dispose();view.dispose();},
   };
 }
