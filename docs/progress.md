@@ -1084,4 +1084,4 @@
 - 이 Mac의 127.0.0.1:8788에는 Gemini 키 발급기가 실행 중이고 health에서 neary-gemini/ready=true를 확인했다. 발급기는 tools/gemini/server.mjs에서 127.0.0.1에만 바인딩하고 같은 컴퓨터의 loopback Host만 허용한다. 방문자의 127.0.0.1은 방문자 자신의 컴퓨터이므로 다른 팀원에게 이 Mac의 서비스가 공유되지 않는다.
 - src/npc-gemini-conversation.js는 연결 서비스 fetch 실패 시 기존 Gemini 연결 확인 안내를 표시하고 npc-conversation-auto.js는 활성 통화에서 최대 10초 간격으로 재시도한다. 따라서 서비스가 없는 노트북에서 안내가 반복될 수 있다. 팀원 Chrome을 직접 원격 검사하거나 팀원의 안내창 종류/권한/네트워크 상태를 직접 확인한 것은 아니다.
 - 원인은 공용 Gemini 연결 서버가 배포되지 않은 현재 구조다. 팀원이 별도 설치 없이 사이트만 열어 이용하려면 비공개 키를 서버에 보관하고 인증·요청 제한을 적용한 공용 HTTPS 발급기를 배포한 뒤 VITE_GEMINI_TOKEN_URL을 연결해야 한다. Chrome 설정 변경이나 안내 숨김만으로 해결되는 문제가 아니다. 이번 요청은 원인 확인이므로 외부 서버 생성·키 공개·루프백 서버 노출·UI/음성 동작 변경은 수행하지 않았다.
-- `npm run check` 전체 282개 검사·문법·빌드가 통과했다. 진단 기록의 main 반영/Pages 배포 결과는 확인 후 기록한다.
+- `npm run check` 전체 282개 검사·문법·빌드가 통과했다. 진단 기록 커밋 `d7fd281`을 main에 반영했고 [Pages 워크플로 48309117967](https://github.com/kkwarchive23/neary_VR/actions/runs/48309117967)의 completed/success와 기존 사이트·자산 정상 응답을 확인했다. 이는 진단 기록 배포이며 팀원용 공용 Gemini 연결을 구현/해결한 것이 아니다.
