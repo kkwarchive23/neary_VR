@@ -5,8 +5,32 @@ import {createGeminiBroker,liveConfig,GEMINI_MODEL} from '../tools/gemini/server
 import {PcmResampler} from '../src/npc-gemini-capture.worklet.js';
 import {createPcmOutput,decodePcm,pcmBase64} from '../src/npc-gemini-audio.js';
 import {connectGeminiLive} from '../src/npc-gemini-transport.js';
+import {NEARY_KNOWLEDGE} from '../tools/gemini/neary-knowledge.mjs';
 
 const context={kind:'whisper',id:'call-one',active:true,participants:[{id:'cream',name:'롤리',gender:'female'}]};
+test('공식 Neary 지식은 1:1·단독 방·그룹의 모든 화자와 갱신 토큰의 실제 Google 제한 지침에 포함된다',async()=>{
+ const calls=[],server=createGeminiBroker({apiKey:'fixture',port:0,authToken:'fixture',mint:async config=>{calls.push(config);return {name:'auth_tokens/knowledge-'+calls.length};}});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const base='http://127.0.0.1:'+server.address().port,headers={'Content-Type':'application/json','X-Neary-Token':'fixture'};
+ const post=async(path,body)=>{const r=await fetch(base+'/api/gemini/'+path,{method:'POST',headers,body:JSON.stringify(body)});assert.equal(r.status,200);return r.json();};
+ const verify=data=>{
+  const sent=calls.at(-1).liveConnectConstraints.config;
+  assert.equal(data.config.systemInstruction,sent.systemInstruction,'브라우저 설정과 Google 제한 지침이 동일');
+  assert.ok(sent.systemInstruction.startsWith(NEARY_KNOWLEDGE));
+  for(const fact of ['제2공동체','광장(Plaza)','교차로(Crossroad)','관계의 방(Rooms)','작당모의(Meet-up)','자기 이해, 우연성, 지속가능한 연결','참여자 모두의 동의','옐로카드 세 번','사전 규칙 동의 → 날짜·시간 → 장소 → 완료','NPC 자신이 현실에서 만날 수 있다고 약속하지','일상 이야기를 하면 그 이야기에 자연스럽게'])assert.ok(sent.systemInstruction.includes(fact),fact);
+  assert.ok(sent.systemInstruction.includes('사용자가 처음부터 구체적인 질문이나 이야기를 하면 그 내용에 먼저 답하고'),'기존 첫 인사 우선순위 유지');
+  assert.equal(sent.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,liveConfig(data.speakerId==='navy'?room:context,data.speakerId).speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName);
+ };
+ const room={...context,kind:'meeting',id:'knowledge-room',activity:'campfire',participants:[context.participants[0],{id:'navy',name:'마이',gender:'male'}]};
+ try{
+  const whisper=await post('token',{context});verify(whisper);await post('end',{id:whisper.id});
+  const solo=await post('token',{context:{...context,kind:'meeting'}});verify(solo);await post('end',{id:solo.id});
+  const group=await post('token',{context:room});verify(group);
+  const peer=await post('speaker',{id:group.id,speakerId:'navy'});verify(peer);
+  const renewed=await post('speaker',{id:group.id,speakerId:'navy',renew:true});verify(renewed);assert.equal(calls.length,5);
+  await post('end',{id:group.id});
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
 test('Gemini 키는 서버에만 두고 단일 사용·시간·모델·음성 제약을 건 토큰만 허용된 출처에 발급한다',async()=>{
  const calls=[],server=createGeminiBroker({apiKey:'private-fixture-key',port:0,authToken:'fixture',mint:async config=>{calls.push(config);return {name:'auth_tokens/short-lived'};}});
  server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -57,6 +81,7 @@ class Socket{
 test('Gemini WebSocket은 실제 setup 완료를 기다리고 모든 음성 조각/중단을 전달하며 handshake 중 취소도 닫는다',async()=>{
  const messages=[],controller=new AbortController(),config=liveConfig(context),promise=connectGeminiLive({token:'auth_tokens/test',apiVersion:'v1alpha',model:GEMINI_MODEL,config,callbacks:{onmessage:m=>messages.push(m)},signal:controller.signal,SocketClass:Socket}),s=Socket.instance;
  s.open();assert.equal(s.sent[0].setup.model,'models/'+GEMINI_MODEL);assert.equal(s.sent[0].setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName);
+ assert.equal(s.sent[0].setup.systemInstruction.parts[0].text,config.systemInstruction);assert.ok(s.sent[0].setup.systemInstruction.parts[0].text.includes(NEARY_KNOWLEDGE),'WebSocket setup에 공식 지식을 그대로 전달');
  s.message({setupComplete:{}});const session=await promise;session.sendRealtimeInput({audio:{data:'AAAA',mimeType:'audio/pcm;rate=16000'}});assert.equal(s.sent[1].realtimeInput.audio.mimeType,'audio/pcm;rate=16000');
  s.message({serverContent:{modelTurn:{parts:[{inlineData:{data:'AAAA'}},{inlineData:{data:'BBBB'}}]},interrupted:true}});await new Promise(r=>setTimeout(r,0));assert.equal(messages[1].serverContent.modelTurn.parts.length,2);
  controller.abort();assert.ok(s.closed);const before=messages.length;s.message({serverContent:{turnComplete:true}});await new Promise(r=>setTimeout(r,0));assert.equal(messages.length,before);
