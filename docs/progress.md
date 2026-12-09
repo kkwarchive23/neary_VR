@@ -1065,3 +1065,5 @@
 - `npm run check` 전체 282개 검사·문법·빌드 통과. 최초 샌드박스 검사의 로컬 포트 EPERM은 허용된 환경에서 재실행해 해소했다. 공통 지식이 모든 실제 발급 경로와 WebSocket setup에 포함되고 기존 음색/수락/그룹/종료/한도가 유지됨을 검사했다.
 - `node scripts/check-gemini-knowledge.mjs`: 실제 Gemini에 텍스트 질문 4개를 보내 서비스 목적, 교차로의 계단/합석 의미, 작당모의 전원 동의, NPC의 실제 만남/예약 불가 답변을 메모리 전사로 확인했다. 실제 음성 응답 283조각을 받았다. 마이크·스피커·브라우저를 열거나 질문/답변/토큰을 로그에 저장하지 않았다. 실제 사람 음성 인식·청감·브라우저·VR 헤드셋 검증은 수행하지 않았다. 공간·모델·가구·UI·이동 코드는 변경하지 않았다.
 - 원래 Downloads/neary_VR 폴더는 Git 이력과 NPC가 없는 이전 내보내기다. 실제 실행 중인 최신 저장소 `/private/tmp/neary-vr-voice-work`의 깨끗한 main(e807922)에서 수정했다. GitHub main 반영과 Pages 배포 결과는 후속 기록으로 남긴다.
+
+- 배포 완료: 코드 커밋 `0e587e1`을 공식 GitHub main에 반영했고 [Pages 워크플로 48287280045](https://github.com/kkwarchive23/neary_VR/actions/runs/48287280045)의 completed/success를 확인했다. `/neary_VR/` 경로 빌드도 통과했다. 제한 시간을 보완한 실제 Gemini 검사 재실행에서도 네 질문 모두 통과(음성 248조각)했다. 배포 주소는 https://kkwarchive23.github.io/neary_VR/ 이다.
