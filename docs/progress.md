@@ -1085,3 +1085,10 @@
 - src/npc-gemini-conversation.js는 연결 서비스 fetch 실패 시 기존 Gemini 연결 확인 안내를 표시하고 npc-conversation-auto.js는 활성 통화에서 최대 10초 간격으로 재시도한다. 따라서 서비스가 없는 노트북에서 안내가 반복될 수 있다. 팀원 Chrome을 직접 원격 검사하거나 팀원의 안내창 종류/권한/네트워크 상태를 직접 확인한 것은 아니다.
 - 원인은 공용 Gemini 연결 서버가 배포되지 않은 현재 구조다. 팀원이 별도 설치 없이 사이트만 열어 이용하려면 비공개 키를 서버에 보관하고 인증·요청 제한을 적용한 공용 HTTPS 발급기를 배포한 뒤 VITE_GEMINI_TOKEN_URL을 연결해야 한다. Chrome 설정 변경이나 안내 숨김만으로 해결되는 문제가 아니다. 이번 요청은 원인 확인이므로 외부 서버 생성·키 공개·루프백 서버 노출·UI/음성 동작 변경은 수행하지 않았다.
 - `npm run check` 전체 282개 검사·문법·빌드가 통과했다. 진단 기록 커밋 `d7fd281`을 main에 반영했고 [Pages 워크플로 48309117967](https://github.com/kkwarchive23/neary_VR/actions/runs/48309117967)의 completed/success와 기존 사이트·자산 정상 응답을 확인했다. 이는 진단 기록 배포이며 팀원용 공용 Gemini 연결을 구현/해결한 것이 아니다.
+
+
+### 2026-12-10 GitHub의 favicon.png를 브라우저 탭 아이콘으로 연결
+
+- 로컬의 이전 내보내기가 아닌 공식 GitHub 최신 main(a07b217)을 별도 폴더에서 받아 확인했다. 사용자가 추가한 public/favicon.png는 192×192 RGBA PNG이며 원본 이미지는 변경하지 않았다. 기존 배포 HTML도 /neary_VR/favicon.png?v=2 링크를 포함하고 있어 경로 자체가 깨졌다고 단정하지 않는다.
+- index.html과 section-1.html의 탭 아이콘에 %BASE_URL%을 명시하고 원본 PNG SHA-256 앞 12자리 c6ddb41b9cc9를 버전으로 붙여 이전 favicon 캐시와 구분했다. 원래 Downloads/neary_VR에도 같은 아이콘 파일과 index.html 링크를 반영했다. 공간/모델/화면 UI/Gemini 동작은 변경하지 않았다.
+- `VITE_BASE_PATH=/neary_VR/ npm run check` 전체 282개 검사·문법·빌드가 통과했다. 생성된 두 HTML의 /neary_VR/ 아이콘 경로와 빌드 PNG의 원본 해시 일치를 확인했고, /XR/ 추가 빌드에서도 두 HTML의 아이콘 경로를 확인했다. 배포 결과는 확인 후 기록한다. 브라우저 탭이나 VR 기기를 직접 실행해 확인한 것으로 보고하지 않는다.
