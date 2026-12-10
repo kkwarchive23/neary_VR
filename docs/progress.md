@@ -1099,4 +1099,4 @@
 - 사용자가 직접 첨부한 Downloads/favicon-mascot.png를 먼저 로컬 public에 복사하고 index.html을 연결한 뒤, GitHub 최신 main 기준 작업본의 메인/미리보기에도 같은 변경을 적용했다. 첨부 파일과 기존 PNG는 SHA-256이 같으며 캐릭터·투명도·192×192 크기·픽셀은 변경하지 않았다.
 - 이전 favicon.png의 쿼리 버전 대신 새 실제 파일 favicon-mascot-c6ddb41b9cc9.png로 연결한다. 일반 icon에는 실제 크기를 명시하고 같은 원본의 apple-touch-icon 링크도 추가했다. 두 링크 모두 %BASE_URL%을 사용한다. 기존 public/favicon.png도 첨부 원본으로 유지한다.
 - 이전 점검에서 현재 배포 HTML/PNG 응답은 정상이었지만 브라우저 접근 권한이 없어 사용자 탭의 G 표시 원인을 확정하지 못했다. 이번 작업도 직접 탭 표시/Chrome·Safari·VR 검증으로 보고하지 않는다. 이미지 파일과 연결 코드 반영 및 배포 결과를 구분한다.
-- `VITE_BASE_PATH=/neary_VR/ npm run check` 전체 282개 검사·문법·빌드가 통과했다. /neary_VR/ 및 /XR/ 빌드에서 메인/미리보기의 icon·apple-touch-icon 경로를 확인했고 빌드 PNG가 첨부 원본과 동일함을 확인했다. 배포 결과는 확인 후 기록한다.
+- `VITE_BASE_PATH=/neary_VR/ npm run check` 전체 282개 검사·문법·빌드가 통과했다. /neary_VR/ 및 /XR/ 빌드에서 메인/미리보기의 icon·apple-touch-icon 경로를 확인했고 빌드 PNG가 첨부 원본과 동일함을 확인했다. 코드 커밋 88189c2를 공식 main에 반영했고 [Pages 워크플로 48474363166](https://github.com/kkwarchive23/neary_VR/actions/runs/48474363166)의 completed/success를 확인했다. 공개 메인/미리보기 HTML의 새 icon·apple-touch-icon 링크와 새 PNG의 첨부 원본 SHA-256 일치를 확인했다. 실제 사용자 브라우저의 탭 표시는 직접 확인하지 못했다.
