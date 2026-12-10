@@ -1091,4 +1091,4 @@
 
 - 로컬의 이전 내보내기가 아닌 공식 GitHub 최신 main(a07b217)을 별도 폴더에서 받아 확인했다. 사용자가 추가한 public/favicon.png는 192×192 RGBA PNG이며 원본 이미지는 변경하지 않았다. 기존 배포 HTML도 /neary_VR/favicon.png?v=2 링크를 포함하고 있어 경로 자체가 깨졌다고 단정하지 않는다.
 - index.html과 section-1.html의 탭 아이콘에 %BASE_URL%을 명시하고 원본 PNG SHA-256 앞 12자리 c6ddb41b9cc9를 버전으로 붙여 이전 favicon 캐시와 구분했다. 원래 Downloads/neary_VR에도 같은 아이콘 파일과 index.html 링크를 반영했다. 공간/모델/화면 UI/Gemini 동작은 변경하지 않았다.
-- `VITE_BASE_PATH=/neary_VR/ npm run check` 전체 282개 검사·문법·빌드가 통과했다. 생성된 두 HTML의 /neary_VR/ 아이콘 경로와 빌드 PNG의 원본 해시 일치를 확인했고, /XR/ 추가 빌드에서도 두 HTML의 아이콘 경로를 확인했다. 배포 결과는 확인 후 기록한다. 브라우저 탭이나 VR 기기를 직접 실행해 확인한 것으로 보고하지 않는다.
+- `VITE_BASE_PATH=/neary_VR/ npm run check` 전체 282개 검사·문법·빌드가 통과했다. 생성된 두 HTML의 /neary_VR/ 아이콘 경로와 빌드 PNG의 원본 해시 일치를 확인했고, /XR/ 추가 빌드에서도 두 HTML의 아이콘 경로를 확인했다. 코드 커밋 df175fd를 공식 main에 반영했고 [Pages 워크플로 48452051409](https://github.com/kkwarchive23/neary_VR/actions/runs/48452051409)의 completed/success를 확인했다. 공개 메인/미리보기 HTML의 새 아이콘 링크와 실제 PNG의 원본 SHA-256 일치도 확인했다. 브라우저 탭이나 VR 기기를 직접 실행해 확인한 것으로 보고하지 않는다.
